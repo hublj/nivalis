@@ -402,7 +402,7 @@ visualization lives as long as its session:
 
 - **Availability.** Local sessions only, and opt-in through
   `AppSettings.inlineVisualizations` (absent and `false` mean off). While it is
-  off there is no directory, no prompt line, no `pi-desktop/visualize` skill in
+  off there is no directory, no prompt line, no `xueer/visualize` skill in
   the catalog, `/` menu, or `Skill` tool, and the renderer strips reference
   lines without loading a card. A remote-workspace session gets none of it
   either.
@@ -548,7 +548,7 @@ validation and its write.
 
 A session created with `isolated: true` in a git project owns a dedicated
 worktree at `<data_dir>/worktrees/<project-key>/<id>` on branch
-`pi-desktop/<id>`, created from the project's current `HEAD` (uncommitted
+`xueer/<id>`, created from the project's current `HEAD` (uncommitted
 project changes are not copied; git-ignored files listed in
 `.worktreeinclude` are, without following links). For such a session:
 
@@ -682,7 +682,7 @@ with `COMMAND_SHELL_CHANGED`; settings writes reject unavailable or
 wrong-platform IDs with `COMMAND_SHELL_INVALID`. No arbitrary executable path
 or executable path hash is accepted as shell identity.
 
-1. `PI_DESKTOP_BASH` env override (path to a bash executable)
+1. `XUEER_BASH` env override (path to a bash executable)
 2. Unix: well-known locations (`/bin/bash`, `/usr/bin/bash`, `/usr/local/bin/bash`, Homebrew), then PATH
 3. Windows: `bash.exe` from Git for Windows — derived from the `git` on PATH, then standard install dirs, then PATH excluding the WSL launcher in `System32`
 

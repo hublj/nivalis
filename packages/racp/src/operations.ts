@@ -1,5 +1,5 @@
-import type { AgentHost, Principal } from "@pi-desktop/agent-host";
-import { RacpError } from "@pi-desktop/agent-host";
+import type { AgentHost, Principal } from "@xueer/agent-host";
+import { RacpError } from "@xueer/agent-host";
 import {
   RacpApprovalResponseSchema,
   WorkspaceToolExecuteSchema, WorkspaceToolAbortSchema, WorkspaceFilesRequestSchema,
@@ -12,7 +12,7 @@ import {
   type RacpOperation,
   type RacpServerCapabilities,
   type RacpEventEnvelope,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import Type from "typebox";
 import * as Value from "typebox/value";
 

@@ -15,14 +15,14 @@ import {
   type ProjectRecord,
   normalizeProjectPath,
   type UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type {
   PluginCompleteResult,
   PluginNativeNotificationInput,
   PluginNativeNotificationResult,
   PluginNotificationPermission,
   PluginSessionUserMessagePersisted,
-} from "@pi-desktop/plugin-sdk";
+} from "@xueer/plugin-sdk";
 import {
   asPluginThinkingLevel,
   listReadyPluginModels,
@@ -34,7 +34,7 @@ import type { LegacyPromptEnhancementSettings } from "../plugin-prompt-enhanceme
 import {
   completeOneShot,
   type RuntimeProviderConfig,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import { createFsConsentService } from "../plugin-fs-consent";
 import { pluginWorkspaceInfo, projectFolderPaths } from "../workspace-roots";
 import { createDesktopConsentService } from "../plugin-desktop-consent";
@@ -390,7 +390,7 @@ export function createPluginServices({
       const detail = await getHost()!.call<{
         session?: {
           messages?: UiMessage[];
-          compaction?: import("@pi-desktop/shared").ContextCompactionRecord;
+          compaction?: import("@xueer/shared").ContextCompactionRecord;
           providerId?: string;
           modelId?: string;
           thinkingLevel?: string;

@@ -1,4 +1,4 @@
-import type { PluginNetFetchInput, PluginNetFetchResult } from "@pi-desktop/plugin-sdk";
+import type { PluginNetFetchInput, PluginNetFetchResult } from "@xueer/plugin-sdk";
 
 export const MAX_PLUGIN_BINARY_RESPONSE_BYTES = 16 * 1024 * 1024;
 

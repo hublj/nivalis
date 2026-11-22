@@ -17,7 +17,7 @@ that contract and the current implementation.
 | English term | Preferred Chinese | Meaning and usage | Contract |
 |---|---|---|---|
 | Agent | Agent（智能体） | The model-driven execution loop that reasons and invokes tools. Use Agent in plugin prose; reserve proxy for a network intermediary. | [Agent runtime](../03-runtime/02-agent-runtime.md) |
-| Host | 宿主 | PI-Desktop as the application that loads plugins and supplies APIs. Name Electron Main or Rust host-core when the responsible component matters. | [Process model](../03-runtime/07-process-model.md) |
+| Host | 宿主 | Xueer as the application that loads plugins and supplies APIs. Name Electron Main or Rust host-core when the responsible component matters. | [Process model](../03-runtime/07-process-model.md) |
 | Rust host-core | Rust 宿主核心 | The Rust component that owns SQLite, durable host state and native host operations; distinct from the Electron main process. | [Process model](../03-runtime/07-process-model.md) |
 | Agent Runtime | Agent 运行时 | The Node runtime that integrates the agent loop, model calls, tools and agent extensions. Runtime means the execution environment, not elapsed time. | [Agent runtime](../03-runtime/02-agent-runtime.md) |
 | Sidecar | 伴随进程（sidecar） | A host-managed child process, such as Rust host-core or the Node Agent Runtime. Specify which sidecar; the word alone does not identify a trust boundary. | [Process model](../03-runtime/07-process-model.md) |
@@ -29,7 +29,7 @@ that contract and the current implementation.
 
 | English term | Preferred Chinese | Meaning and usage | Contract |
 |---|---|---|---|
-| Plugin | 插件 | The manifest-based unit of installation, enablement, permissions and contributions in PI-Desktop. Agent extensions are contributions owned by a plugin. | [Spec 01](01-plugin-system.md) |
+| Plugin | 插件 | The manifest-based unit of installation, enablement, permissions and contributions in Xueer. Agent extensions are contributions owned by a plugin. | [Spec 01](01-plugin-system.md) |
 | Manifest | 插件清单（manifest） | The `manifest.json` declaration of identity, entries, permissions and contributed features. A declaration requests a capability; it is not itself user authorization. | [Spec 02](02-plugin-manifest-schema.md) |
 | Contribution / contribution point | 贡献项／贡献点 | A contribution is a declared feature, such as a command or theme; a contribution point is the host-defined place or field accepting it, such as `contributes.commands`. | [Spec 02](02-plugin-manifest-schema.md) |
 | Command | 命令 | A registered action callable from the command palette or an authorized shortcut. A command registration does not by itself register an Agent tool. | [Spec 09](09-plugin-command-palette.md) |

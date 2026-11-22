@@ -3,7 +3,7 @@
  * a problem (logs, bug report). The Developer card stays here because the
  * things it unlocks are diagnostics, not preferences.
  */
-import type { AppSettings } from "@pi-desktop/shared";
+import type { AppSettings } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";

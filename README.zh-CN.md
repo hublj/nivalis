@@ -33,7 +33,7 @@
 
 ---
 
-> **Nivalis 是 [PI-Desktop](https://github.com/vastsa/PI-Desktop) 的非官方分支（fork）。**
+> **Nivalis 是 [雪儿](https://github.com/vastsa/雪儿) 的非官方分支（fork）。**
 >
 > 上游采用 **LGPL-3.0** 协议，本项目完整保留原版权声明（见 [`LICENSE`](LICENSE)）。
 > 本分支改了什么，列在 [`NOTICE.md`](NOTICE.md) 与 [`OUR-CHANGES.md`](OUR-CHANGES.md)——这既是协议要求，也是这个项目记住自己的方式。
@@ -104,7 +104,7 @@ Subagent 与 Worker Session 可以承担独立任务并行工作。
 
 </div>
 
-> **当前发布线：0.24.x。**
+> **当前发布线：0.27.x。**
 
 ---
 

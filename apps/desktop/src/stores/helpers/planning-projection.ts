@@ -1,4 +1,4 @@
-import type { Mode, PlanningState, PlanProposal } from "@pi-desktop/shared";
+import type { Mode, PlanningState, PlanProposal } from "@xueer/shared";
 
 /**
  * Which sessions the plan proposal pipeline (ADR 0053) speaks for

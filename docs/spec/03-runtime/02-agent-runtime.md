@@ -176,7 +176,7 @@ truncated tool calls retain their existing behavior.
    bound for a vision model is read into memory; larger images use streamed
    hashing/copying and the existing safe path fallback. An image whose header
    reports a longest edge above 8000 px (D675) also takes the path fallback
-   A `pi-desktop://session/<id>` link in the draft is resolved in the same step
+   A `xueer://session/<id>` link in the draft is resolved in the same step
    into a bounded excerpt attachment: the same project only, the current
    conversation dropped before any read, and the runtime quotes it to the model
    as one `<session_reference name="…" session="…">` block ahead of the user's
@@ -254,7 +254,7 @@ callback only covers an established response.
 
 The main turn's idle watchdog measures each active provider attempt separately;
 retry backoff is outside that clock. Its default is 180 seconds with no provider
-events. `PI_DESKTOP_STREAM_IDLE_TIMEOUT_MS` keeps the 30-second positive minimum,
+events. `XUEER_STREAM_IDLE_TIMEOUT_MS` keeps the 30-second positive minimum,
 and `0` disables the watchdog. A genuine stall aborts that attempt before recovery
 starts another one. It does not abort the retry loop's user-owned signal or spend
 an additional retry merely because a requested backoff elapsed.
@@ -506,7 +506,7 @@ with no remaining content still anchors the checkpoint. This changes only the
 model projection: stored history is not rewritten, results are not discarded,
 and historical tools are not executed again (issue #2306).
 
-PI-Desktop uses pi-agent-core for the agent loop and stable agent/event/tool
+Xueer uses pi-agent-core for the agent loop and stable agent/event/tool
 types, and pi-ai for provider-facing requests and message estimation. The
 runtime owns its context projection, LLM-message conversion, token-estimation
 adapter, compaction cut-point selection, and summary generation because the
@@ -530,7 +530,7 @@ For every pi loop turn:
 
 1. pi emits and awaits `turn_end` after the assistant message and all tool
    results for that turn are complete
-2. PI-Desktop rebuilds the context from the full transcript plus the newest
+2. Xueer rebuilds the context from the full transcript plus the newest
    valid checkpoint and estimates the next request budget
 3. below 90% of `hardLimit`, and with no pending model request, the next turn
    proceeds unchanged (a budget reminder may be added to that request)
@@ -621,7 +621,7 @@ re-estimation, host-core append, `compaction_end`, transcript row, warning:
   being summarized.
 
 The family is resolved from a construction option, then
-`PI_DESKTOP_COMPACTION_STRATEGY`. It is not a setting, is absent from
+`XUEER_COMPACTION_STRATEGY`. It is not a setting, is absent from
 `AppSettings` and i18n, and exists so the no-summary mechanism is implemented
 and testable.
 
@@ -762,7 +762,7 @@ counts as running state until durable persistence completes.
 
 The file list a checkpoint carries is read out of the summarized range by pi's
 own collector, which recognizes the lowercase spellings `read` / `write` /
-`edit` — the names pi's tools carry. PI-Desktop registers `Read` / `Write` /
+`edit` — the names pi's tools carry. Xueer registers `Read` / `Write` /
 `Edit`, so the runtime converts exactly those three on the way into pi's
 preparation (`withPiFileOpToolNames`): nothing stored changes, and every other
 tool name is left spelled the way we register it. Without that conversion a
@@ -1491,8 +1491,8 @@ those values, or whose base URL host is `opencode.ai` send:
 
 - `x-opencode-session`: the durable conversation id, or a per-call UUID when
   the caller has no session
-- `x-opencode-client: pi-desktop`
-- `User-Agent: pi-desktop/<APP_VERSION>`
+- `x-opencode-client: xueer`
+- `User-Agent: xueer/<APP_VERSION>`
 
 Caller-supplied headers override the client and User-Agent defaults. An empty
 session header is restored from the conversation id so OpenCode Go cannot
@@ -1874,7 +1874,7 @@ out-of-root files are skipped. The global file and the combined project
 entries have independent 32 KiB UTF-8 budgets, so an oversized global file
 never removes project instructions. A file that exceeds its remaining budget is
 cut on a UTF-8 character boundary and followed by a
-`[PI-Desktop truncated <source>: loaded the first <n> of <total> bytes; ...]`
+`[Xueer truncated <source>: loaded the first <n> of <total> bytes; ...]`
 notice; project files after a truncated one are not loaded. Source paths are
 labelled under `# Project instructions`.
 The sidecar never reads workspace instructions directly. A changed root chain

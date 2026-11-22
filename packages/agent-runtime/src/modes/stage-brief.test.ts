@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ModeDefinition, ModeTurnContext } from "@pi-desktop/shared";
+import type { ModeDefinition, ModeTurnContext } from "@xueer/shared";
 import { builtinModeDefinition, loadModeDefinitions } from "../mode-definitions.js";
 import {
   AGENT_MODE_SYSTEM_PROMPT,

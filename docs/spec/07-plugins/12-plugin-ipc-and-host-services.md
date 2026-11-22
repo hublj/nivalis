@@ -35,7 +35,7 @@ PluginManager
 ## 3. UI IPC (additions)
 
 These are application-renderer invoke channels from `IPC.invoke` in
-`packages/shared/src/protocol.ts`, with the common `pi-desktop/` prefix omitted.
+`packages/shared/src/protocol.ts`, with the common `xueer/` prefix omitted.
 They are not plugin-process APIs or panel bridge channel names. The handler
 registrations, rather than the conceptual services above, define what is callable.
 
@@ -114,11 +114,11 @@ host-core through `ipc/market-ipc.ts`.
 
 ## 4. Events (main → renderer)
 
-- `IPC.event.pluginChanged` — `pi-desktop/event/pluginChanged`
-- `IPC.event.pluginInstallProgress` — `pi-desktop/plugin/event/installProgress`
-- `IPC.event.pluginViewReveal` — `pi-desktop/plugin/view/event/reveal`
-- `IPC.event.pluginComposerSuggestion` — `pi-desktop/plugin/composer/event/suggestion`
-- `IPC.event.toast` — `pi-desktop/app/event/toast`, including runtime crash and
+- `IPC.event.pluginChanged` — `xueer/event/pluginChanged`
+- `IPC.event.pluginInstallProgress` — `xueer/plugin/event/installProgress`
+- `IPC.event.pluginViewReveal` — `xueer/plugin/view/event/reveal`
+- `IPC.event.pluginComposerSuggestion` — `xueer/plugin/composer/event/suggestion`
+- `IPC.event.toast` — `xueer/app/event/toast`, including runtime crash and
   development reload feedback
 
 There are no separate load-error, permission-required, or update-available
@@ -135,7 +135,7 @@ supervision transition and is the cheapest of them — only the service list nee
 a reload. `restore` fires once when startup recovery has loaded the enabled
 plugins, so a surface that listed them earlier still sees them.
 
-`settingsChanged` (`pi-desktop/app/event/settingsChanged`) carries a settings
+`settingsChanged` (`xueer/app/event/settingsChanged`) carries a settings
 patch when the **host** writes app settings outside the renderer path — today
 only plugin `app.setTheme` (`{ theme }`). The renderer merges the patch into
 its store so the shell paints the new preference.

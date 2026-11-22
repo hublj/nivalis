@@ -7,7 +7,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { JsonObject, JsonValue, Usage } from "@earendil-works/pi-ai";
-import { responsesTextPhase, type AssistantProviderReplay, type MessageUsage, type UsageProvenance } from "@pi-desktop/shared";
+import { responsesTextPhase, type AssistantProviderReplay, type MessageUsage, type UsageProvenance } from "@xueer/shared";
 
 export function nowIso(): string {
   return new Date().toISOString();

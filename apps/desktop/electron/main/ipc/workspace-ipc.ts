@@ -17,11 +17,11 @@ import {
   type ProjectGroupRecord,
   type RemoteWorkspace,
   type WorkspaceFilesRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   loadComposerTemplates,
   type ComposerTemplate,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import { remoteWorkspaceForFiles, sessionForFiles } from "../remote/workspace-file-scope";
 import { getActiveRemoteHostsBoot } from "../bootstrap/remote-hosts";
 import { cloneGitRepository } from "../git-clone";
@@ -33,7 +33,7 @@ import {
   consumeComposerPickerSelection,
   rememberComposerPickerSelection,
 } from "../composer-picker";
-import { collectWorkspaceDiff } from "@pi-desktop/host-runtime";
+import { collectWorkspaceDiff } from "@xueer/host-runtime";
 import { parseAllowedExternalUrl } from "../safe-open-external";
 import {
   isAttachmentBlobRef,
@@ -43,7 +43,7 @@ import {
   readUserOpenableFile,
   resolveRealOpenablePath,
   resolveUserOpenablePath,
-} from "@pi-desktop/host-runtime";
+} from "@xueer/host-runtime";
 import { openReviewedFile } from "../reviewed-file-open";
 import { openableMp4Path } from "../open-attachment-video";
 import { isChatRefOutsideRoots, resolveChatFileRef, resolveExternalChatRef } from "../chat-ref-resolve";
@@ -216,8 +216,8 @@ export function registerWorkspaceIpc({
     // Dev convenience only: never auto-open the app bundle directory as the
     // workspace in a packaged build.
     const seed =
-      process.env.PI_DESKTOP_SEED_WORKSPACE ||
-      process.env.PI_DESKTOP_WORKSPACE ||
+      process.env.XUEER_SEED_WORKSPACE ||
+      process.env.XUEER_WORKSPACE ||
       (isDevelopmentBuild
         ? join(getModuleDirectory(import.meta.url), "../../..")
         : "");

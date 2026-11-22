@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { APP_VERSION, inspectHeaderValue } from "@pi-desktop/shared";
+import { APP_VERSION, inspectHeaderValue } from "@xueer/shared";
 import {
   KeyValueRows,
   pairsToRecord,
@@ -17,7 +17,7 @@ type HeaderPreset = {
 };
 
 const HEADER_PRESETS: HeaderPreset[] = [
-  { key: "User-Agent", value: `pi-desktop/${APP_VERSION}` },
+  { key: "User-Agent", value: `xueer/${APP_VERSION}` },
   { key: "X-Client-Name", value: "雪儿" },
   { key: "X-Title", value: "雪儿" },
 ];

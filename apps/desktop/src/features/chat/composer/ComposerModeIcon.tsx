@@ -1,4 +1,4 @@
-import type { Mode } from "@pi-desktop/shared";
+import type { Mode } from "@xueer/shared";
 import {
   IconListChecks,
   IconShield,

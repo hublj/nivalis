@@ -19,6 +19,7 @@ export type SettingsTabId =
   | "behavior"
   | "agent"
   | "instructions"
+  | "memory"
   | "skills"
   | "mcp"
   | "subagents"
@@ -238,6 +239,22 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.importSourceCodex",
       "settings.importSourcePi",
       "settings.importSourceCcSwitch",
+    ],
+  },
+  {
+    id: "memory",
+    labelKey: "settings.memory",
+    titleKey: "settings.memory",
+    subtitleKey: "settings.memorySubtitle",
+    group: "agent",
+    keywordKeys: [
+      "settings.memoryDescription",
+      "settings.memoryScopeGlobal",
+      "settings.memoryScopeProject",
+      "settings.memoryScopeSession",
+      "settings.memoryMount",
+      "settings.memorySourceAgent",
+      "settings.memorySourceUser",
     ],
   },
   {

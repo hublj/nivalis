@@ -2,7 +2,7 @@ import { builtinModeRuns } from "./helpers/builtin-mode-runs.mjs";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import test from "node:test";
-import { IPC } from "@pi-desktop/shared";
+import { IPC } from "@xueer/shared";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { resolveSessionMessageInput } = await import("../../../packages/host-runtime/src/session-message-input.ts");

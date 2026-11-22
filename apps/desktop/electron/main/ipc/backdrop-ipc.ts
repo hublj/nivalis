@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { shell } from "electron";
-import { IPC } from "@pi-desktop/shared";
+import { IPC } from "@xueer/shared";
 import type { IpcRegistrar } from "./types";
 
 const IMAGE_EXTENSIONS = new Set([

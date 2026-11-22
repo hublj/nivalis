@@ -115,7 +115,7 @@ const OUTPUT_NOTIFICATION_MAX_CHUNK_BYTES: usize = 16 * 1024;
 const MAX_OUTPUT_NOTIFICATIONS: usize = 1024;
 const RUNNER_CONFIG_MAX_BYTES: usize = 64 * 1024;
 const RUNNER_SPAWN_BACKOFFS_MS: [u64; 3] = [50, 100, 250];
-const INTERNAL_RUNNER_ERROR_PREFIX: &str = "PI_DESKTOP_RUNNER_ERROR\t";
+const INTERNAL_RUNNER_ERROR_PREFIX: &str = "XUEER_RUNNER_ERROR\t";
 
 #[cfg(windows)]
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
@@ -3391,6 +3391,33 @@ pub fn builtin_tool_defs() -> Value {
                 "properties": { "command": { "type": "string" } },
                 "required": ["command"]
             }
+        },
+        {
+            "name": "MemorySearch",
+            "description": "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Keywords matched against memory titles and bodies" },
+                    "limit": { "type": "integer", "description": "Max entries (default 8, max 50)", "minimum": 1 }
+                },
+                "required": ["query"]
+            }
+        },
+        {
+            "name": "MemorySave",
+            "description": "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": { "type": "string", "description": "Short label" },
+                    "content": { "type": "string", "description": "The memory itself" },
+                    "scope": { "type": "string", "enum": ["global", "project", "session"], "description": "Defaults to project when the session belongs to one, otherwise global" }
+                },
+                "required": ["content"]
+            }
         }
     ])
 }
@@ -4249,7 +4276,7 @@ mod tests {
         std::fs::write(dir.path().join("generated/out.txt"), "needle\n").unwrap();
         std::fs::write(dir.path().join("debug.log"), "needle\n").unwrap();
         std::fs::write(dir.path().join("src.txt"), "needle\n").unwrap();
-        std::fs::write(dir.path().join(".pi-desktopignore"), "generated/\n").unwrap();
+        std::fs::write(dir.path().join(".xueerignore"), "generated/\n").unwrap();
 
         let unscoped = execute_tool(
             Some(dir.path()),
@@ -4267,7 +4294,7 @@ mod tests {
         );
         assert!(
             !shown.contains("generated"),
-            ".pi-desktopignore is honored: {shown}"
+            ".xueerignore is honored: {shown}"
         );
         assert!(
             !shown.contains("debug.log"),

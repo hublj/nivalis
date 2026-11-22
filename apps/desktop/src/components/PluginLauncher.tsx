@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import {
   isThemeColorScheme,
   type LauncherCatalog,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { api } from "../lib/api";
 import { resolveLauncherContentHeight } from "../lib/launcher-height";
 import {

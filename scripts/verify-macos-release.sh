@@ -6,7 +6,7 @@ set -euo pipefail
 
 RELEASE_DIR="${1:-apps/desktop/release}"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PRODUCT_NAME="PI-Desktop"
+PRODUCT_NAME="Xueer"
 # Accepts either the bare common name ("XingYu Liu (DUV63RKYTW)") or the full
 # certificate label ("Developer ID Application: XingYu Liu (DUV63RKYTW)").
 IDENTITY_NAME="${MAC_SIGNING_IDENTITY:-XingYu Liu (DUV63RKYTW)}"
@@ -44,7 +44,7 @@ fi
 
 APP="${APPS[0]}"
 DMG="${DMGS[0]}"
-HOST_CORE="$APP/Contents/Resources/bin/pi-desktop-host-core"
+HOST_CORE="$APP/Contents/Resources/bin/xueer-host-core"
 
 echo "==> Inspecting Developer ID signature: $APP"
 SIGNATURE_INFO="$(codesign -dv --verbose=4 "$APP" 2>&1)"

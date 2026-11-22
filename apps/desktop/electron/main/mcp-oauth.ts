@@ -7,7 +7,7 @@ import {
   type McpOAuthLoginEvent,
   type McpServerRecord,
   type McpServerStatus,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { allowInsecureUserEndpointsEnabled } from "./endpoint-policy.ts";
 import { authorizationMetadataUrls, parseBearerChallenge, selectOAuthScope } from "./mcp-oauth-discovery.ts";
 export type StoredMcpOAuthToken = {
@@ -234,7 +234,7 @@ export class McpOAuthManager {
           params: {
             protocolVersion: "2025-06-18",
             capabilities: {},
-            clientInfo: { name: "PI-Desktop", version: "1" },
+            clientInfo: { name: "雪儿", version: "1" },
           },
         }),
       });
@@ -340,7 +340,7 @@ export class McpOAuthManager {
     registrationEndpoint: string,
     redirectUris: string | string[],
     trustedUrl?: string,
-    clientName = "PI-Desktop",
+    clientName = "雪儿",
   ): Promise<{ clientId: string; clientSecret?: string }> {
     assertTlsProtectedUrl(registrationEndpoint, "registration_endpoint", trustedUrl);
     const uris = Array.isArray(redirectUris) ? redirectUris : [redirectUris];
@@ -640,7 +640,7 @@ export class McpOAuthManager {
             res.end(
               this.renderHtml(
                 true,
-                "Authorization successful! You can close this tab and return to PI-Desktop.",
+                "Authorization successful! You can close this tab and return to 雪儿.",
               ),
             );
 
@@ -709,7 +709,7 @@ export class McpOAuthManager {
               // #1782: no Dynamic Client Registration endpoint means this
               // server expects a pre-registered client id, and the app has
               // none to give. The previous fallback opened the authorize URL
-              // with a literal `client_id=pi-desktop`, which no authorization
+              // with a literal `client_id=xueer`, which no authorization
               // server ever registered — the browser landed on a bare 404 and
               // the user was left with no way forward and no explanation.
               // Fail here, before opening anything, saying what is missing.

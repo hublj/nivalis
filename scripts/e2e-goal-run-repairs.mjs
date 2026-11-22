@@ -15,7 +15,7 @@ const { createSessionCoordination } = await import("../apps/desktop/electron/mai
 const { createPlanRuntime } = await import("../apps/desktop/electron/main/runtime/plans.ts");
 const { createAgentHostBridge } = await import("../apps/desktop/electron/main/agent-host-bridge.ts");
 const { registerAgentIpc } = await import("../apps/desktop/electron/main/ipc/agent-ipc.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 const scratch = process.env.PI_SCRATCH_DIR;
 assert.ok(scratch, "PI_SCRATCH_DIR is required");
 const temp = join(scratch, "goal-run-acceptance");

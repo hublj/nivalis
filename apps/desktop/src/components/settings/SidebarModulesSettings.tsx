@@ -13,7 +13,7 @@ import {
   sidebarModuleEnabled,
   type AppSettings,
   type SidebarModuleId,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { SettingsCard, SettingsRow } from "../../features/settings/primitives";
 import { SettingsToggle } from "../ui";
 

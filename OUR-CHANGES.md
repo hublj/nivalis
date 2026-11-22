@@ -111,4 +111,4 @@
 | `updater.ts` 三处短路 | 一升级，品牌和魂全被换回别人的 |
 | `package.json` 品牌字段 | 安装包、窗口标题变回别人的名字 |
 
-**升级流程**：拉上游 → 合并 → 立刻跑 `pnpm --filter @pi-desktop/agent-runtime verify:soul` → 出现 ❌ 就是被冲掉了 → 直接回滚，别排查。
+**升级流程**：拉上游 → 合并 → 立刻跑 `pnpm --filter @xueer/agent-runtime verify:soul` → 出现 ❌ 就是被冲掉了 → 直接回滚，别排查。

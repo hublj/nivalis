@@ -14,7 +14,7 @@
  *  - Unpackaged dev runs → disabled (no app-update.yml in resources).
  *
  * The installer download cache lives in the user cache directory rather than
- * beside the installation; `PI_DESKTOP_UPDATE_CACHE_DIR` relocates it, and
+ * beside the installation; `XUEER_UPDATE_CACHE_DIR` relocates it, and
  * `./update-cache` owns what may be reclaimed from it (#1098).
  */
 import { readFileSync } from "node:fs";
@@ -28,7 +28,7 @@ import {
   IPC,
   type UpdatePreference,
   type UpdateState,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { Logger } from "./logger";
 import { parseAllowedExternalUrl } from "./safe-open-external";
 import {
@@ -72,12 +72,12 @@ function createRelocatedUpdater(
   return platform === "win32" ? new RelocatedNsisUpdater(baseCachePath) : null;
 }
 
-export const RELEASES_URL = "https://github.com/vastsa/PI-Desktop/releases/latest";
+export const RELEASES_URL = "https://github.com/hublj/nivalis/releases/latest";
 
 /**
  * 雪儿：本构建彻底关闭更新通道。
  *
- * 原因：原版 feed 指向别人的仓库（vastsa/PI-Desktop），一旦检查到"新版本"，
+ * 原因：原版 feed 指向上游仓库，一旦检查到"新版本"，
  * 下载安装后会把我们的魂（SYSTEM.md 加载逻辑）、品牌、界面文案全部覆盖回原版。
  * 所以自动检查与手动检查两个入口都在这里直接短路，不发任何网络请求、不下载、不安装。
  *
@@ -114,7 +114,7 @@ export type UpdaterOptions = {
    */
   getLocale?: () => string | null | undefined;
   /**
-   * `PI_DESKTOP_UPDATE_CACHE_DIR`; an absolute directory moves the updater's
+   * `XUEER_UPDATE_CACHE_DIR`; an absolute directory moves the updater's
    * download cache out of the user cache directory. Empty keeps the default.
    */
   updateCacheDirOverride?: string | null;

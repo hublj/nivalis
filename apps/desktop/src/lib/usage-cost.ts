@@ -3,7 +3,7 @@ import {
   type MessageUsage,
   type ProviderPublic,
   type ProviderUsageCost,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /**
  * Pay-as-you-go spend and subscription usage are reported apart: a catalog

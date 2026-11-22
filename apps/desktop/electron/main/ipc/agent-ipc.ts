@@ -1,14 +1,14 @@
 import { backgroundContinuationOrigin, backgroundCompletionMessage } from "../runtime/background-continuations";
 import { expandMcpInvocation } from "../composer-mcp";
-import { IPC, ErrorCodes, compactionRecordId, composeMentionPrompt, findSkillMentions, isGlobalPermissionMode, isRpcTimeoutError, type AgentEventEnvelope, type AgentPromptRequest, type AgentSteerRequest, type UiMessage, type AgentQueuePushRequest, type AgentStopRequest, type AgentStopSubagentsRequest, type AskToolResolution, type GlobalPermissionMode, type MessageUsage, type PendingInteractiveRequests, type PlanExecutionFinishStatus, type PlanResolutionResult, type PlanResolveRequest, type VoiceOrigin } from "@pi-desktop/shared";
+import { IPC, ErrorCodes, compactionRecordId, composeMentionPrompt, findSkillMentions, isGlobalPermissionMode, isRpcTimeoutError, type AgentEventEnvelope, type AgentPromptRequest, type AgentSteerRequest, type UiMessage, type AgentQueuePushRequest, type AgentStopRequest, type AgentStopSubagentsRequest, type AskToolResolution, type GlobalPermissionMode, type MessageUsage, type PendingInteractiveRequests, type PlanExecutionFinishStatus, type PlanResolutionResult, type PlanResolveRequest, type VoiceOrigin } from "@xueer/shared";
 import type { FinishTurn } from "../runtime/plans";
 import { modeContinuationOrigin, type ModeRunCoordinator, type PreparedModeTurn } from "../runtime/mode-runs";
 import { goalPromptMode, goalStartRequested } from "../runtime/goal-start";
-import { expandSlashInvocation, visionFromModelConfig, type ComposerTemplate } from "@pi-desktop/agent-runtime";
+import { expandSlashInvocation, visionFromModelConfig, type ComposerTemplate } from "@xueer/agent-runtime";
 import { appendPromptFallbackPaths, durableUserMessageId, preparePromptAttachments, type PreparedPromptAttachment } from "../prompt-attachments";
 import { resolveSessionReferences } from "../session-references";
 import { resolvePromptAgentMentions } from "../agent-mentions";
-import { executionFromResponse, resolveSessionMessageInput } from "@pi-desktop/host-runtime";
+import { executionFromResponse, resolveSessionMessageInput } from "@xueer/host-runtime";
 import type { AgentExtensionBridge } from "../agent-extensions";
 import type { AgentHostBridge } from "../agent-host-bridge";
 import type { AgentSidecar } from "../agent-sidecar";
@@ -18,7 +18,7 @@ import type { PersistenceOutbox } from "../persistence-outbox";
 import type { ComposerCommandService } from "./composer-ipc";
 import type { IpcRegistrar } from "./types";
 import { isAutomationRequest } from "../runtime/user-message-provenance";
-import type { PluginSessionUserMessagePersisted } from "@pi-desktop/plugin-sdk";
+import type { PluginSessionUserMessagePersisted } from "@xueer/plugin-sdk";
 
 export type AgentIpcDependencies = {
   registrar: IpcRegistrar;
@@ -520,7 +520,7 @@ export function registerAgentIpc({
       });
       throw error;
     }
-    // A `pi-desktop://session/<id>` link in the draft becomes a bounded excerpt
+    // A `xueer://session/<id>` link in the draft becomes a bounded excerpt
     // that travels with this message from now on (issue #1324). A skipped link
     // stays plain text; nothing else about the prompt changes.
     const sessionReferences = await resolveSessionReferences({

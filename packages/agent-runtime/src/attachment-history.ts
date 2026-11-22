@@ -13,7 +13,7 @@ import {
   SVG_MIME_TYPE,
   type MessageAttachment,
   type UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 type ResolvedAttachment = {
   attachment: MessageAttachment;

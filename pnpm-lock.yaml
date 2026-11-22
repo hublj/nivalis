@@ -216,7 +216,7 @@ importers:
       '@biomejs/biome':
         specifier: ^2.5.13
         version: 2.5.13
-      '@pi-desktop/plugin-devkit':
+      '@xueer/plugin-devkit':
         specifier: workspace:*
         version: link:packages/plugin-devkit
 
@@ -238,34 +238,34 @@ importers:
       '@earendil-works/pi-mcp':
         specifier: 1.5.2
         version: 1.5.2
-      '@pi-desktop/agent-host':
+      '@xueer/agent-host':
         specifier: workspace:*
         version: link:../../packages/agent-host
-      '@pi-desktop/agent-runtime':
+      '@xueer/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
-      '@pi-desktop/computer-use':
+      '@xueer/computer-use':
         specifier: workspace:*
         version: link:../../packages/computer-use
-      '@pi-desktop/host-runtime':
+      '@xueer/host-runtime':
         specifier: workspace:*
         version: link:../../packages/host-runtime
-      '@pi-desktop/i18n':
+      '@xueer/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@pi-desktop/plugin-devkit':
+      '@xueer/plugin-devkit':
         specifier: workspace:*
         version: link:../../packages/plugin-devkit
-      '@pi-desktop/plugin-sdk':
+      '@xueer/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@pi-desktop/racp':
+      '@xueer/racp':
         specifier: workspace:*
         version: link:../../packages/racp
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@pi-desktop/voice-runtime':
+      '@xueer/voice-runtime':
         specifier: workspace:*
         version: link:../../packages/voice-runtime
       '@tailwindcss/vite':
@@ -367,22 +367,22 @@ importers:
 
   apps/pi-host:
     dependencies:
-      '@pi-desktop/agent-host':
+      '@xueer/agent-host':
         specifier: workspace:*
         version: link:../../packages/agent-host
-      '@pi-desktop/agent-runtime':
+      '@xueer/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
-      '@pi-desktop/host-runtime':
+      '@xueer/host-runtime':
         specifier: workspace:*
         version: link:../../packages/host-runtime
-      '@pi-desktop/plugin-sdk':
+      '@xueer/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@pi-desktop/racp':
+      '@xueer/racp':
         specifier: workspace:*
         version: link:../../packages/racp
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       ws:
@@ -417,7 +417,7 @@ importers:
 
   packages/agent-host:
     dependencies:
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -442,7 +442,7 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.5.2
         version: 1.5.2(patch_hash=b1ad25365da34b5862e5263254f499e8c28a8344d66609110df5d2061c519bf9)(@aws-sdk/credential-provider-node@3.972.83)(@smithy/signature-v4@5.7.3)(supports-color@7.2.0)(ws@8.21.1)(zod@4.4.3)
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../shared
       jiti:
@@ -473,7 +473,7 @@ importers:
 
   packages/computer-use:
     dependencies:
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -489,13 +489,13 @@ importers:
 
   packages/host-runtime:
     dependencies:
-      '@pi-desktop/agent-host':
+      '@xueer/agent-host':
         specifier: workspace:*
         version: link:../agent-host
-      '@pi-desktop/agent-runtime':
+      '@xueer/agent-runtime':
         specifier: workspace:*
         version: link:../agent-runtime
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -520,7 +520,7 @@ importers:
 
   packages/plugin-devkit:
     dependencies:
-      '@pi-desktop/plugin-sdk':
+      '@xueer/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
     devDependencies:
@@ -549,10 +549,10 @@ importers:
 
   packages/racp:
     dependencies:
-      '@pi-desktop/agent-host':
+      '@xueer/agent-host':
         specifier: workspace:*
         version: link:../agent-host
-      '@pi-desktop/shared':
+      '@xueer/shared':
         specifier: workspace:*
         version: link:../shared
       typebox:

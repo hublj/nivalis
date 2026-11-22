@@ -1,5 +1,5 @@
 import type { ClassifiedAgentError } from "./agent-errors.js";
-import { ErrorCodes } from "@pi-desktop/shared";
+import { ErrorCodes } from "@xueer/shared";
 
 /** Recognize literal call-shaped output, never turn assistant prose into actions. */
 export function textToolCallDiagnostic(

@@ -6,9 +6,9 @@
  * independently and each picked as a single winner — project before global:
  *
  * - `<workspace>/.pi/SYSTEM.md` / `.pi/APPEND_SYSTEM.md` (project)
- * - `~/.pi/agent/SYSTEM.md` / `~/.pi/agent/APPEND_SYSTEM.md` (global)
+ * - `~/.xueer/agent/SYSTEM.md` / `~/.xueer/agent/APPEND_SYSTEM.md` (global)
  *
- * PI-Desktop follows the same discovery and precedence. One deliberate
+ * Xueer follows the same discovery and precedence. One deliberate
  * deviation, recorded in spec 03-runtime/02-agent-runtime.md §7: replacing
  * the default prompt here means replacing only the product persona block;
  * the runtime's operational rules (tool guidance, collaboration, scratch
@@ -42,7 +42,7 @@ export function customSystemPromptDirs(
 ): CustomSystemPromptDirs {
   return {
     ...(workspaceRoot?.trim() ? { project: join(workspaceRoot.trim(), ".pi") } : {}),
-    global: join(homedir(), ".pi", "agent"),
+    global: join(homedir(), ".xueer", "agent"),
   };
 }
 

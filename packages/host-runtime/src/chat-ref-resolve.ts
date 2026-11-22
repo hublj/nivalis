@@ -6,7 +6,7 @@ import type {
   FsChatRefProjectRoot,
   FsChatRefRoot,
   FsChatRefResolveResult,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { isAttachmentBlobRef, isIgnoredName, resolveRealPathWithinRoot } from "./workspace-files.js";
 import { resolveExternalFile } from "./external-files.js";
 import { getWorkspaceFileIndex } from "./fs-index.js";

@@ -2,7 +2,7 @@ import { rememberModelInList, saveRecentModels } from "../../lib/recent-models";
 import type {
   AppNotification,
   SessionSummary,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { api } from "../../lib/api";
 import { isRemoteSession, safeSessionSummary } from "../../lib/remote-session-safety";
 import { latestSessionOutcomes } from "../../lib/sidebar-session-status";

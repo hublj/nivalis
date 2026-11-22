@@ -1,5 +1,5 @@
 /**
- * `window.__PI_DESKTOP__`: the tiny renderer automation surface used by the
+ * `window.__XUEER__`: the tiny renderer automation surface used by the
  * capture suite (electron/main) and the e2e plan runner (scripts/e2e-plan-ui).
  *
  * Only the navigation/toast shims are installed unconditionally. The
@@ -37,7 +37,7 @@ export type RendererApi = {
 
 declare global {
   interface Window {
-    __PI_DESKTOP__?: RendererApi;
+    __XUEER__?: RendererApi;
     /** Set by the capture suite before it calls any fixture method. */
     __PI_CAPTURE__?: unknown;
   }
@@ -76,7 +76,7 @@ export function installRendererApi(): () => void {
         return installed;
       }
       rig = installed;
-      if (window.__PI_DESKTOP__ === surface) {
+      if (window.__XUEER__ === surface) {
         for (const name of CAPTURE_RIG_METHODS) {
           (surface as Record<string, unknown>)[name] = installed[name];
         }
@@ -115,12 +115,12 @@ export function installRendererApi(): () => void {
     skipStartupOverlays: () => useStartupGuideRequest.getState().suppress(),
     ...stubs,
   };
-  window.__PI_DESKTOP__ = surface;
+  window.__XUEER__ = surface;
 
   return () => {
     disposed = true;
     rig?.dispose();
     rig = null;
-    if (window.__PI_DESKTOP__ === surface) delete window.__PI_DESKTOP__;
+    if (window.__XUEER__ === surface) delete window.__XUEER__;
   };
 }

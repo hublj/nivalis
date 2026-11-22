@@ -41,7 +41,7 @@ journeys cover successful reads, saves and directory browsing.
 
 - Use isolated data/project paths and a local provider; no production profiles.
 - Run scripts/e2e-parallel-read-batches.mjs after building shared, agent-runtime
-  and the candidate Host. Set PI_DESKTOP_HOST_BIN when reusing a build cache.
+  and the candidate Host. Set XUEER_HOST_BIN when reusing a build cache.
   It drives real parent/delegate pi loops through the real Host: independent
   read dispatch, ordered results, prompt isolation, mixed Read/Write dispatch,
   a successful real-tag Edit, differently named hard-link Read/Write in both
@@ -104,7 +104,7 @@ journeys cover successful reads, saves and directory browsing.
   into the first session without touching the project. Writing
   subagents edit in separate worktrees and completed runs merge back into the
   session. Delete warns about unmerged work and removes the worktree folder
-  and `pi-desktop/<id>` branch without touching files linked from it. After
+  and `xueer/<id>` branch without touching files linked from it. After
   restart the session reopens in its worktree; a manually removed worktree
   shows `Folder missing` and never falls back to the project. In the non-git
   project **New isolated session** is disabled with the reason under it.
@@ -436,7 +436,7 @@ journeys cover successful reads, saves and directory browsing.
 ## E2E-034: NDJSON log files are written and redacted
 
 - **Preconditions**: Fresh profile; provider configured; one chat turn completed.
-- **Steps**: 1) Run a prompt with a tool call. 2) Open `~/.pi-desktop/logs/`. 3) Inspect the categorized files under `app/`, `host/`, and `agent/`.
+- **Steps**: 1) Run a prompt with a tool call. 2) Open `~/.xueer/logs/`. 3) Inspect the categorized files under `app/`, `host/`, and `agent/`.
 - **Expected**: NDJSON records exist with `ts/level/channel/category/event/message`; a normal tool call produces one completion or failure record carrying `sessionId`/`toolCallId`, safe tool metadata, and bounded result/duration information; an interrupted tool remains traceable by the same id; no API key, authorization value, raw command output, or local absolute path appears; each category file rotates at 5 MB; lifecycle, permission, tool, provider, plugin, persistence, updater, and error records remain available without creating dedicated timing category files.
 - **Specs linked**: `03-runtime/09-logging-and-observability.md`
 - **Acceptance**: H (diagnostics)
@@ -1307,7 +1307,7 @@ journeys cover successful reads, saves and directory browsing.
 - **Acceptance**: C (conversation), F (persistence), Quality.
 - **Milestone**: M6.
 - **Status**: Automated by `pnpm test:e2e:review-state`; set
-  `PI_DESKTOP_HOST_BIN` to the candidate Host binary. No provider or user data
+  `XUEER_HOST_BIN` to the candidate Host binary. No provider or user data
   is used. `transcripts::review_state_tests` additionally covers duplicate IDs,
   snapshot isolation, disk cache reuse, intentional rewrites and torn appends.
   `equal_length_state_appends_replay_in_file_order_across_cached_reads` pins
@@ -1771,7 +1771,7 @@ journeys cover successful reads, saves and directory browsing.
   (project row, owned sessions, on-disk transcripts and scratch, project
   memory, isolation from other projects, the running-task refusal, the
   group-root refusal, and the idempotent unknown path), and
-  `pnpm test:e2e:boot` round-trips `pi-desktop/project/remove` through the
+  `pnpm test:e2e:boot` round-trips `xueer/project/remove` through the
   sandboxed preload; the Settings archive → dialog → sidebar journey remains
   Draft
 
@@ -2013,7 +2013,7 @@ journeys cover successful reads, saves and directory browsing.
 
 ## E2E-158: Temporary sessions use isolated scratch workspaces
 
-- **Preconditions**: PI-Desktop has a project open, a temporary session can be
+- **Preconditions**: Xueer has a project open, a temporary session can be
   created, and the host data directory is known. The temporary session starts
   with an empty transcript.
 - **Steps**:
@@ -2189,14 +2189,14 @@ are withdrawn with ADR 0165.
 
 - **Preconditions**: A project containing `.env`, `.env.example`,
   `server.pem`, `keys/id_rsa`, `notes.txt`, `node_modules/pkg/index.js`,
-  `generated/out.txt`, `debug.log`, and a root `.pi-desktopignore` with
+  `generated/out.txt`, `debug.log`, and a root `.xueerignore` with
   `generated/`. Every file contains the word `needle`. The session is Agent
   in `auto` permission mode.
 - **Steps**: 1) Ask for `Read` of `.env`, then of `.env.example`. 2) Ask for
   `Write` to `keys/id_rsa`. 3) Run an unscoped `Grep` and `Glob` for `needle`.
   4) Run `Grep` with `path: node_modules/pkg` and with `path: generated`.
   5) Repeat step 1 with a system `rg` installed and with
-  `PI_DESKTOP_DISABLE_RG=1`.
+  `XUEER_DISABLE_RG=1`.
 - **Expected**: Steps 1 and 2 fail with `WORKSPACE_PATH_DENIED`, the
   `.env.example` read succeeds, and no `keys/id_rsa` file is created. The
   unscoped search lists `notes.txt` and `.env.example` only: `.env`,
@@ -2410,7 +2410,7 @@ are withdrawn with ADR 0165.
   malformed metadata, temporary prompt replacement, deterministic catalog order,
   the 128-tool boundary and insufficient-context fallback.
 - Automated: `node scripts/e2e-fixed-tool-declarations.mjs` with built
-  shared/host-runtime/agent-runtime and `PI_DESKTOP_HOST_BIN` set to the candidate
+  shared/host-runtime/agent-runtime and `XUEER_HOST_BIN` set to the candidate
   Host binary; `fixed-tool-runtime.test.ts` and `fixed-tool-declarations.test.ts`
   cover HTTP payload and policy contracts. Electron UI/outbox is outside this
   fixture's scope.
@@ -2551,7 +2551,7 @@ are withdrawn with ADR 0165.
 Native-control scenarios remain landing gates for
 [03-runtime/computer-use](../../03-runtime/computer-use.md). The host half now has
 device evidence on macOS through
-`PI_DESKTOP_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs`
+`XUEER_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs`
 (opt-in: it reads the operator's screen, and with `--act-app` types into one of
 their windows). The Electron half — the automatic mint through the tool, the
 indicator, Stop aborting the turn, the drawn cursor, and the loop against a real
@@ -2598,7 +2598,7 @@ permission-request UI below has isolated fixture automation.
 
 - **Preconditions**: Isolated desktop profile, computer use enabled with a model
   bound, OS permissions granted on the platform under test, two fixture target
-  applications, one PI-Desktop window in front, no provider account needed.
+  applications, one Xueer window in front, no provider account needed.
 - **Steps**: Ask the agent to operate an application with no grant in existence.
   Watch the indicator, run `inspect` and one `act`. Press Stop mid-task and have
   the agent immediately call `Computer` again. Wait out the cooldown and call
@@ -2606,7 +2606,7 @@ permission-request UI below has isolated fixture automation.
   idle past its expiry, and exhaust an action budget. Restart the app.
 - **Expected**: No picker appears and the user is never asked which window: the
   first call mints a desktop grant bound to the frontmost window that is not
-  PI-Desktop's, with no OS prompt and no capture under `a11y-only`. The
+  Xueer's, with no OS prompt and no capture under `a11y-only`. The
   indicator names that window, shows budget and capture mode, follows every
   rebind, and stays visible while the app is backgrounded. Stop revokes the
   grant, aborts the owning turn, and the immediate re-call fails
@@ -2636,10 +2636,10 @@ permission-request UI below has isolated fixture automation.
 ## E2E-COMPUTER-USE-window-switching-stays-inside-the-refusals
 
 - **Preconditions**: Isolated desktop profile with an active desktop grant, two
-  fixture applications, a PI-Desktop window, a window from the built-in
+  fixture applications, a Xueer window, a window from the built-in
   credential denylist, and one fixture window that can be closed on demand.
 - **Steps**: Have the agent read the window list, switch to the second fixture
-  application, inspect it, and act. Attempt a switch to the PI-Desktop window,
+  application, inspect it, and act. Attempt a switch to the Xueer window,
   to the denylisted window, and to an id that no longer exists. Act using a
   `uid` read before the switch. Close the bound window mid-task and act.
 - **Expected**: The observation lists the windows the host enumerated with
@@ -2672,16 +2672,16 @@ permission-request UI below has isolated fixture automation.
 
 ## E2E-COMPUTER-USE-self-target-and-secure-input-refused
 
-- **Preconditions**: Isolated desktop profile with an active grant, a PI-Desktop
+- **Preconditions**: Isolated desktop profile with an active grant, a Xueer
   window with a pending approval card, and a fixture window containing a
   password field.
-- **Steps**: Attempt to inspect, capture, and act on a PI-Desktop window,
+- **Steps**: Attempt to inspect, capture, and act on a Xueer window,
   including its approval card and the Live Voice widget, under every permission
   mode including `auto` and under an `autonomous-in-scope` grant. Focus the
   password field and attempt `inspect`, `screenshot`, and `set_value`. Attempt a
   target on the built-in credential denylist and try to remove that entry.
 - **Expected**: Every self-target attempt fails `COMPUTER_SELF_TARGET_REFUSED`;
-  no synthetic event reaches any PI-Desktop window and no approval card is
+  no synthetic event reaches any Xueer window and no approval card is
   dismissed. Secure input refuses capture and synthesis with
   `COMPUTER_SECURE_INPUT_REFUSED`, and no field content appears in a snapshot,
   image, tool result, or log. The built-in denylist entry cannot be removed.
@@ -2692,7 +2692,7 @@ permission-request UI below has isolated fixture automation.
   `built_in_credential_surfaces_cannot_be_allowlisted`, and
   `secure_input_refuses_both_inspection_and_action` in host-core. Device:
   `scripts/e2e-computer-use-device.mjs`.
-- **Status**: PARTIAL — on device, a PI-Desktop window sat in front of every
+- **Status**: PARTIAL — on device, a Xueer window sat in front of every
   other window and was refused `COMPUTER_SELF_TARGET_REFUSED` both as the
   automatic grant's choice and as an explicit bind, and a denylisted window was
   refused `COMPUTER_TARGET_DENYLISTED`. The approval card specifically, and the
@@ -2769,7 +2769,7 @@ permission-request UI below has isolated fixture automation.
 - Split follow-up regression: command previews retain a UTF-8 prefix with an independent truncation flag; old snapshots omit the flag and output still retains final errors.
 
 - Entry: build shared/agent-runtime/host-runtime and Host, then run
-  `PI_DESKTOP_HOST_BIN=<candidate-host> node scripts/e2e-session-background-jobs.mjs`.
+  `XUEER_HOST_BIN=<candidate-host> node scripts/e2e-session-background-jobs.mjs`.
 - Environment: isolated Host data and workspace, production runtime and pi tool
   loop, deterministic localhost HTTP provider. No external model account.
 - Sequence: start a background test, list it, wait for failure and Unicode
@@ -2805,7 +2805,7 @@ Closing the connected Browser tab clears its connection. Subsequent session-only
 ## E2E-ISSUE-2173: Redundant delegation job selectors
 
 - Entry: build shared/agent-runtime/host-runtime and Host, then run
-  `PI_DESKTOP_HOST_BIN=<candidate-host> node scripts/e2e-task-job-selectors.mjs`.
+  `XUEER_HOST_BIN=<candidate-host> node scripts/e2e-task-job-selectors.mjs`.
 - Preconditions: isolated Host data/workspace and a deterministic localhost
   provider; production parent and delegate loops, with no external model account.
 - Steps: start a delegate; wait with both its job reference and matching

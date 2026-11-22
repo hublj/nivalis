@@ -110,8 +110,8 @@ export async function connectRenderer(port) {
     const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
       const skipped = await run(() => {
-        if (!window.__PI_DESKTOP__?.skipStartupOverlays) return false;
-        window.__PI_DESKTOP__.skipStartupOverlays();
+        if (!window.__XUEER__?.skipStartupOverlays) return false;
+        window.__XUEER__.skipStartupOverlays();
         return true;
       });
       if (skipped) break;

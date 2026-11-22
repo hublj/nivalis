@@ -6,7 +6,7 @@ import type {
   RacpPermissionMode,
   RacpPlanningState,
   RacpRole,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /** Who is calling. The local desktop uses an `owner` principal with `pairedDevice`. */
 export type Principal = {
@@ -37,10 +37,10 @@ export interface HostRpcPort {
  * Symbol key so JSON, structured clone and RACP clients can never set it; only
  * in-process Electron Main code that holds the symbol can.
  */
-export const TRUSTED_MODE_ORIGIN: unique symbol = Symbol("pi-desktop.modeOrigin");
+export const TRUSTED_MODE_ORIGIN: unique symbol = Symbol("xueer.modeOrigin");
 export type TrustedModeOrigin = "host" | "approval";
 /** Main-only identity: serialized input cannot request an automatic turn. */
-export const TRUSTED_BACKGROUND_CONTINUATION: unique symbol = Symbol("pi-desktop.backgroundContinuation");
+export const TRUSTED_BACKGROUND_CONTINUATION: unique symbol = Symbol("xueer.backgroundContinuation");
 export type TrustedBackgroundContinuation = { id: string; host: object };
 
 export type TurnStartRequest = {

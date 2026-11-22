@@ -4,7 +4,7 @@
  * of a staged mode. The runtime asks it for the tool policy level and the
  * mode part of the system prompt; the runtime itself only wires it in.
  */
-import { modeStage, type Mode, type ModeDefinition, type ModePermission, type ModeTurnContext } from "@pi-desktop/shared";
+import { modeStage, type Mode, type ModeDefinition, type ModePermission, type ModeTurnContext } from "@xueer/shared";
 import { modePolicyLevel, offersAgentModeOnlyTools, ownModeDefinition } from "./mode-policy.js";
 import { composeModeInstructions, resolveModeInjects, type ModeArtifactReader } from "./stage-brief.js";
 

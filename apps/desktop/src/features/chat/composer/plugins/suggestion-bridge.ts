@@ -1,6 +1,6 @@
 /** The renderer owns the live composer and its one suggestion slot, separate from the draft. */
-import type { ComposerSuggestionMessage } from "@pi-desktop/shared";
-import type { PluginComposerSuggestionRefusal } from "@pi-desktop/plugin-sdk";
+import type { ComposerSuggestionMessage } from "@xueer/shared";
+import type { PluginComposerSuggestionRefusal } from "@xueer/plugin-sdk";
 import type { ComposerDraftHandle } from "./draft-bridge";
 
 /** An offer from main, without its IPC correlation fields. */

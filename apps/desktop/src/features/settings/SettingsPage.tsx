@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type {
   AppSettings,
   PluginScenicThemesDestinationMeta,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { useAppStore } from "../../stores/app-store";
 import { api } from "../../lib/api";
 import {
@@ -16,6 +16,7 @@ import {
 import { pluginViewIcon } from "../../lib/plugin-view-icons";
 import {
   IconArchive,
+  IconDatabase,
   IconBookOpen,
   IconBot,
   IconChat,
@@ -185,6 +186,7 @@ export function SettingsPage() {
       behavior: <IconSliders size={14} />,
       agent: <IconBot size={14} />,
       instructions: <IconFileText size={14} />,
+      memory: <IconDatabase size={14} />,
       skills: <IconBookOpen size={14} />,
       mcp: <IconServer size={14} />,
       subagents: <IconSparkles size={14} />,

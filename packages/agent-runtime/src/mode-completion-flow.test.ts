@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
-import type { AgentEventEnvelope, ModeCompletionReport, ModeTurnContext } from "@pi-desktop/shared";
+import type { AgentEventEnvelope, ModeCompletionReport, ModeTurnContext } from "@xueer/shared";
 import { DesktopAgentRuntime, type RuntimeProviderConfig } from "./runtime.js";
 import { builtinModeDefinition } from "./mode-definitions.js";
 

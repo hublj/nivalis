@@ -6,7 +6,7 @@
  * else the builtin mapping. Any id without a definition other than `agent`
  * fails closed to `contract`, the Plan hard deny.
  */
-import { modeStage, type Mode, type ModeDefinition, type ModePermission, type ModeTurnContext } from "@pi-desktop/shared";
+import { modeStage, type Mode, type ModeDefinition, type ModePermission, type ModeTurnContext } from "@xueer/shared";
 
 export type ModePolicyInput = {
   modeId: Mode;

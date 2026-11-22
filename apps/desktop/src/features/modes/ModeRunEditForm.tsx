@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { ModeRun, ModeUpdateRequest } from "@pi-desktop/shared";
+import type { ModeRun, ModeUpdateRequest } from "@xueer/shared";
 import { Button, Input, Textarea } from "../../components/ui";
 import { modeRunDraft, modeUpdateRequest, type ModeRunDraft } from "./mode-run-model";
 

@@ -17,7 +17,7 @@
  *   PI_LIVE_API_KEY           API key, or load it from an encrypted secrets
  *   PI_LIVE_SECRETS_DIR +     directory copy (`<data>/secrets`) and its
  *   PI_LIVE_SECRET_REF        secret ref; the key is never printed
- *   PI_DESKTOP_HOST_BIN       candidate Host binary (optional)
+ *   XUEER_HOST_BIN       candidate Host binary (optional)
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

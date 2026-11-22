@@ -13,7 +13,7 @@ import {
   modelWireIdsEqual as sameComposerModelId,
   type ModelInfo,
   type ProviderPublic,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 export type DefaultModelOption = {
   provider: ProviderPublic;

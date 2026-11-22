@@ -25,8 +25,8 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
-import { IPC } from "@pi-desktop/shared";
+import { catalogs, flattenCatalog } from "@xueer/i18n";
+import { IPC } from "@xueer/shared";
 import { ComposerModePicker } from "../../apps/desktop/src/features/chat/composer/ComposerModePicker";
 import { ModeRunStatusBar } from "../../apps/desktop/src/features/modes/ModeRunStatusBar";
 import { ModesSettingsPage } from "../../apps/desktop/src/features/modes/ModesSettingsPage";
@@ -340,9 +340,9 @@ test("modes: picker, run controls and the settings editor follow the IPC contrac
       define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
       loader: { ".css": "empty" },
       alias: {
-        "@pi-desktop/i18n": join(root, "packages/i18n/src"),
+        "@xueer/i18n": join(root, "packages/i18n/src"),
         // The contract under test lives in this checkout's shared package.
-        "@pi-desktop/shared": join(root, "packages/shared"),
+        "@xueer/shared": join(root, "packages/shared"),
         react: join(root, "apps/desktop/node_modules/react"),
         "react-dom": join(root, "apps/desktop/node_modules/react-dom"),
         i18next: join(root, "apps/desktop/node_modules/i18next"),

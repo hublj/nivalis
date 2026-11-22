@@ -6,7 +6,7 @@ import {
   type WebContents,
 } from "electron";
 import { join } from "node:path";
-import type { PluginViewSelection } from "@pi-desktop/plugin-sdk";
+import type { PluginViewSelection } from "@xueer/plugin-sdk";
 import { getModuleDirectory } from "./module-path";
 import { parseAllowedExternalUrl } from "./safe-open-external";
 import { PanelSenders, pageGoneWithin } from "./plugin-panel-senders";

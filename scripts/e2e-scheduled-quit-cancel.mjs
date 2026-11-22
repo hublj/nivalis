@@ -62,11 +62,11 @@ await host.stop();
 
 const { appDir, electronBinary } = resolveElectronBinary();
 const env = {
-  ...process.env, HOME: home, USERPROFILE: home, PI_DESKTOP_DATA_DIR: dataDir,
-  PI_DESKTOP_START_MAXIMIZED: "0", ELECTRON_RENDERER_URL: "",
+  ...process.env, HOME: home, USERPROFILE: home, XUEER_DATA_DIR: dataDir,
+  XUEER_START_MAXIMIZED: "0", ELECTRON_RENDERER_URL: "",
 };
 delete env.ELECTRON_RUN_AS_NODE;
-delete env.PI_DESKTOP_BOOT_PROBE;
+delete env.XUEER_BOOT_PROBE;
 const child = spawn(
   electronBinary,
   // An ephemeral DevTools port: a fixed one could attach this run to another

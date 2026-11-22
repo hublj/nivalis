@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
-import { isRenderableAttachment } from "@pi-desktop/shared";
+import { isRenderableAttachment } from "@xueer/shared";
 import { snapshotComposerDraft } from "../src/lib/composer-draft-cache.ts";
 
 function loadFunction(path, name, globals = {}) {

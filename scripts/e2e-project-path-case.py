@@ -17,7 +17,7 @@ import threading
 
 class Host:
     def __init__(self, binary, profile):
-        env = dict(os.environ, PI_DESKTOP_DATA_DIR=str(profile))
+        env = dict(os.environ, XUEER_DATA_DIR=str(profile))
         self.process = subprocess.Popen(
             [binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, encoding="utf-8", env=env,

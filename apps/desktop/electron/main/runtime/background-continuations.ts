@@ -1,5 +1,5 @@
-import type { AgentEventEnvelope, UiMessage } from "@pi-desktop/shared";
-import type { TrustedBackgroundContinuation } from "@pi-desktop/agent-host";
+import type { AgentEventEnvelope, UiMessage } from "@xueer/shared";
+import type { TrustedBackgroundContinuation } from "@xueer/agent-host";
 
 type Host = { call<T = unknown>(method: string, params?: unknown): Promise<T> };
 function errorCode(error: unknown): unknown {

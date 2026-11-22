@@ -6,14 +6,14 @@ import {
   PLUGIN_COMPOSER_SUGGESTION_TTL_MIN_MS,
   PLUGIN_COMPOSER_SUGGESTION_TTL_MS,
   type PluginComposerSuggestionRefusal,
-} from "@pi-desktop/plugin-sdk";
+} from "@xueer/plugin-sdk";
 import {
   IPC,
   type ComposerSuggestionAnswer,
   type ComposerSuggestionMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
-export type { ComposerSuggestionAnswer, ComposerSuggestionMessage } from "@pi-desktop/shared";
+export type { ComposerSuggestionAnswer, ComposerSuggestionMessage } from "@xueer/shared";
 
 /** The legacy single text offer, already normalized by the caller. */
 export type ComposerSuggestionOffer = {

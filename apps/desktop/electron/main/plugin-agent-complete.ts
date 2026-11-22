@@ -8,14 +8,14 @@ import {
   PLUGIN_COMPLETE_DEFAULT_TAIL,
   pluginLlmContextFromTranscript,
   serializePluginLlmContext,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import type {
   PluginCompleteInput,
   PluginLlmContext,
   PluginModelInfo,
-} from "@pi-desktop/plugin-sdk";
-import type { AppSettings, ContextCompactionRecord, ThinkingLevel, UiMessage } from "@pi-desktop/shared";
-import { THINKING_LEVELS } from "@pi-desktop/shared";
+} from "@xueer/plugin-sdk";
+import type { AppSettings, ContextCompactionRecord, ThinkingLevel, UiMessage } from "@xueer/shared";
+import { THINKING_LEVELS } from "@xueer/shared";
 
 export function parsePluginModelKey(modelKey: string): { providerId: string; modelId: string } | null {
   const slash = modelKey.indexOf("/");

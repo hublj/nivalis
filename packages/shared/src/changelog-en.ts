@@ -2,6 +2,77 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    date: "2026-11-23",
+    highlights: [
+      "Fixed: the built-in MemorySave, MemorySearch, and FindFiles tools were exposed with the generic `command` argument instead of their own schemas, so MemorySave failed with `content required`. Each tool now declares its real parameters.",
+    ],
+  },
+  {
+    version: "0.27.3",
+    date: "2026-11-23",
+    highlights: [
+      "Fixed: the built-in memory tools (MemorySave/MemorySearch) and the indexed FindFiles search were listed in the runtime allowlist but never constructed as agent tools, so the model could not see or call them. They are now registered as built-in tools and need no plugin.",
+    ],
+  },
+  {
+    version: "0.27.2",
+    date: "2026-11-23",
+    highlights: [
+      "Renamed: the data directory is now ~/.xueer (~/.xueer-dev for development builds) and the agent profile lives in ~/.xueer/agent; an existing ~/.pi-desktop profile is moved automatically on the first launch. Package names, environment variables, the host-core binary, IPC channels, remote paths, and the other internal identifiers no longer carry the old product name.",
+    ],
+  },
+  {
+    version: "0.27.1",
+    date: "2026-11-23",
+    highlights: [
+      "Fixed: the built-in memory tools and indexed file search were deferred behind ToolSearch, so the model could not find them and used the plugin memory tool, which asked for an enhancement switch. They are now declared at the start of every session. Also fixed: unmounted memories remain reachable by keyword retrieval instead of disappearing. The application identity is now com.xueer.pai and the app name is 雪儿.",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-11-22",
+    highlights: [
+      "New memory: Settings → Agent → Memory stores durable entries in global, project, and session scopes. Each entry has its own mount switch and is injected on every turn only while mounted.",
+      "Retrieval memory: each turn keyword-matches the user's input against local memories (Chinese text is matched by character pairs) and injects the hits. No extra model, vector store, or network call is used.",
+      "The agent can propose memories with MemorySave. Proposals are saved unmounted and take effect only after you mount them; they can be unmounted or deleted at any time.",
+      "New FindFiles tool: a local file index answers name lookups without walking the whole workspace on every search. It can be turned off in Settings → Agent → Execution; turning it off hides the tool.",
+      "Fixed: version surfaces disagreed (root and workspace packages, Cargo, and APP_VERSION were older than the desktop app). They now report the same release.",
+    ],
+  },
+  {
+    version: "0.26.2",
+    date: "2026-11-22",
+    highlights: [
+      "New backdrop mask slider under Settings → Appearance → Theme: 30% to 100%, the whole interface follows while dragging and saves on release. Lower values make the background clearer; higher values make panels more solid.",
+      "Fixed: the version label in the bottom-left corner kept showing 0.24.0-beta.1 instead of the real version; it now follows the actual build.",
+    ],
+  },
+  {
+    version: "0.26.1",
+    date: "2026-11-22",
+    highlights: [
+      "Fixed: a custom background image was hidden behind the main panel's solid fill, so dropping an image in appeared to do nothing; with a background image the main panel is now semi-transparent and text stays readable.",
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-11-22",
+    highlights: [
+      "New custom background image: drop an image into the backdrop folder and it applies as soon as the window is focused, no restart. With several images the newest by modified time wins, and the image scales proportionally on window resize.",
+      "Settings → Appearance now has a Custom backdrop row that shows the current image and offers Open backdrop folder and Reload buttons.",
+      "Background images live in the app's own data directory, so moving or deleting the original file never breaks the backdrop.",
+    ],
+  },
+  {
+    version: "0.25.0",
+    date: "2026-11-22",
+    highlights: [
+      "New one-click light/dark toggle in the top bar (sun / moon icon): switch without opening Settings.",
+      "Light and dark themes already existed; this release moves the switch from Settings to the top bar so it is always one click away.",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-11-20",
     highlights: [
@@ -173,7 +244,7 @@ export const enEntries: ChangelogEntry[] = [
       "Scheduled tasks can run on an interval cadence: every 5 minutes up to 24 hours, counted from when the task was armed.",
       "The Scheduled page pairs the task list with the selected task: its last outcome, next run, instruction and run history.",
       "A run's conversation has a back row to its task and run, and each task chooses whether a run opens a new conversation or continues one.",
-      "Paste a pi-desktop://session/<id> link into the Composer to hand one conversation to another turn.",
+      "Paste a xueer://session/<id> link into the Composer to hand one conversation to another turn.",
       "Open path:line file references from chat, the work panel and the bundled file manager, and jump straight to that line.",
       "Inline code that resolves to a real file path is now a clickable link; other inline code and code blocks stay plain.",
       "Every MCP server can set its own connection timeout (1-600 seconds), and clearing it restores the default.",
@@ -745,7 +816,7 @@ export const enEntries: ChangelogEntry[] = [
       "Sign in to multiple vendor accounts and choose the account used for each provider.",
       "Use each model's capabilities to decide when image attachments are supported.",
       "Choose reasoning effort directly from the composer for models that expose it.",
-      "Keep one PI-Desktop instance per data directory to prevent conflicting sessions.",
+      "Keep one Xueer instance per data directory to prevent conflicting sessions.",
       "Organize Settings into clearer groups and simplify provider account management.",
       "Keep built-in subagents aligned with the parent conversation's permission mode.",
     ],
@@ -789,7 +860,7 @@ export const enEntries: ChangelogEntry[] = [
       "Remember recently used plugins in the launcher for faster access.",
       "Add copy session path to the context menu for developer mode.",
       "Fix font picker clipping and System default reset issues.",
-      "Keep macOS PI-Desktop in the Dock and Cmd+Tab after window close.",
+      "Keep macOS Xueer in the Dock and Cmd+Tab after window close.",
       "Keep chat transcript pinned when composer collapses after sending.",
       "Give the work panel a real empty state with clearer guidance.",
     ],
@@ -829,7 +900,7 @@ export const enEntries: ChangelogEntry[] = [
     date: "2026-08-12",
     highlights: [
       "Restore the Windows Alt+Space global plugin launcher, including when another app is focused.",
-      "Keep PI-Desktop available from the system tray when minimized across macOS, Windows, and Linux.",
+      "Keep Xueer available from the system tray when minimized across macOS, Windows, and Linux.",
       "Improve native select menu readability in light and dark themes.",
     ],
   },
@@ -905,8 +976,8 @@ export const enEntries: ChangelogEntry[] = [
     version: "0.4.1",
     date: "2026-08-02",
     highlights: [
-      "Update GitHub Releases and auto-update links to the canonical PI-Desktop repository.",
-      "Refresh project, plugin, and release documentation to use the PI-Desktop repository name.",
+      "Update GitHub Releases and auto-update links to the canonical Xueer repository.",
+      "Refresh project, plugin, and release documentation to use the Xueer repository name.",
     ],
   },
   {

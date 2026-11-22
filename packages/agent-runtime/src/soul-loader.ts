@@ -25,6 +25,9 @@ function read(p: string | null): string | null {
 /** 正文=全局 SYSTEM.md（唯一官方）；附录=项目 APPEND_SYSTEM.md，只许追加 */
 export function loadSoul(workspaceRoot?: string | null): string {
   const base =
+    read(join(homedir(), ".xueer", "agent", "SYSTEM.md")) ??
+    // Pre-rename profiles were seeded into `.xueer`; this keeps a soul file
+    // readable on a machine that has not launched the new build yet.
     read(join(homedir(), ".pi", "agent", "SYSTEM.md")) ??
     read(workspaceRoot ? join(workspaceRoot, ".pi", "SYSTEM.md") : null) ??
     FALLBACK;

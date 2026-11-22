@@ -2,6 +2,77 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const ptBREntries: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    date: "2026-11-23",
+    highlights: [
+      "Corrigido: as ferramentas integradas MemorySave, MemorySearch e FindFiles eram expostas com o argumento genérico `command` em vez dos próprios esquemas, então MemorySave falhava com `content required`. Agora cada ferramenta declara seus parâmetros reais.",
+    ],
+  },
+  {
+    version: "0.27.3",
+    date: "2026-11-23",
+    highlights: [
+      "Corrigido: as ferramentas de memória integradas (MemorySave/MemorySearch) e a busca indexada FindFiles estavam apenas na lista de permissões do runtime, mas nunca eram construídas como ferramentas do agente, então o modelo não conseguia vê-las nem chamá-las. Agora estão registradas como ferramentas integradas e não precisam de plugin.",
+    ],
+  },
+  {
+    version: "0.27.2",
+    date: "2026-11-23",
+    highlights: [
+      "Renomeado: o diretório de dados agora é ~/.xueer (~/.xueer-dev em builds de desenvolvimento) e o perfil do agente fica em ~/.xueer/agent; um perfil ~/.pi-desktop existente é movido automaticamente na primeira inicialização. Nomes de pacotes, variáveis de ambiente, o binário host-core, canais IPC, caminhos remotos e os demais identificadores internos não carregam mais o nome antigo do produto.",
+    ],
+  },
+  {
+    version: "0.27.1",
+    date: "2026-11-23",
+    highlights: [
+      "Corrigido: as ferramentas de memória integradas e a busca indexada de arquivos ficavam adiadas atrás do ToolSearch, então o modelo não as encontrava e usava a memória do plugin, que pedia para ativar uma melhoria. Agora são declaradas no início de cada sessão. Também corrigido: memórias sem montagem continuam acessíveis por busca de palavras-chave em vez de desaparecerem.",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-11-22",
+    highlights: [
+      "Nova memória: Configurações → Agente → Memória guarda entradas duráveis nos escopos global, de projeto e de sessão. Cada entrada tem seu próprio interruptor e só é injetada a cada turno enquanto estiver montada.",
+      "Memória de recuperação: a cada turno a sua entrada é comparada por palavras-chave com as memórias locais (texto em chinês por pares de caracteres) e as correspondências são injetadas. Sem modelo extra, armazenamento vetorial ou chamada de rede.",
+      "O agente pode propor memórias com MemorySave. As propostas ficam salvas sem montagem e só valem depois que você as monta; podem ser desmontadas ou excluídas a qualquer momento.",
+      "Nova ferramenta FindFiles: um índice local de arquivos responde buscas por nome sem percorrer todo o espaço de trabalho em cada busca. Pode ser desativada em Configurações → Agente → Execução; ao desativar, a ferramenta fica oculta.",
+      "Corrigido: as versões divergiam (pacotes raiz e do workspace, Cargo e APP_VERSION estavam atrás do app desktop). Agora todos informam a mesma versão.",
+    ],
+  },
+  {
+    version: "0.26.2",
+    date: "2026-11-22",
+    highlights: [
+      "Novo controle de máscara do plano de fundo em Configurações → Aparência → Tema: 30% a 100%; ao arrastar, toda a interface acompanha em tempo real e salva ao soltar. Valores menores deixam a imagem mais nítida; maiores deixam os painéis mais sólidos.",
+      "Corrigido: o rótulo de versão no canto inferior esquerdo mostrava 0.24.0-beta.1 em vez da versão real; agora segue a compilação real.",
+    ],
+  },
+  {
+    version: "0.26.1",
+    date: "2026-11-22",
+    highlights: [
+      "Corrigido: a imagem de fundo personalizada ficava escondida atrás do preenchimento sólido do painel principal, então soltar uma imagem parecia não fazer nada; com imagem de fundo, o painel principal agora fica semitransparente e o texto continua legível.",
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-11-22",
+    highlights: [
+      "Nova imagem de fundo personalizada: coloque uma imagem na pasta de planos de fundo e ela é aplicada ao voltar à janela, sem reiniciar. Com várias imagens, vence a de modificação mais recente, e a imagem é escalada proporcionalmente ao redimensionar.",
+      "Configurações → Aparência agora tem uma linha \"Plano de fundo personalizado\" que mostra a imagem atual e oferece \"Abrir pasta de planos de fundo\" e \"Recarregar\".",
+      "As imagens de fundo ficam no diretório de dados do próprio app, então mover ou excluir o arquivo original nunca quebra o plano de fundo.",
+    ],
+  },
+  {
+    version: "0.25.0",
+    date: "2026-11-22",
+    highlights: [
+      "Novo botão de um clique para claro/escuro na barra superior (sol / lua): alterne sem abrir as Configurações.",
+      "Os temas claro e escuro já existiam; esta versão move o interruptor das Configurações para a barra superior, deixando-o sempre a um clique.",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-11-20",
     highlights: [
@@ -173,7 +244,7 @@ export const ptBREntries: ChangelogEntry[] = [
       "As tarefas agendadas podem rodar em cadência de intervalo: de 5 minutos a 24 horas, contadas a partir do momento em que a tarefa foi armada.",
       "A página Agendados combina a lista de tarefas com a tarefa selecionada: último resultado, próxima execução, instrução e histórico de execuções.",
       "A conversa de uma execução tem uma linha de retorno para sua tarefa e execução, e cada tarefa escolhe se uma execução abre uma nova conversa ou continua uma existente.",
-      "Cole um link pi-desktop://session/<id> no Composer para entregar uma conversa a outro turno.",
+      "Cole um link xueer://session/<id> no Composer para entregar uma conversa a outro turno.",
       "Abra referências de arquivo path:line no chat, no painel de trabalho e no gerenciador de arquivos incluído, e vá direto para essa linha.",
       "Código embutido que resolve para um caminho de arquivo real agora é um link clicável; os demais códigos embutidos e blocos de código continuam simples.",
       "Cada servidor MCP pode definir seu próprio tempo limite de conexão (1-600 segundos), e limpá-lo restaura o padrão.",
@@ -747,7 +818,7 @@ export const ptBREntries: ChangelogEntry[] = [
       "Permite entrar em várias contas de provedores e escolher qual conta usar para cada provedor.",
       "Usa os recursos de cada modelo para decidir quando há suporte a anexos de imagem.",
       "Permite escolher no Composer o nível de esforço de raciocínio para modelos que oferecem esse recurso.",
-      "Mantém uma única instância do PI-Desktop por diretório de dados para evitar conflitos entre sessões.",
+      "Mantém uma única instância do Xueer por diretório de dados para evitar conflitos entre sessões.",
       "Organiza Settings em grupos mais claros e simplifica o gerenciamento de contas de provedores.",
       "Mantém os subagentes integrados alinhados ao modo de permissão da conversa principal.",
     ]
@@ -791,7 +862,7 @@ export const ptBREntries: ChangelogEntry[] = [
       "Lembra os plugins usados recentemente no lançador para agilizar o acesso.",
       "Adiciona ao menu de contexto a opção de copiar o caminho da sessão para o modo de desenvolvedor.",
       "Corrige problemas de corte no seletor de fontes e na restauração da fonte padrão do sistema.",
-      "Mantém o PI-Desktop no Dock do macOS e no Cmd+Tab após fechar a janela.",
+      "Mantém o Xueer no Dock do macOS e no Cmd+Tab após fechar a janela.",
       "Mantém a transcrição do chat na posição mais recente quando o Composer é recolhido após o envio.",
       "Adiciona ao painel de trabalho um estado vazio real, com orientações mais claras.",
     ]
@@ -831,7 +902,7 @@ export const ptBREntries: ChangelogEntry[] = [
     "date": "2026-08-12",
     "highlights": [
       "Restaura o lançador global de plugins do Windows com Alt+Space, mesmo quando outra aplicação está em foco.",
-      "Mantém o PI-Desktop disponível na bandeja do sistema quando minimizado no macOS, Windows e Linux.",
+      "Mantém o Xueer disponível na bandeja do sistema quando minimizado no macOS, Windows e Linux.",
       "Melhora a legibilidade dos menus de seleção nativos nos temas claro e escuro.",
     ]
   },
@@ -907,8 +978,8 @@ export const ptBREntries: ChangelogEntry[] = [
     "version": "0.4.1",
     "date": "2026-08-02",
     "highlights": [
-      "Atualiza os links do GitHub Releases e do atualizador automático para apontarem ao repositório canônico do PI-Desktop.",
-      "Atualiza a documentação do projeto, dos plugins e das versões para usar o nome do repositório PI-Desktop.",
+      "Atualiza os links do GitHub Releases e do atualizador automático para apontarem ao repositório canônico do Xueer.",
+      "Atualiza a documentação do projeto, dos plugins e das versões para usar o nome do repositório Xueer.",
     ]
   },
   {

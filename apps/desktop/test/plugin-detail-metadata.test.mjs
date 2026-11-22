@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createInstance } from "i18next";
-import { catalogs } from "@pi-desktop/i18n";
+import { catalogs } from "@xueer/i18n";
 import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
 

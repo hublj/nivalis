@@ -1,4 +1,4 @@
-import { splitResponsesCommentary, type AssistantProviderReplay, type UiMessage } from "@pi-desktop/shared";
+import { splitResponsesCommentary, type AssistantProviderReplay, type UiMessage } from "@xueer/shared";
 import type { AssistantTurnPart } from "./assistant-turns";
 
 type MessagePart = Extract<AssistantTurnPart, { kind: "message" }>;

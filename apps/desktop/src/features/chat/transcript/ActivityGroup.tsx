@@ -19,10 +19,10 @@ import type {
   AgentActivity,
   AgentActivityAgent,
   ProposalKind,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   PROVIDER_RETRY_MAX_RETRIES,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type {
   AssistantActivityItem,
 } from "../../../lib/assistant-turns";

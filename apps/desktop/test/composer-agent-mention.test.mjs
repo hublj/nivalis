@@ -8,7 +8,7 @@ import { register } from "node:module";
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
 const { registerAgentIpc } = await import("../electron/main/ipc/agent-ipc.ts");
-const { IPC, serializeInlineComposerFileReferences } = await import("@pi-desktop/shared");
+const { IPC, serializeInlineComposerFileReferences } = await import("@xueer/shared");
 
 /** Drive the real prompt channel; only host, sidecar and launch are stubbed. */
 function promptFixture({ mode = "agent", projectPath = null, skills = [], templates = [] } = {}) {

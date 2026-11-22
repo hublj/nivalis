@@ -92,7 +92,7 @@ export const STARTUP_ANIMATION_SCHEME = "pi-startup";
 export const STARTUP_ANIMATION_URL = `${STARTUP_ANIMATION_SCHEME}://animation`;
 
 /** Renderer creation argument carrying the descriptor past the sandbox. */
-export const STARTUP_ANIMATION_ARGUMENT_PREFIX = "--pi-desktop-startup-animation=";
+export const STARTUP_ANIMATION_ARGUMENT_PREFIX = "--xueer-startup-animation=";
 
 /**
  * What the renderer is told about the animation before its first paint.

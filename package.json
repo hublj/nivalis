@@ -1,7 +1,7 @@
 {
-  "name": "pi-desktop",
+  "name": "xueer",
   "private": true,
-  "version": "0.24.0-beta.1",
+  "version": "0.27.4",
   "description": "Local-first AI coding agent desktop client",
   "packageManager": "pnpm@12.8.1+sha512.f64ba907507f5ceafe06c8d38e6052d0179444580ec1279ddd5bfc11cb48aa8a2644b66598e07e761da84872a9fc57d5f902b87fa49d024198d558612aabbe45",
   "engines": {
@@ -9,10 +9,10 @@
     "pnpm": ">=10"
   },
   "scripts": {
-    "dev": "pnpm --filter @pi-desktop/desktop dev",
-    "preview": "pnpm --filter @pi-desktop/desktop run preview",
-    "pack": "pnpm --filter @pi-desktop/desktop run pack",
-    "dist": "pnpm --filter @pi-desktop/desktop run dist",
+    "dev": "pnpm --filter @xueer/desktop dev",
+    "preview": "pnpm --filter @xueer/desktop run preview",
+    "pack": "pnpm --filter @xueer/desktop run pack",
+    "dist": "pnpm --filter @xueer/desktop run dist",
     "pi-plugin": "pi-plugin",
     "build": "pnpm -r --if-present build && cargo build --release -p host-core",
     "build:js": "pnpm -r --if-present build",
@@ -91,10 +91,10 @@
     "check:release-docs": "node scripts/check-release-docs.mjs",
     "check:agent-policy": "node scripts/check-agent-policy-sync.mjs",
     "check:pr-base": "node scripts/check-pr-base-main.mjs",
-    "docs:dev": "pnpm --filter @pi-desktop/docs dev",
-    "docs:build": "pnpm --filter @pi-desktop/docs build",
-    "docs:preview": "pnpm --filter @pi-desktop/docs preview",
-    "docs:check": "pnpm --filter @pi-desktop/docs check:locales && pnpm --filter @pi-desktop/docs check:docs",
+    "docs:dev": "pnpm --filter @xueer/docs dev",
+    "docs:build": "pnpm --filter @xueer/docs build",
+    "docs:preview": "pnpm --filter @xueer/docs preview",
+    "docs:check": "pnpm --filter @xueer/docs check:locales && pnpm --filter @xueer/docs check:docs",
     "lint": "pnpm lint:biome && pnpm -r --if-present lint",
     "host:dev": "cargo run -p host-core",
     "clean": "pnpm -r --if-present clean && cargo clean",
@@ -126,6 +126,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
-    "@pi-desktop/plugin-devkit": "workspace:*"
+    "@xueer/plugin-devkit": "workspace:*"
   }
 }

@@ -2,8 +2,8 @@ import type {
   AgentEventEnvelope,
   SessionSummary,
   UiMessage,
-} from "@pi-desktop/shared";
-import { applyMessageUpdate } from "@pi-desktop/shared";
+} from "@xueer/shared";
+import { applyMessageUpdate } from "@xueer/shared";
 import { api } from "../../lib/api";
 import { createNavigationIntentController } from "../../lib/navigation-intent";
 import {

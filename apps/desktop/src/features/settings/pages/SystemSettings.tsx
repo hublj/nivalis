@@ -6,7 +6,7 @@
  * They share one property: they are about this installation rather than about
  * the product's look or the agent's behavior.
  */
-import type { AppSettings, ShortcutPlatform } from "@pi-desktop/shared";
+import type { AppSettings, ShortcutPlatform } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { SettingsToggle } from "../../../components/ui";
 import { NetworkProxySection } from "../../../components/settings/NetworkProxySection";

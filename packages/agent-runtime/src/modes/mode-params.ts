@@ -14,7 +14,7 @@ import {
   type Mode,
   type ModeDefinition,
   type ModeTurnContext,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /** Serialized snapshot ceiling, the same bound host-core enforces. */
 export const MODE_DEFINITION_MAX_BYTES = 256 * 1024;

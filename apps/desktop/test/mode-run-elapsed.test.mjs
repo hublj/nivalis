@@ -39,7 +39,7 @@ await build({
   jsx: "automatic",
   define: { "import.meta.env": "{}" },
   loader: { ".css": "empty" },
-  alias: { "@pi-desktop/shared": join(root, "packages/shared/src/index.ts") },
+  alias: { "@xueer/shared": join(root, "packages/shared/src/index.ts") },
   logLevel: "silent",
 });
 const require = createRequire(import.meta.url);

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { MarketBrowseSort } from "@pi-desktop/shared";
+import type { MarketBrowseSort } from "@xueer/shared";
 import type { TabId } from "./model";
 import { newBrowseSeed } from "./market-paging";
 

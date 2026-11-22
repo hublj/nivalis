@@ -5,7 +5,7 @@ register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
 const { registerAgentIpc } = await import("../electron/main/ipc/agent-ipc.ts");
 const { modeAfterPlanningUpdate } = await import("../src/stores/helpers/planning-projection.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 
 async function promptFixture({ unavailable = false, prepared } = {}) {
   const handlers = new Map();

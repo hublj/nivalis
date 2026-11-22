@@ -7,7 +7,7 @@ import { readSidebarBackup, writeSidebarBackup } from "../electron/main/sidebar-
 import { register } from "node:module";
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { registerSidebarPreferencesIpc } = await import("../electron/main/ipc/sidebar-preferences-ipc.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 
 test("sidebar IPC rejects untrusted callers before reading or writing the selected profile", async t => {
   const root = await mkdtemp(join(tmpdir(), "sidebar-ipc-"));

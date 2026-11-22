@@ -128,7 +128,7 @@ describe("the renderer creation argument", () => {
 
   it("reads nothing when the argument is absent", () => {
     expect(decodeStartupAnimationArgument([])).toBeNull();
-    expect(decodeStartupAnimationArgument(["--pi-desktop-locale=en"])).toBeNull();
+    expect(decodeStartupAnimationArgument(["--xueer-locale=en"])).toBeNull();
   });
 
   it("refuses a malformed or incomplete descriptor rather than half-building one", () => {

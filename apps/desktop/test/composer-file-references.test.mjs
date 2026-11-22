@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { referenceComposerFiles, resolveComposerFileReference } from "../electron/main/composer-file-references.ts";
 import { preparePromptAttachments, appendPromptFallbackPaths } from "../electron/main/prompt-attachments.ts";
-import { appendLocalFileReferenceContext } from "@pi-desktop/shared";
+import { appendLocalFileReferenceContext } from "@xueer/shared";
 import { consumeComposerPickerSelection, rememberComposerPickerSelection } from "../electron/main/composer-picker.ts";
 
 async function fixture(t) {

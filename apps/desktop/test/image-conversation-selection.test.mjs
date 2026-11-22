@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
-import { isImageGenerationModel } from "@pi-desktop/shared";
-import { capabilitiesFromModelConfig } from "@pi-desktop/agent-runtime";
+import { isImageGenerationModel } from "@xueer/shared";
+import { capabilitiesFromModelConfig } from "@xueer/agent-runtime";
 import { composerModelsForProvider } from "../src/lib/composer-models.ts";
 import { defaultModelOptions } from "../src/components/settings/default-model.ts";
 
@@ -70,7 +70,7 @@ async function makeLaunchRuntime({ bindingForModel = () => undefined, modelConfi
       getAgentExtensions: () => [],
     },
     sessionProjects: new Map(),
-    dataDir: "/tmp/pi-desktop-launch-test",
+    dataDir: "/tmp/xueer-launch-test",
     modelsDevCatalog: {
       configureAccount: () => {},
       ensureLoaded: async () => {},

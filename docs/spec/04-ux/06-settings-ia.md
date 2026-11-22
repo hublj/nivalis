@@ -17,7 +17,7 @@ the page underneath keeps its state.
   startup guide or the release announcement is open and appears after them
   (priority guide > announcement > settings, see `05-onboarding.md`).
 - The dialog is up to 1080 × 760px inside a 24px viewport margin (12px below
-  760px wide), portaled to the `#pi-desktop-overlays` host on the dialog layer
+  760px wide), portaled to the `#xueer-overlays` host on the dialog layer
   (z 40). Native plugin views beneath are hidden while it is open.
 - Each destination body is `SettingsDestinationContent`, shared with other
   surfaces (the startup guide embeds the Models destination) so a row behaves
@@ -948,7 +948,7 @@ system while preserving their different data ownership:
   form state is announced from the shared error region.
 
 ### Instructions (`instructions` tab)
-- Edit the global instruction Markdown used by every PI-Desktop Agent session.
+- Edit the global instruction Markdown used by every Xueer Agent session.
 - Show the resolved instruction-file path and save through the host-backed
   instruction API; project instructions remain managed from the active project
   menu and are resolved after the global layer.
@@ -1044,7 +1044,7 @@ system while preserving their different data ownership:
 ### Info
 - app/host/protocol versions + open logs
 - **Report a problem** row: one action opens the GitHub bug issue form in
-  the system browser. Electron Main owns the URL (`pi-desktop/app/openFeedback`),
+  the system browser. Electron Main owns the URL (`xueer/app/openFeedback`),
   prefills app version, OS, and environment from Main-owned version info, and
   never accepts a renderer-supplied destination (D313 / ADR 0157)
 - Updates row with the current delivery state and one applicable action:

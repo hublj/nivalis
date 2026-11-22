@@ -11,12 +11,12 @@ This repository is derived from:
 
 | | |
 |---|---|
-| Project | **PI-Desktop** |
+| Project | **Xueer** |
 | Source | https://github.com/vastsa/PI-Desktop |
 | License | GNU Lesser General Public License v3.0 (`LICENSE`, unchanged) |
-| Copyright | held by the PI-Desktop authors |
+| Copyright | held by the Xueer authors |
 
-PI-Desktop itself builds on `pi-mono` (https://github.com/badlogic/pi-mono).
+Xueer itself builds on `pi-mono` (https://github.com/badlogic/pi-mono).
 
 ## 2. This fork
 
@@ -66,7 +66,7 @@ If you redistribute this fork or a modified version of it, you must:
 
 ## 中文摘要
 
-- **上游**：PI-Desktop（https://github.com/vastsa/PI-Desktop），协议 **LGPL-3.0**。
+- **上游**：Xueer（https://github.com/vastsa/PI-Desktop），协议 **LGPL-3.0**。
 - **本项目**：Nivalis，非官方分支，维护者 hublj，自 2026-11-22 起修改。
 - **改了什么**：换名字、关掉自动更新、魂改成运行时读 `SYSTEM.md`、加了右键菜单 / 日夜切换 / 自定义背景、
   补了中文更新说明。逐文件清单见 `OUR-CHANGES.md`。

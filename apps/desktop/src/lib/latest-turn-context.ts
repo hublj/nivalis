@@ -4,7 +4,7 @@ import type {
   ModelInfo,
   ProviderPublic,
   UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { DEFAULT_CONTEXT_WINDOW, resolveKnownContextWindow } from "./context-usage";
 import { getSessionMessageSnapshot } from "./session-transcript-updates";
 import { getTranscriptProjection } from "./transcript-projection";

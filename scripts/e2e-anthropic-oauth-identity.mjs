@@ -129,8 +129,8 @@ const { appDir, electronBinary } = resolveElectronBinary();
 const port = Number(process.env.PI_ANTHROPIC_OAUTH_CDP_PORT || 9391);
 const env = {
   ...process.env,
-  PI_DESKTOP_DATA_DIR: dataDir,
-  PI_DESKTOP_START_MAXIMIZED: "0",
+  XUEER_DATA_DIR: dataDir,
+  XUEER_START_MAXIMIZED: "0",
   ELECTRON_RENDERER_URL: "",
   NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${fetchHook}`.trim(),
 };

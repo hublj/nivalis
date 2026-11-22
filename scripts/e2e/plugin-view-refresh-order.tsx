@@ -2,8 +2,8 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { en } from "@pi-desktop/i18n";
-import { IPC, type PluginViewMeta } from "@pi-desktop/shared";
+import { en } from "@xueer/i18n";
+import { IPC, type PluginViewMeta } from "@xueer/shared";
 import { WorkPanel } from "../../apps/desktop/src/components/workpanel/WorkPanel";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 

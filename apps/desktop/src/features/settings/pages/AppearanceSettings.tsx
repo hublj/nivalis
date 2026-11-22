@@ -6,7 +6,7 @@
  * looks, and they now live in System — so this page can be read top to bottom
  * as one subject.
  */
-import type { AppSettings, ShortcutPlatform } from "@pi-desktop/shared";
+import type { AppSettings, ShortcutPlatform } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { SettingsToggle } from "../../../components/ui";
 import { FontFamilyRow } from "../../../components/settings/FontFamilyRow";

@@ -1,4 +1,4 @@
-import type { PluginWorkspaceInfo } from "@pi-desktop/shared";
+import type { PluginWorkspaceInfo } from "@xueer/shared";
 
 export type PluginWorkspaceServices = {
   getWorkspacePath: () => string | null;

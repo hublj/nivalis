@@ -39,7 +39,7 @@ import type {
   SessionSummary,
   ThinkingLevel,
   UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   NativePiSessionLease,
   guardNativePiSessionManager,
@@ -414,7 +414,7 @@ const NATIVE_FORK_ERROR_CODES = new Set([
 const nativeServices = new Map<string, NativePiSessionService>();
 
 export function nativePiService(options: { agentDir?: string; sessionRoot?: string } = {}): NativePiSessionService {
-  const agentDir = resolve(options.agentDir ?? join(homedir(), ".pi", "agent"));
+  const agentDir = resolve(options.agentDir ?? join(homedir(), ".xueer", "agent"));
   const sessionRoot = resolve(options.sessionRoot ?? join(agentDir, "sessions"));
   const key = `${agentDir}\0${sessionRoot}`;
   let service = nativeServices.get(key);
@@ -582,7 +582,7 @@ export class NativePiSessionService {
     sessionRoot?: string;
     modelRuntimeFactory?: () => Promise<ModelRuntime>;
   } = {}) {
-    this.agentDir = resolve(options.agentDir ?? join(homedir(), ".pi", "agent"));
+    this.agentDir = resolve(options.agentDir ?? join(homedir(), ".xueer", "agent"));
     this.root = resolve(options.sessionRoot ?? join(this.agentDir, "sessions"));
     this.modelRuntimeFactory =
       options.modelRuntimeFactory ??
@@ -1227,7 +1227,7 @@ export class NativePiSessionService {
     // path no longer has to read and hash every session file for its rows.
     // Only a present lock needs the snapshot, for the append-only reclaim
     // check canAcquire() performs.
-    if (!existsSync(`${path}.pi-desktop.lock`)) return undefined;
+    if (!existsSync(`${path}.xueer.lock`)) return undefined;
     return NativePiSessionLease.canAcquire(path, snap ?? nativePiSnapshot(path)) ? undefined : "busy";
   }
 

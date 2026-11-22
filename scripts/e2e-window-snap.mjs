@@ -53,13 +53,13 @@ await writeFile(join(directory, "source.json"), JSON.stringify({
   clean: (await git("status", "--porcelain", "--untracked-files=no")) === "", hashes,
 }, null, 2));
 await writeFile(join(directory, "options.json"), JSON.stringify({
-  hostBinary: process.env.PI_DESKTOP_HOST_BIN || join(root, "target/debug/pi-desktop-host-core.exe"),
-  electronBinary: process.env.PI_DESKTOP_SNAP_ELECTRON || (prepare ? "electron/electron.exe" : require("electron")),
+  hostBinary: process.env.XUEER_HOST_BIN || join(root, "target/debug/xueer-host-core.exe"),
+  electronBinary: process.env.XUEER_SNAP_ELECTRON || (prepare ? "electron/electron.exe" : require("electron")),
   baseline: process.argv.includes("--baseline"),
   externalPointer: process.argv.includes("--external-pointer"),
   legacySurface: process.argv.includes("--legacy-surface"),
-  minWidth: Number(process.env.PI_DESKTOP_SNAP_MIN_WIDTH || 800),
-  minHeight: Number(process.env.PI_DESKTOP_SNAP_MIN_HEIGHT || 560),
+  minWidth: Number(process.env.XUEER_SNAP_MIN_WIDTH || 800),
+  minHeight: Number(process.env.XUEER_SNAP_MIN_HEIGHT || 560),
 }));
 if (prepare) console.log(directory);
 else {

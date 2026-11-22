@@ -12,9 +12,9 @@ const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 const scratch = await mkdtemp(join(tmpdir(), "sidebar-recovery-e2e-"));
 const alias = {
-  "@pi-desktop/shared/protocol": join(root, "packages/shared/src/protocol.ts"),
-  "@pi-desktop/shared/startup-animation": join(root, "packages/shared/src/startup-animation.ts"),
-  "@pi-desktop/shared": join(root, "packages/shared/src/index.ts"),
+  "@xueer/shared/protocol": join(root, "packages/shared/src/protocol.ts"),
+  "@xueer/shared/startup-animation": join(root, "packages/shared/src/startup-animation.ts"),
+  "@xueer/shared": join(root, "packages/shared/src/index.ts"),
 };
 try {
   await writeFile(join(scratch, "index.html"), '<!doctype html><body><script src="renderer.js"></script>');
@@ -71,7 +71,7 @@ try {
   for (const mode of ["seed", "fresh", "restart"]) {
     const env = { ...process.env, SIDEBAR_E2E_ROOT: scratch, SIDEBAR_E2E_MODE: mode };
     delete env.ELECTRON_RUN_AS_NODE;
-    const child = spawn(process.env.PI_DESKTOP_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary, [join(scratch, "main.mjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.env.XUEER_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary, [join(scratch, "main.mjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { output += chunk; });
     const timer = setTimeout(() => child.kill("SIGKILL"), 30_000);

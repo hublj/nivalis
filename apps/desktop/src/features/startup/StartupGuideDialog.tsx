@@ -6,7 +6,7 @@ import {
   keybindingMatchesEvent,
   resolveKeybinding,
   type ShortcutPlatform,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { IconCheck, IconClose, IconSearch } from "../../components/icons";
 import { Badge, Button, cx, OverlayBackdrop, portalOverlay, TooltipButton } from "../../components/ui";
 import { api } from "../../lib/api";

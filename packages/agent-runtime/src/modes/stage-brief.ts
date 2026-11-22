@@ -19,7 +19,7 @@ import {
   type ModeStage,
   type ModeTurnContext,
   type ModeVariables,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { CONTRACT_MODE_POLICY_PROMPT, modeSystemPrompt } from "../mode-prompts.js";
 import { COMPLETE_STAGE_TOOL_NAME } from "./complete-stage-tool.js";
 

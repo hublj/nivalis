@@ -203,9 +203,9 @@ async function launch() {
   mkdirSync(userDataDir);
   const env = {
     ...process.env,
-    PI_DESKTOP_DATA_DIR: dataDir,
-    PI_DESKTOP_PLAN_UI_PROBE: "1",
-    PI_DESKTOP_START_MAXIMIZED: "0",
+    XUEER_DATA_DIR: dataDir,
+    XUEER_PLAN_UI_PROBE: "1",
+    XUEER_START_MAXIMIZED: "0",
     ELECTRON_RENDERER_URL: "",
   };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -423,12 +423,12 @@ try {
     `[...document.querySelectorAll('button')].find(el=>el.textContent.includes('Back to app'))?.click()`,
   );
   await waitFor(
-    () => session.evaluate("!!window.__PI_DESKTOP__"),
+    () => session.evaluate("!!window.__XUEER__"),
     10000,
     "renderer state",
   );
   await session.evaluate(
-    `window.__PI_DESKTOP__.refreshProviders().then(()=>window.__PI_DESKTOP__.selectSession(${JSON.stringify(owner.id)}))`,
+    `window.__XUEER__.refreshProviders().then(()=>window.__XUEER__.selectSession(${JSON.stringify(owner.id)}))`,
   );
   const invoke = (key, ...args) =>
     session.evaluate(

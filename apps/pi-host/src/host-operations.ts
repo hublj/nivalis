@@ -9,7 +9,7 @@ import {
   RacpError,
   type Principal,
   type SessionSummary,
-} from "@pi-desktop/agent-host";
+} from "@xueer/agent-host";
 import {
   collectWorkspaceDiff,
   listDir,
@@ -19,14 +19,14 @@ import {
   type HostRpc,
   type HostSessionRecord,
   type RuntimeService,
-} from "@pi-desktop/host-runtime";
+} from "@xueer/host-runtime";
 import type {
   RacpHostOperations,
   RacpProjectCatalog,
   RacpSessionCatalog,
   RacpWorkspaceAccess,
-} from "@pi-desktop/racp";
-import type { RacpProjectSummary } from "@pi-desktop/shared";
+} from "@xueer/racp";
+import type { RacpProjectSummary } from "@xueer/shared";
 
 /** A project row as host-core lists it. */
 type ProjectRow = { id: number; path: string; name: string; pinned?: boolean };
@@ -370,7 +370,7 @@ export function createHostOperations(
     workspaceFiles: createWorkspaceFiles(),
     workspacePluginFiles: createWorkspacePluginFiles({
       browseRoot: deps.browseRoot ?? homedir(),
-      protectedPaths: [deps.dataDir ?? join(homedir(), ".pi-desktop")],
+      protectedPaths: [deps.dataDir ?? join(homedir(), ".xueer")],
       isRegisteredRoot: async (root) => {
         const host = requireHost(deps.getHost);
         const result = await host

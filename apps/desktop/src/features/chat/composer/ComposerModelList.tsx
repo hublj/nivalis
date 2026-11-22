@@ -1,4 +1,4 @@
-import { formatTokenCount, type ModelInfo, type ProviderPublic } from "@pi-desktop/shared";
+import { formatTokenCount, type ModelInfo, type ProviderPublic } from "@xueer/shared";
 import type { TFunction } from "i18next";
 import type { CSSProperties, RefObject } from "react";
 import { IconCheck, IconEye, IconSearch, IconSettings, IconSparkles, IconX } from "../../../components/icons";

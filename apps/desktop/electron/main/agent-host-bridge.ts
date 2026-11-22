@@ -12,12 +12,12 @@ import {
   type SubscriptionSink,
   type TurnStartRequest,
   type TurnSteerRequest,
-} from "@pi-desktop/agent-host";
+} from "@xueer/agent-host";
 import {
   createHostQueueStore,
   createHostSessionPort,
   listPendingToolRequests,
-} from "@pi-desktop/host-runtime";
+} from "@xueer/host-runtime";
 import type {
   AgentEventEnvelope,
   AgentQueueChangedEvent,
@@ -28,8 +28,8 @@ import type {
   RacpApprovalResult,
   RacpEventEnvelope,
   RacpPermissionMode,
-} from "@pi-desktop/shared";
-import { IPC, isGlobalPermissionMode } from "@pi-desktop/shared";
+} from "@xueer/shared";
+import { IPC, isGlobalPermissionMode } from "@xueer/shared";
 import { backgroundContinuationRequest } from "./runtime/background-continuations";
 import { modeContinuationRequest } from "./runtime/mode-runs";
 
@@ -461,12 +461,12 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       sessionId: string;
       idempotencyKey: string;
       userMessageId: string;
-      voiceOrigin: import("@pi-desktop/shared").VoiceOrigin;
+      voiceOrigin: import("@xueer/shared").VoiceOrigin;
     }) {
       return agentHost.lookupTurnByIdempotency(DESKTOP_PRINCIPAL, request);
     },
     queue,
-    async steerWorkSession(input: { sessionId: string; expectedTurnId: string; content: string; userMessageId: string; voiceOrigin: import("@pi-desktop/shared").VoiceOrigin }): Promise<boolean> {
+    async steerWorkSession(input: { sessionId: string; expectedTurnId: string; content: string; userMessageId: string; voiceOrigin: import("@xueer/shared").VoiceOrigin }): Promise<boolean> {
       const result = await options.invoke(options.channels.agentSteer, [{
         sessionId: input.sessionId,
         expectedTurnId: input.expectedTurnId,

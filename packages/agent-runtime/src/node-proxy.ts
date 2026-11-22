@@ -16,7 +16,7 @@ import {
   proxyEnvAssignments,
   type NetworkProxySettings,
   type ParsedProxyUrl,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   Agent,
   EnvHttpProxyAgent,

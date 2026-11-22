@@ -1,4 +1,4 @@
-import { IPC } from "@pi-desktop/shared";
+import { IPC } from "@xueer/shared";
 import type { IpcMainInvokeEvent } from "electron";
 import { readSidebarBackup, writeSidebarBackup } from "../sidebar-preferences";
 import type { IpcRegistrar } from "./types";

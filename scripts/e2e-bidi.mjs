@@ -15,7 +15,7 @@ try {
   await build({
     stdin: { contents: `import { bidiDirectionProbe } from './scripts/e2e/bidi-direction';
       import { createInstance } from 'i18next';
-      import { en } from '@pi-desktop/i18n';
+      import { en } from '@xueer/i18n';
       const i18n = createInstance();
       i18n.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
         .then(() => bidiDirectionProbe(i18n))
@@ -24,7 +24,7 @@ try {
     outfile: join(temp, "probe.js"), bundle: true, platform: "browser", format: "iife", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": '{"DEV":false,"MODE":"production"}' },
     loader: { ".css": "empty" },
-    alias: { "@pi-desktop/i18n": join(root, "packages/i18n/src/index.ts"), react: join(root, "apps/desktop/node_modules/react"), "react-dom": join(root, "apps/desktop/node_modules/react-dom") },
+    alias: { "@xueer/i18n": join(root, "packages/i18n/src/index.ts"), react: join(root, "apps/desktop/node_modules/react"), "react-dom": join(root, "apps/desktop/node_modules/react-dom") },
     nodePaths: [join(root, "apps/desktop/node_modules")],
     plugins: [{ name: "local-url-assets", setup(builder) {
       builder.onResolve({ filter: /\?url$/ }, ({ path, resolveDir }) => ({ path: resolve(resolveDir, path.slice(0, -4)), namespace: "asset" }));

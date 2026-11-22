@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { register } from "node:module";
-import * as shared from "@pi-desktop/shared";
+import * as shared from "@xueer/shared";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
@@ -307,7 +307,7 @@ function loadApi(bridge) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   });
   const imports = {
-    "@pi-desktop/shared": shared,
+    "@xueer/shared": shared,
     "./plan-history": { projectPlanHistory: (messages) => messages },
     "./remote-session-safety": safety,
     "./remote-ipc-safety": { guardRemoteInvocation() {} },

@@ -7,7 +7,7 @@ import {
   type BackgroundJobSnapshot,
   type BackgroundJobSummary,
   type JobReference,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { RuntimeHost } from "./host-client.js";
 
 const jobSchema = Type.Object({

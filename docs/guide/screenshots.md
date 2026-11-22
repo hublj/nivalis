@@ -1,13 +1,13 @@
 ---
 title: Screens
-description: Every PI-Desktop surface, captured from the running app.
+description: Every Xueer surface, captured from the running app.
 ---
 
 # Screens
 
 Every frame below comes from the capture rig that backs the
 [E2E test plan](/spec/06-delivery/04-e2e-test-plan): the app runs with
-`PI_DESKTOP_CAPTURE=1` against a throwaway data directory, drives itself through
+`XUEER_CAPTURE=1` against a throwaway data directory, drives itself through
 each surface, and writes the PNGs that `scripts/publish-screenshots.py` converts
 for this page. The screenshots therefore show the shipped shell rather than a
 mockup, including the empty states a fresh install starts from.
@@ -21,9 +21,9 @@ English while the sample conversation is Chinese. The
 The home screen is the first surface a new install shows: a hero, the composer,
 and the sidebar with sessions grouped by project.
 
-![PI-Desktop home in the light theme](../public/screenshots/app/en/home-light.webp)
+![Xueer home in the light theme](../public/screenshots/app/en/home-light.webp)
 
-![PI-Desktop home in the dark theme](../public/screenshots/app/en/home-dark.webp)
+![Xueer home in the dark theme](../public/screenshots/app/en/home-dark.webp)
 
 ![The chat destination in the dark theme](../public/screenshots/app/en/dark-home.webp)
 
@@ -155,15 +155,15 @@ Settings is a full-page destination with a searchable tab rail.
 
 ## Regenerating these frames
 
-Build the renderer, make sure `target/debug/pi-desktop-host-core` exists, create
+Build the renderer, make sure `target/debug/xueer-host-core` exists, create
 `/tmp/codex-screens`, then run the app once per locale and publish each pass:
 
 ```bash
-pnpm --filter @pi-desktop/desktop build
+pnpm --filter @xueer/desktop build
 mkdir -p /tmp/codex-screens
 
 # English pass; append --lang=zh-CN for the Chinese pass.
-cd apps/desktop && PI_DESKTOP_CAPTURE=1 PI_DESKTOP_DATA_DIR=$(mktemp -d) \
+cd apps/desktop && XUEER_CAPTURE=1 XUEER_DATA_DIR=$(mktemp -d) \
   ELECTRON_RENDERER_URL= ./node_modules/.bin/electron .
 
 python3 scripts/publish-screenshots.py --source /tmp/codex-screens --locale en

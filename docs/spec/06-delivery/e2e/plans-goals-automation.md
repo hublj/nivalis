@@ -505,7 +505,7 @@ being fetched on every subsequent poll.
 
 ## E2E-PLAN-005: Plan-mode plugin tools with `planSafeActions` are read-only (D384)
 
-- **Preconditions**: PI-Desktop is built with the bundled Browser
+- **Preconditions**: Xueer is built with the bundled Browser
   plugin (`pi.browser`) enabled and a workspace that exposes one
   http(s) URL the planner can reach. The catalog list is the default
   bundled one; no third-party plugin needs to be installed for this
@@ -628,7 +628,7 @@ host-created files. The full app's file-preview viewer is covered separately.
 
 ## User-defined mode workflow acceptance
 
-Candidate command: `PI_DESKTOP_HOST_BIN=<candidate-host> node scripts/e2e-mode-definitions.mjs`
+Candidate command: `XUEER_HOST_BIN=<candidate-host> node scripts/e2e-mode-definitions.mjs`
 with `PI_SCRATCH_DIR` set to an isolated test directory. No model API is called.
 
 1. Configure a session with a two-stage definition snapshot. Start a durable
@@ -651,8 +651,8 @@ compaction injection.
 
 ### Goal input, replacement and elapsed repairs (offline)
 
-- Run `scripts/e2e-goal-run-repairs.mjs` with `PI_DESKTOP_HOST_BIN` pointing at
-  the candidate Host and `PI_SCRATCH_DIR` plus `PI_DESKTOP_AGENTS_DIR` pointing
+- Run `scripts/e2e-goal-run-repairs.mjs` with `XUEER_HOST_BIN` pointing at
+  the candidate Host and `PI_SCRATCH_DIR` plus `XUEER_AGENTS_DIR` pointing
   at isolated test state. Production Main prompt IPC, coordinator, finalization
   and persistent queue run against real host-core; only the model sidecar
   boundary is controlled. No provider request is made.
@@ -684,7 +684,7 @@ compaction injection.
 ### Goal run controls with a live model (opt-in, paid)
 
 Command: `PI_LIVE_BASE_URL=<url> PI_LIVE_MODEL=<model> PI_LIVE_API_KEY=<key>
-PI_DESKTOP_HOST_BIN=<candidate-host> node scripts/e2e-goal-live.mjs` with
+XUEER_HOST_BIN=<candidate-host> node scripts/e2e-goal-live.mjs` with
 `PI_SCRATCH_DIR` set (`PI_LIVE_SECRETS_DIR` + `PI_LIVE_SECRET_REF` may replace
 the key; only the machine key and that one secret file are copied). It calls a
 paid model API and needs the account owner's authorization. Real pieces: an
@@ -738,7 +738,7 @@ not a claim of installed-client or live-provider acceptance.
 - **Preconditions**: Isolated schema-31 and schema-32 fixtures retain the
   independent Goal `turn_execution_snapshot` trigger and populated execution
   history. Include schema 32 both with and without the old sessions-mode CHECK.
-- **Command**: Set `PI_SCRATCH_DIR` and `PI_DESKTOP_HOST_BIN`, then run
+- **Command**: Set `PI_SCRATCH_DIR` and `XUEER_HOST_BIN`, then run
   `node scripts/e2e-legacy-goal-migration.mjs` after JS and Host builds. The
   Host binary may also be selected from the extracted installed-layout payload.
 - **Steps**: Upgrade, select staged `goal-3` in a saved session, begin and end
@@ -757,12 +757,12 @@ not a claim of installed-client or live-provider acceptance.
 
 ## E2E-GOAL-completion-channel: Completion and blockers stop autonomous rounds
 
-- **Environment**: Isolated Host data and `PI_DESKTOP_AGENTS_DIR`, production
+- **Environment**: Isolated Host data and `XUEER_AGENTS_DIR`, production
   sidecar/proxy, production Main claim/settlement services, deterministic
   loopback-only model endpoint; no real provider or user Desktop instance.
 - **Command**: After JS/runtime and Host builds, run
   `node scripts/e2e-goal-completion.mjs` with `PI_SCRATCH_DIR` and
-  `PI_DESKTOP_HOST_BIN`. `PI_DESKTOP_SIDECAR_ENTRY` can select the sidecar
+  `XUEER_HOST_BIN`. `XUEER_SIDECAR_ENTRY` can select the sidecar
   extracted from the installer for payload validation.
 - **Steps**: Submit a completed report with the Goal artifact, a legacy
   summary/artifact call, a blocked report with unfinished evidence, and a

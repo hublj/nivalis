@@ -1,6 +1,6 @@
 # Sample Project
 
-Fixture used by PI-Desktop e2e scenarios.
+Fixture used by Xueer e2e scenarios.
 
 ## Structure
 

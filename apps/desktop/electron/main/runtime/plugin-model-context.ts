@@ -1,4 +1,4 @@
-import type { PluginModelContextInput } from "@pi-desktop/plugin-sdk";
+import type { PluginModelContextInput } from "@xueer/plugin-sdk";
 
 type ContextProvider = {
   pluginId: string;

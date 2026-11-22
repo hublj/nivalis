@@ -244,7 +244,7 @@ matching turn boundary and `turn-process-header.test.mjs` the rendered labels.
 
 ## E2E-024S: Package host allowlist refuses an untrusted download
 
-- **Preconditions**: An isolated host-core test uses `PI_DESKTOP_PLUGIN_MARKET_URL` to load a catalog fixture whose version URL points at a host outside the allowlist, plus fixtures with embedded credentials and plain HTTP.
+- **Preconditions**: An isolated host-core test uses `XUEER_PLUGIN_MARKET_URL` to load a catalog fixture whose version URL points at a host outside the allowlist, plus fixtures with embedded credentials and plain HTTP.
 - **Steps**: 1) Refresh the fixture catalog. 2) Inspect the plugin card and detail sheet. 3) Attempt an install. 4) Repeat with a private catalog whose packages sit on its own host.
 - **Expected**: The row does not offer an install action for an off-allowlist URL; an attempted install fails with `PLUGIN_MARKET_UNTRUSTED_HOST` naming the rejected host before any request leaves the machine; a credentialed URL and non-loopback plain HTTP are refused the same way; a private catalog can still serve packages from the host that served it, without widening the allowlist for third-party hosts.
 - **Specs linked**: `07-plugins/07-plugin-marketplace.md`, `07-plugins/04-plugin-security.md`
@@ -262,8 +262,8 @@ matching turn boundary and `turn-process-header.test.mjs` the rendered labels.
 
 ## E2E-024U: Trust tier and host version bound are enforced by the client
 
-- **Preconditions**: Test runs use `PI_DESKTOP_PLUGIN_MARKET_URL` for a catalog claiming `trust: "verified"`, a catalog with an unrecognised tier, and a version whose `minPiDesktop` exceeds the running host.
-- **Steps**: 1) Load the fixture catalog. 2) Inspect the card and detail sheet badges. 3) Attempt to install the version pinned to a newer host. 4) Repeat with a `minPiDesktop` that is a range expression rather than a version.
+- **Preconditions**: Test runs use `XUEER_PLUGIN_MARKET_URL` for a catalog claiming `trust: "verified"`, a catalog with an unrecognised tier, and a version whose `minXueer` exceeds the running host.
+- **Steps**: 1) Load the fixture catalog. 2) Inspect the card and detail sheet badges. 3) Attempt to install the version pinned to a newer host. 4) Repeat with a `minXueer` that is a range expression rather than a version.
 - **Expected**: A `verified` claim from a non-official source renders as community with no shield; an unrecognised tier renders as unknown; the version requiring a newer host is not offered and an explicit install fails with `PLUGIN_HOST_TOO_OLD` naming both versions; an unparseable bound is ignored rather than making the plugin uninstallable.
 - **Specs linked**: `07-plugins/07-plugin-marketplace.md`, `07-plugins/15-plugin-center.md`
 - **Acceptance**: G (trust presentation)
@@ -988,7 +988,7 @@ window; opening a normal panel afterward must still work.
 ## E2E-CAPABILITY-move-across-levels: MCP servers and skills move between the global and project `.agents` levels
 
 - **Preconditions**: The app runs against a disposable global `.agents` root
-  (an isolated HOME, or `PI_DESKTOP_AGENTS_DIR` when the bare host is driven
+  (an isolated HOME, or `XUEER_AGENTS_DIR` when the bare host is driven
   directly). Projects A and B are registered. The global root owns
   `~/.agents/servers/echo.json` (id `echo`, label `Echo`),
   `~/.agents/skills/review.md` (frontmatter name `Review`), and nothing else
@@ -1071,7 +1071,7 @@ window; opening a normal panel afterward must still work.
   Configure a provider that streams slowly enough to stop a partial answer. Run
   once on macOS and once on Windows.
 - **Steps**:
-  1. Immediately after PI-Desktop finishes booting, leave it unfocused and press
+  1. Immediately after Xueer finishes booting, leave it unfocused and press
      Option+Space on macOS or Alt+Space on Windows while another application
      owns the foreground window. Confirm the first invocation promptly reveals
      a fully rendered, centered launcher on the pointer's display without a
@@ -2142,7 +2142,7 @@ window; opening a normal panel afterward must still work.
   - The assistant chip under the transcript still shows parent-only provider
     usage.
   - Token Insights is the heatmap / KPI dashboard. When the plugin is
-    installed, PI-Desktop remainders from the host turns table appear there
+    installed, Xueer remainders from the host turns table appear there
     without rewriting `message.usage`.
 - **Specs linked**: `04-ux/06-settings-ia.md`,
   `03-runtime/01-ipc-protocol.md`, `03-runtime/06-host-rpc-protocol.md`,
@@ -2188,7 +2188,7 @@ window; opening a normal panel afterward must still work.
 
 ## E2E-189: Bundled Advisor plugin is temporarily unavailable
 
-- **Preconditions**: A packaged or development build of PI-Desktop.
+- **Preconditions**: A packaged or development build of Xueer.
 - **Steps**:
   1. Inspect the bundled plugin resources and confirm `pi.advisor` is absent.
   2. Open the command palette and plugin settings. Confirm `/advisor`, the
@@ -2331,7 +2331,7 @@ window; opening a normal panel afterward must still work.
   replacing the current workspace. Only the import with an explicit id has an
   active project binding; an omitted id stays unbound and its `projectPath` is
   history only. Each successful write causes one host-owned
-  `pi-desktop/session/event/changed`, the renderer refreshes through
+  `xueer/session/event/changed`, the renderer refreshes through
   `refreshSessions()`, and the sidebar does not require a plugin-emitted event.
   Skipped imports do not trigger a redundant refresh, and closed project tabs
   are not reopened merely because their session list was refreshed.
@@ -2374,8 +2374,8 @@ window; opening a normal panel afterward must still work.
 
 ## E2E-220: Local MCP control drives a running desktop
 
-- **Preconditions**: Start PI-Desktop with
-  `PI_DESKTOP_MCP_CONTROL=1` and a clean profile. A local project directory is
+- **Preconditions**: Start Xueer with
+  `XUEER_MCP_CONTROL=1` and a clean profile. A local project directory is
   available, the Electron user-data directory is writable, and the desktop
   has completed backend boot.
 - **Steps**: 1) Read `mcp-control.json` and use its URL and bearer token. 2)
@@ -2383,7 +2383,7 @@ window; opening a normal panel afterward must still work.
   `pi_project_open` with the fixture project. 4) Call `pi_session_create`,
   `pi_session_get`, and `pi_agent_status`. 5) Call `pi_agent_prompt` and
   observe the existing desktop session-change event select the target session.
-  6) Call `pi_desktop_invoke` for a reviewed read operation. 7) Attempt
+  6) Call `xueer_invoke` for a reviewed read operation. 7) Attempt
   `pi_session_delete` and `pi_session_configure` without confirmation, then
   repeat with `confirm: true`. 8) Stop the app and inspect the manifest.
 - **Expected**: An unauthenticated request receives 401; `initialize` with an
@@ -2408,7 +2408,7 @@ window; opening a normal panel afterward must still work.
 
 ## E2E-MCP-session-get-projects-large-compaction
 
-- **Preconditions**: Start PI-Desktop with `PI_DESKTOP_MCP_CONTROL=1`. A durable
+- **Preconditions**: Start Xueer with `XUEER_MCP_CONTROL=1`. A durable
   session exists whose `session.compaction` record (`summary` / `retainedTail` /
   `details.modifiedFiles`) alone serializes to more than the 512 KiB MCP result
   limit. A second durable session exists whose `session.compactions` history
@@ -2968,15 +2968,15 @@ plugin-form fixtures in an isolated temporary directory at runtime.
   remains available after imagegen is disabled.
 - **Steps**:
   1. Open Settings > Agent > Skills and inspect the Built-in skills group.
-     Confirm `pi-desktop/imagegen` and `pi-desktop/plugin-development` are
+     Confirm `xueer/imagegen` and `xueer/plugin-development` are
      listed and enabled by default.
-  2. Turn off `pi-desktop/imagegen` and open a new session in the ordinary
+  2. Turn off `xueer/imagegen` and open a new session in the ordinary
      workspace. Inspect its skill catalog and Composer's `/` menu.
   3. Invoke the local `Skill` tool with the stale imagegen id.
   4. Turn imagegen back on and open another session. Restart the app and
      inspect the setting and a new session catalog again.
 - **Expected**: The disabled imagegen skill is absent from the prompt catalog
-  and the `skill:pi-desktop/imagegen` slash entry. A stale direct `Skill` load
+  and the `skill:xueer/imagegen` slash entry. A stale direct `Skill` load
   reports that the built-in skill is disabled. Re-enabling restores both
   entries on a new session, and the setting survives restart. The
   plugin-development row stays visible in Settings but its session entry
@@ -3517,7 +3517,7 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 
 - **Preconditions**: A host whose machine identifier is readable (Windows `MachineGuid`, the macOS platform UUID, or `/etc/machine-id`), a second environment where it is not readable, and a request-logging stub for `POST /api/v1/download/resolve`.
 - **Steps**: 1) Trigger two installs in one session and compare the recorded `deviceId` values. 2) Restart the app and trigger a third install. 3) Compare the value with the raw machine identifier of the host. 4) Search the settings, the Marketplace surface, and the installed-plugin detail view for the value. 5) Repeat steps 1 and 2 where no machine identifier is readable, then inspect the application data directory.
-- **Expected**: Every resolve request from one installation carries the same 64-character lowercase hex value, including after a restart and after an app reinstall while the machine identifier is unchanged; the value is neither the machine code nor a prefix of it, and it equals `sha256("pi-desktop.device.v1:" + <machine identifier>)`; the identifier never appears in the UI and no setting can reveal or reset it; in the unreadable case the value is a different 64-hex string that is generated once and persisted under `plugins/market/device.json`, then repeated across restarts.
+- **Expected**: Every resolve request from one installation carries the same 64-character lowercase hex value, including after a restart and after an app reinstall while the machine identifier is unchanged; the value is neither the machine code nor a prefix of it, and it equals `sha256("xueer.device.v1:" + <machine identifier>)`; the identifier never appears in the UI and no setting can reveal or reset it; in the unreadable case the value is a different 64-hex string that is generated once and persisted under `plugins/market/device.json`, then repeated across restarts.
 - **Specs linked**: `07-plugins/07-plugin-marketplace.md` §2, ADR 0276
 - **Acceptance**: G (remote marketplace source) + Security
 - **Milestone**: M6+
@@ -3837,7 +3837,7 @@ registry-only installation and credential isolation.
 
 - **Preconditions**: The app is running with a local Agent session, Settings →
   AI → Inline visualizations switched on, and the builtin
-  `pi-desktop/visualize` skill enabled. A second session uses a remote
+  `xueer/visualize` skill enabled. A second session uses a remote
   workspace.
 - **Steps**: 0) With the switch off (the default), ask for a chart and confirm
   no directory, skill, or card appears; then switch it on. 1) Ask for an
@@ -3924,7 +3924,7 @@ registry-only installation and credential isolation.
      line; press `Enter` and read the opened panel.
   3. Reopen the launcher and type a pinyin initial such as `wx`, then `weixin`,
      then `微信`; confirm the same application is the matching tile each time.
-  4. Type `pi` and confirm the plugin named `PI-Desktop` is listed with a name
+  4. Type `pi` and confirm the plugin named `Xueer` is listed with a name
      match, and that the same item is reachable by pinyin and initials.
   5. Drag the panel's edge to a larger and then a smaller size; count the tiles
      per row at each width. Quit and restart the application, then reopen the
@@ -3944,7 +3944,7 @@ registry-only installation and credential isolation.
   plus `All plugins →`. Step 2 lists the trigger plugin as the **first** tile,
   ahead of name matches and without a detail line, and the panel shows `1+1`
   exactly once (a second read returns `null`). Step 3 reaches the same
-  application through all three spellings. Step 4 lists `PI-Desktop` once by
+  application through all three spellings. Step 4 lists `Xueer` once by
   name. Step 5 keeps eight columns per row at every width, the panel height
   always matches what it renders, and the dragged width is restored after the
   restart. Step 6 keeps the window at its height cap, reports the dropped count
@@ -3956,7 +3956,7 @@ registry-only installation and credential isolation.
   same name line — the source is only in the hover title — and opening the plugin
   row still lands in the plugin panel while the application row launches the
   program.
-- **Automation**: `pnpm --filter @pi-desktop/desktop test` runs the offline
+- **Automation**: `pnpm --filter @xueer/desktop test` runs the offline
   coverage for these rules: `launcher-search.test.mjs` (ranking order, section
   caps, overflow total, trigger whole-input matching, the 256-character limit
   and the all-plugins view), `launcher-store.test.mjs` (pins and the eight-pin

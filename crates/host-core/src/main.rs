@@ -8,9 +8,11 @@ mod config_sync;
 mod data_relocation;
 mod db;
 mod file_batches;
+mod file_index;
 mod file_resources;
 mod keyboard;
 mod mcp_servers;
+mod memory;
 mod mode_runs;
 mod network_policy;
 mod network_proxy;
@@ -73,12 +75,13 @@ async fn main() -> anyhow::Result<()> {
         .with_writer(std::io::stderr)
         .init();
 
-    let data_dir = std::env::var("PI_DESKTOP_DATA_DIR")
+    let data_dir = std::env::var("XUEER_DATA_DIR")
+        .or_else(|_| std::env::var("PI_DESKTOP_DATA_DIR"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| {
             dirs::home_dir()
                 .unwrap_or_else(|| std::path::PathBuf::from("."))
-                .join(".pi-desktop")
+                .join(".xueer")
         });
 
     std::fs::create_dir_all(&data_dir)?;

@@ -88,6 +88,8 @@ export type AppSettings = {
   keepAwakeWhileRunning?: boolean;
   /** Enable scheduled task UI, tools and new runs. Absent means enabled. */
   scheduledTasksEnabled?: boolean;
+  /** Enable the indexed FindFiles tool. Absent means enabled. */
+  fileSearchEnabled?: boolean;
   /** Configured command shell for the agent Bash protocol tool. */
   defaultCommandShell?: CommandShellId;
   /** @deprecated Retained for one-time migration into pi.prompt-enhancement. */
@@ -251,7 +253,7 @@ export type AppSettings = {
    * Render inline interactive visualizations in the transcript (ADR
    * `gen-ui-inline-visualization`). Absent and false keep the feature off: the
    * system prompt carries no visualization directory, the
-   * `pi-desktop/visualize` skill is withheld from the catalog and the `/` menu,
+   * `xueer/visualize` skill is withheld from the catalog and the `/` menu,
    * and an existing `::visualize` reference line is hidden without loading a
    * card. `true` opts in for local sessions; remote-host sessions stay without
    * it because their tools write on the remote machine.

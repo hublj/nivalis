@@ -23,7 +23,7 @@ const {
   subagentModelPinParts,
   subagentModelSelectValue,
 } = await import("../src/components/settings/subagent-models.ts");
-const { imageGenerationBindings } = await import("@pi-desktop/shared");
+const { imageGenerationBindings } = await import("@xueer/shared");
 
 const binding = (id, availableForSubagents = true) => ({
   id,

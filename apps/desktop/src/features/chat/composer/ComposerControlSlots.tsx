@@ -7,7 +7,7 @@
 import type {
   PluginComposerControlSlotProps,
   PluginSlotPosition,
-} from "@pi-desktop/plugin-sdk";
+} from "@xueer/plugin-sdk";
 import {
   SlotBoundary,
   slotElement,

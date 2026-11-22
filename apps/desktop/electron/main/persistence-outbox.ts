@@ -1,7 +1,7 @@
 import { link, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { decodeBinaryStorage, encodeBinaryStorage } from "@pi-desktop/host-runtime";
-import { ErrorCodes } from "@pi-desktop/shared";
+import { decodeBinaryStorage, encodeBinaryStorage } from "@xueer/host-runtime";
+import { ErrorCodes } from "@xueer/shared";
 import type { HostProcess } from "./host-process";
 
 type MessageAppend = {

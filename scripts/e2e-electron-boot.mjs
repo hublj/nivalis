@@ -7,7 +7,7 @@
  *
  * Pass a packaged executable path to run the same assertions against an
  * installed-layout artifact. Without it, build out/ and a host-core binary
- * (target/debug or target/release, or PI_DESKTOP_HOST_BIN) are required.
+ * (target/debug or target/release, or XUEER_HOST_BIN) are required.
  */
 import { spawn } from "node:child_process";
 import { rmSync, existsSync, readFileSync } from "node:fs";
@@ -27,7 +27,7 @@ const executable = packagedExecutable
   : resolveElectronBinary(root).electronBinary;
 
 if (!packagedExecutable && !existsSync(join(appDir, "out/main/index.js"))) {
-  console.error("desktop app not built. Run: pnpm --filter @pi-desktop/desktop build");
+  console.error("desktop app not built. Run: pnpm --filter @xueer/desktop build");
   process.exit(1);
 }
 if (!existsSync(executable)) {
@@ -52,16 +52,16 @@ for (const preloadPath of packagedExecutable ? [] : [
   }
 }
 
-const dataDir = createTempDataDir("pi-desktop-boot-");
+const dataDir = createTempDataDir("xueer-boot-");
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 const child = spawn(executable, packagedExecutable ? [] : ["."], {
   cwd: appDir,
   env: {
     ...env,
-    PI_DESKTOP_DATA_DIR: dataDir,
-    PI_DESKTOP_BOOT_PROBE: "1",
-    PI_DESKTOP_START_MAXIMIZED: process.platform === "darwin" ? "0" : "1",
+    XUEER_DATA_DIR: dataDir,
+    XUEER_BOOT_PROBE: "1",
+    XUEER_START_MAXIMIZED: process.platform === "darwin" ? "0" : "1",
     // never inherit a dev-server URL: probe the packaged renderer path
     ELECTRON_RENDERER_URL: "",
   },
@@ -131,7 +131,7 @@ child.on("close", (code) => {
   if (
     code === 0 &&
     probe?.ok &&
-    probe.appName === "PI-Desktop" &&
+    probe.appName === "Xueer" &&
     probe.platform === process.platform &&
     (process.platform === "darwin" || probe.maximized === true) &&
     menuContractOk &&

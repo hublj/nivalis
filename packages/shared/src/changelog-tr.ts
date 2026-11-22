@@ -2,6 +2,77 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    date: "2026-11-23",
+    highlights: [
+      "Düzeltildi: yerleşik MemorySave, MemorySearch ve FindFiles araçları kendi şemaları yerine genel `command` argümanıyla sunuluyordu; bu yüzden MemorySave `content required` hatası veriyordu. Artık her araç gerçek parametrelerini bildiriyor.",
+    ],
+  },
+  {
+    version: "0.27.3",
+    date: "2026-11-23",
+    highlights: [
+      "Düzeltildi: yerleşik bellek araçları (MemorySave/MemorySearch) ve dizinli FindFiles araması yalnızca çalışma zamanı izin listesinde duruyor, ajan aracı olarak hiç oluşturulmuyordu; model onları ne görebiliyor ne çağırabiliyordu. Artık yerleşik araç olarak kayıtlılar ve eklenti gerektirmiyorlar.",
+    ],
+  },
+  {
+    version: "0.27.2",
+    date: "2026-11-23",
+    highlights: [
+      "Yeniden adlandırıldı: veri dizini artık ~/.xueer (geliştirme derlemelerinde ~/.xueer-dev), ajan profili ~/.xueer/agent altında. Mevcut bir ~/.pi-desktop profili ilk açılışta otomatik olarak taşınır. Paket adları, ortam değişkenleri, host-core ikili dosyası, IPC kanalları, uzak yollar ve diğer iç tanımlayıcılar artık eski ürün adını taşımıyor.",
+    ],
+  },
+  {
+    version: "0.27.1",
+    date: "2026-11-23",
+    highlights: [
+      "Düzeltildi: yerleşik bellek araçları ve dizinli dosya araması ToolSearch arkasında erteleniyordu; model onları bulamayıp bir geliştirme anahtarı isteyen eklenti belleğini kullanıyordu. Artık her oturumun başında bildiriliyor. Ayrıca düzeltildi: takılı olmayan anılar kaybolmak yerine anahtar sözcük aramasıyla bulunabilir kalıyor.",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-11-22",
+    highlights: [
+      "Yeni bellek: Ayarlar → Aracı → Bellek, genel, proje ve oturum kapsamlarında kalıcı kayıtlar saklar. Her kaydın kendi takma anahtarı vardır ve yalnızca takılıyken her tura eklenir.",
+      "Getirmeli bellek: her turda girdiniz yerel anılarla anahtar sözcük olarak eşleştirilir (Çince metin karakter çiftleriyle) ve eşleşenler eklenir. Ek model, vektör deposu veya ağ çağrısı kullanılmaz.",
+      "Aracı MemorySave ile bellek önerebilir. Öneriler takılı olmayan olarak kaydedilir ve ancak siz taktıktan sonra etkili olur; istediğiniz zaman çıkarabilir veya silebilirsiniz.",
+      "Yeni FindFiles aracı: yerel dosya dizini, her aramada tüm çalışma alanını taramadan ad aramalarını yanıtlar. Ayarlar → Aracı → Yürütme bölümünden kapatılabilir; kapatınca araç gizlenir.",
+      "Düzeltildi: sürüm yüzeyleri uyuşmuyordu (kök ve çalışma alanı paketleri, Cargo ve APP_VERSION masaüstü uygulamasından gerideydi). Artık aynı sürümü bildiriyorlar.",
+    ],
+  },
+  {
+    version: "0.26.2",
+    date: "2026-11-22",
+    highlights: [
+      "Ayarlar → Görünüm → Tema altında yeni arka plan maskesi kaydırıcısı: %30–%100; sürüklerken tüm arayüz canlı takip eder, bırakınca kaydedilir. Düşük değer arka planı netleştirir, yüksek değer panelleri daha opak yapar.",
+      "Düzeltildi: sol alttaki sürüm etiketi gerçek sürüm yerine 0.24.0-beta.1 gösteriyordu; artık gerçek derlemeyi izliyor.",
+    ],
+  },
+  {
+    version: "0.26.1",
+    date: "2026-11-22",
+    highlights: [
+      "Düzeltildi: özel arka plan görseli ana panelin opak dolgusu altında kalıyor, görsel eklenince hiçbir şey olmuyor gibi görünüyordu; artık arka plan görseli varken ana panel yarı saydam olur ve metin okunur kalır.",
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-11-22",
+    highlights: [
+      "Yeni özel arka plan görseli: görseli arka plan klasörüne bırakın, pencereye dönünce yeniden başlatmadan uygulanır. Birden fazla görselde değiştirme zamanı en yeni olan kullanılır ve pencere boyutlandıkça oranlı ölçeklenir.",
+      "Ayarlar → Görünüm bölümüne, kullanılan görseli gösteren ve Arka plan klasörünü aç / Yeniden yükle düğmelerini sunan bir Özel arka plan satırı eklendi.",
+      "Arka plan görselleri uygulamanın kendi veri dizininde durur; özgün dosya taşınsa veya silinse bile arka plan bozulmaz.",
+    ],
+  },
+  {
+    version: "0.25.0",
+    date: "2026-11-22",
+    highlights: [
+      "Üst çubuğa tek tıkla açık/koyu tema düğmesi (güneş / ay simgesi) eklendi: Ayarları açmadan anında geçiş.",
+      "Açık ve koyu tema zaten vardı; bu sürüm anahtarı Ayarlar'dan üst çubuğa taşıyarak her zaman tek tık uzağa getirir.",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-11-20",
     highlights: [
@@ -173,7 +244,7 @@ export const trEntries: ChangelogEntry[] = [
       "Zamanlanmış görevler aralık temposunda çalışabilir: görev kurulduktan sonra 5 dakikadan 24 saate kadar.",
       "Zamanlanmış sayfası görev listesini seçili görevle birlikte sunar: son sonucu, sonraki çalışmayı, talimatı ve çalışma geçmişini.",
       "Bir çalışmanın konuşmasında görevine ve çalışmasına dönen bir satır bulunur ve her görev bir çalışmanın yeni konuşma mı açacağını yoksa mevcut konuşmayı mı sürdüreceğini seçer.",
-      "Composer'a bir pi-desktop://session/<id> bağlantısı yapıştırın ve bir konuşmayı başka bir tura devredin.",
+      "Composer'a bir xueer://session/<id> bağlantısı yapıştırın ve bir konuşmayı başka bir tura devredin.",
       "Sohbetten, çalışma panelinden ve paketlenmiş dosya yöneticisinden path:line dosya başvurularını açın ve doğrudan o satıra gidin.",
       "Gerçek bir dosya yoluna çözümlenen satır içi kod artık tıklanabilir bir bağlantıdır; diğer satır içi kodlar ve kod blokları sade kalır.",
       "Her MCP sunucusu kendi bağlantı zaman aşımını (1-600 saniye) ayarlayabilir; temizlemek varsayılan değeri geri getirir.",
@@ -747,7 +818,7 @@ export const trEntries: ChangelogEntry[] = [
       "Birden fazla satıcı hesabında oturum açın ve her sağlayıcı için kullanılan hesabı seçin.",
       "Resim eklerinin ne zaman destekleneceğine karar vermek için her modelin yeteneklerini kullanın.",
       "Ortaya çıkaran modeller için doğrudan bestecinin akıl yürütme çabasını seçin.",
-      "Çakışan oturumları önlemek için veri dizini başına bir PI-Desktop örneğini tutun.",
+      "Çakışan oturumları önlemek için veri dizini başına bir Xueer örneğini tutun.",
       "Ayarları daha net gruplar halinde düzenleyin ve sağlayıcı hesap yönetimini basitleştirin.",
       "Yerleşik alt aracıları üst konuşmanın izin moduyla uyumlu tutun."
     ]
@@ -791,7 +862,7 @@ export const trEntries: ChangelogEntry[] = [
       "Daha hızlı erişim için başlatıcıda yakın zamanda kullanılan eklentileri hatırlayın.",
       "Geliştirici modu için içerik menüsüne oturum yolunu kopyala ekleyin.",
       "Yazı tipi seçici kırpmasını ve Sistem varsayılan sıfırlama sorunlarını düzeltin.",
-      "Pencere kapatıldıktan sonra macOS PI-Desktop'u Dock'ta ve Cmd+Sekme'de tutun.",
+      "Pencere kapatıldıktan sonra macOS Xueer'u Dock'ta ve Cmd+Sekme'de tutun.",
       "Besteci gönderildikten sonra çöktüğünde sohbet metnini sabit tutun.",
       "Çalışma paneline daha net bir yönlendirmeyle gerçek bir boş durum verin."
     ]
@@ -831,7 +902,7 @@ export const trEntries: ChangelogEntry[] = [
     "date": "2026-08-12",
     "highlights": [
       "Başka bir uygulamaya odaklanıldığında Windows Alt+Space genel eklenti başlatıcısını geri yükleyin.",
-      "MacOS, Windows ve Linux'ta simge durumuna küçültüldüğünde PI-Desktop'un sistem tepsisinde kullanılabilir olmasını sağlayın.",
+      "MacOS, Windows ve Linux'ta simge durumuna küçültüldüğünde Xueer'un sistem tepsisinde kullanılabilir olmasını sağlayın.",
       "Açık ve koyu temalarda yerel seçim menüsünün okunabilirliğini iyileştirin."
     ]
   },
@@ -907,8 +978,8 @@ export const trEntries: ChangelogEntry[] = [
     "version": "0.4.1",
     "date": "2026-08-02",
     "highlights": [
-      "GitHub Sürümlerini güncelleyin ve standart PI-Desktop deposuna olan bağlantıları otomatik olarak güncelleyin.",
-      "PI-Desktop veri havuzu adını kullanmak için projeyi, eklentiyi ve sürüm belgelerini yenileyin."
+      "GitHub Sürümlerini güncelleyin ve standart Xueer deposuna olan bağlantıları otomatik olarak güncelleyin.",
+      "Xueer veri havuzu adını kullanmak için projeyi, eklentiyi ve sürüm belgelerini yenileyin."
     ]
   },
   {

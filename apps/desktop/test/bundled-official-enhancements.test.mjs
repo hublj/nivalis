@@ -25,8 +25,8 @@ function spawnProcess({ entry }) {
 
 test("bundled Enhancements titles the first turn and keeps other features opt-in", { timeout: 20_000 }, async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "pi-enhancements-"));
-  const previousData = process.env.PI_DESKTOP_DATA_DIR;
-  process.env.PI_DESKTOP_DATA_DIR = dataDir;
+  const previousData = process.env.XUEER_DATA_DIR;
+  process.env.XUEER_DATA_DIR = dataDir;
   const { PluginRuntime } = await import("../electron/main/plugin-runtime.ts");
   const manifest = JSON.parse(await readFile(join(pluginDir, "manifest.json"), "utf8"));
   const { promise: titleWritten, resolve: receiveTitle } = Promise.withResolvers();
@@ -62,8 +62,8 @@ test("bundled Enhancements titles the first turn and keeps other features opt-in
   t.after(async () => {
     try { await runtime.unload(id); }
     finally {
-      if (previousData === undefined) delete process.env.PI_DESKTOP_DATA_DIR;
-      else process.env.PI_DESKTOP_DATA_DIR = previousData;
+      if (previousData === undefined) delete process.env.XUEER_DATA_DIR;
+      else process.env.XUEER_DATA_DIR = previousData;
       await rm(dataDir, { recursive: true, force: true });
     }
   });

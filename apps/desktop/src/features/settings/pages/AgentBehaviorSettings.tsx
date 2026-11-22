@@ -7,7 +7,7 @@
  * presentation and composer input, which are now the Conversation
  * destination.
  */
-import type { AppSettings, GlobalPermissionMode } from "@pi-desktop/shared";
+import type { AppSettings, GlobalPermissionMode } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl, SettingsToggle } from "../../../components/ui";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
@@ -83,6 +83,16 @@ export function AgentBehaviorSettings({
             checked={settings.infiniteProviderRetry === true}
             label={t("settings.infiniteProviderRetry")}
             onChange={() => void saveSettings({ infiniteProviderRetry: settings.infiniteProviderRetry !== true })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={t("settings.fileSearch")}
+          description={t("settings.fileSearchDesc")}
+        >
+          <SettingsToggle
+            checked={settings.fileSearchEnabled !== false}
+            label={t("settings.fileSearch")}
+            onChange={() => void saveSettings({ fileSearchEnabled: settings.fileSearchEnabled === false })}
           />
         </SettingsRow>
         <SettingsRow

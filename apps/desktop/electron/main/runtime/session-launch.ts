@@ -10,7 +10,7 @@ import {
   resolveSubagentProviders,
   type UserSubagentDocument,
   visionFromModelConfig,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import {
   type CommandShellCatalog,
   GEN_UI_DIRECTORY_NAME,
@@ -29,7 +29,7 @@ import {
   trustedExtensionAgentKeyFromProviderId,
   type UserSkillRecord,
   type UserSubagentRecord,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { getActiveRemoteHostsBoot } from "../bootstrap/remote-hosts";
 import { builtinSkills, effectiveDisabledBuiltinSkills, VISUALIZE_SKILL_ID } from "../builtin-skills";
 import type { Logger } from "../logger";

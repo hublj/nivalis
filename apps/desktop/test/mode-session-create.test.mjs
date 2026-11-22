@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { IPC, ErrorCodes, isModeId } from "@pi-desktop/shared";
+import { IPC, ErrorCodes, isModeId } from "@xueer/shared";
 
 // Execute the production registrar with only external services replaced.
 const source = readFileSync(new URL("../electron/main/ipc/session-ipc.ts", import.meta.url), "utf8");
 const module = { exports: {} };
 const imports = {
   electron: { shell: {} }, "node:fs": {}, "node:path": {},
-  "@pi-desktop/shared": { IPC, ErrorCodes, isModeId }, "../importers": {},
+  "@xueer/shared": { IPC, ErrorCodes, isModeId }, "../importers": {},
   "../services/session-collaboration": {}, "../bootstrap/remote-hosts.js": {},
   "../services/session-search": {},
 };

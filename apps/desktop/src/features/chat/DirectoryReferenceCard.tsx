@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { fileReferenceLabel } from "@pi-desktop/shared";
+import { fileReferenceLabel } from "@xueer/shared";
 import { IconFolder, IconX } from "../../components/icons";
 import { Button } from "../../components/ui";
 import { api } from "../../lib/api";

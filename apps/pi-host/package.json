@@ -1,6 +1,6 @@
 {
-  "name": "@pi-desktop/pi-host",
-  "version": "0.24.0-beta.1",
+  "name": "@xueer/pi-host",
+  "version": "0.27.4",
   "private": true,
   "type": "module",
   "description": "Headless PI Agent Host: RACP-WS server over the Agent Host module, the pi sidecar, and host-core",
@@ -17,12 +17,12 @@
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('dist-bundle',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@pi-desktop/agent-host": "workspace:*",
-    "@pi-desktop/agent-runtime": "workspace:*",
-    "@pi-desktop/host-runtime": "workspace:*",
-    "@pi-desktop/plugin-sdk": "workspace:*",
-    "@pi-desktop/racp": "workspace:*",
-    "@pi-desktop/shared": "workspace:*",
+    "@xueer/agent-host": "workspace:*",
+    "@xueer/agent-runtime": "workspace:*",
+    "@xueer/host-runtime": "workspace:*",
+    "@xueer/plugin-sdk": "workspace:*",
+    "@xueer/racp": "workspace:*",
+    "@xueer/shared": "workspace:*",
     "ws": "8.21.1"
   },
   "optionalDependencies": {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ModeCatalogEntry, ModeDocumentValidation } from "@pi-desktop/shared";
+import type { ModeCatalogEntry, ModeDocumentValidation } from "@xueer/shared";
 import { Badge, Button, Field, Input, Textarea } from "../../components/ui";
 import { useArmedDelete } from "../../hooks/use-armed-delete";
 import { useAppStore } from "../../stores/app-store";

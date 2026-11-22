@@ -1,7 +1,7 @@
 /**
  * Build the plugin's one distributable surface.
  *
- * PI-Desktop installs plugins without compiling anything, so the artifact this
+ * Xueer installs plugins without compiling anything, so the artifact this
  * produces is committed-ready:
  *
  * - `views/index.html`: the configuration view, a React page bundled with

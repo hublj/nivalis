@@ -74,8 +74,8 @@ const env = {
   ...process.env,
   HOME: home,
   USERPROFILE: home,
-  PI_DESKTOP_DATA_DIR: dataDir,
-  PI_DESKTOP_START_MAXIMIZED: "0",
+  XUEER_DATA_DIR: dataDir,
+  XUEER_START_MAXIMIZED: "0",
   ELECTRON_RENDERER_URL: "",
 };
 delete env.ELECTRON_RUN_AS_NODE;

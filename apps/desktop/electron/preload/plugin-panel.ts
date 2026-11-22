@@ -15,7 +15,7 @@ import {
 } from "../shared/plugin-panel-chrome";
 // Bundled into the preload like everything else here, so the panel reads the
 // built-in window palette from the same table main and the panel host use.
-import { builtinWindowBackground } from "@pi-desktop/shared/theme";
+import { builtinWindowBackground } from "@xueer/shared/theme";
 
 /**
  * The launcher hands a panel the input that summoned it only after the page has

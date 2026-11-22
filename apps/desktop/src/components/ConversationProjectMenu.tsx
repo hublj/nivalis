@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SessionSummary } from "@pi-desktop/shared";
+import type { SessionSummary } from "@xueer/shared";
 import { listSwitcherProjects, normalizeProjectPath } from "../lib/sidebar-preferences";
 import { useAppStore } from "../stores/app-store";
 import { AnchoredMenu } from "./settings/AnchoredMenu";

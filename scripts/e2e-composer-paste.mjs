@@ -31,7 +31,7 @@ try {
       "process.env.NODE_ENV": '"production"',
     },
     alias: {
-      "@pi-desktop/i18n": join(root, "packages/i18n/src/index.ts"),
+      "@xueer/i18n": join(root, "packages/i18n/src/index.ts"),
       react: join(root, "apps/desktop/node_modules/react"),
       "react-dom": join(root, "apps/desktop/node_modules/react-dom"),
     },
@@ -111,7 +111,7 @@ let completeOpens;
 const opensDone = new Promise(resolve => { completeOpens = resolve; });
 let directoryPastePending = true;
 let referencePrompts = 0;
-ipcMain.handle("pi-desktop/composer/readClipboardDirectories", async (event) => {
+ipcMain.handle("xueer/composer/readClipboardDirectories", async (event) => {
   if (process.argv.includes("--file-references-only")) {
     const paths = ["large reference.bin", "native notes.txt"].map(name => path.join(__dirname, name));
     const clipboard = { readBuffer: format => Buffer.from(format === "text/uri-list"
@@ -134,7 +134,7 @@ ipcMain.handle("pi-desktop/composer/readClipboardDirectories", async (event) => 
   return { ok: true, data };
 });
 if (process.argv.includes("--file-references-only") || process.argv.includes("--file-references-history-check")) {
-  ipcMain.handle("pi-desktop/composer/importFiles", async (event, input) => {
+  ipcMain.handle("xueer/composer/importFiles", async (event, input) => {
     assert.equal(input.reference, true);
     assert.equal(input.sessionId, "paste-a");
     const files = await referenceComposerFiles(__dirname, input.sessionId,
@@ -144,7 +144,7 @@ if (process.argv.includes("--file-references-only") || process.argv.includes("--
     await fs.writeFile(path.join(__dirname, "large reference.bin"), "changed");
     return { ok: true, data: { files } };
   });
-  ipcMain.handle("pi-desktop/agent/prompt", async (_event, input) => {
+  ipcMain.handle("xueer/agent/prompt", async (_event, input) => {
     assert.equal(input.attachments.length, 2);
     const prepared = await preparePromptAttachments(__dirname, input.sessionId,
       path.join(__dirname, "reference-project"), input.attachments, true, input.content);
@@ -160,7 +160,7 @@ if (process.argv.includes("--file-references-only") || process.argv.includes("--
     return { ok: true, data: { accepted: true, turnId: "reference-turn" } };
   });
 }
-ipcMain.handle("pi-desktop/composer/pasteFiles", async (_event, input) => {
+ipcMain.handle("xueer/composer/pasteFiles", async (_event, input) => {
   const files = await saveComposerPasteFiles(__dirname, input.sessionId, input.files);
   for (let i = 0; i < files.length; i++) {
     assert.deepEqual(await fs.readFile(files[i].path), Buffer.from(input.files[i].data));
@@ -177,17 +177,17 @@ ipcMain.handle("pi-desktop/composer/pasteFiles", async (_event, input) => {
   });
   return { ok: true, data: { files } };
 });
-ipcMain.handle("pi-desktop/fs/readImageDataUrl", async (_event, input) => ({
+ipcMain.handle("xueer/fs/readImageDataUrl", async (_event, input) => ({
   ok: true,
   data: await readOpenableImage(input.ref, null, [path.join(__dirname, "scratch")], input.mimeType),
 }));
-ipcMain.handle("pi-desktop/fs/read", async (_event, input) => ({
+ipcMain.handle("xueer/fs/read", async (_event, input) => ({
   ok: true,
   data: input.path === "untrusted.sh"
     ? { kind: "tooLarge", size: 512 * 1024 + 1 }
     : await readOpenableFile(input.path, null, [path.join(__dirname, "scratch"), path.join(__dirname, "attachments")], input.mimeType),
 }));
-ipcMain.handle("pi-desktop/fs/resolveRef", async (_event, input) => {
+ipcMain.handle("xueer/fs/resolveRef", async (_event, input) => {
   const scratchRoot = path.join(__dirname, "scratch") + path.sep;
   if (input.ref.startsWith(scratchRoot)) {
     return { ok: true, data: { match: {
@@ -202,7 +202,7 @@ ipcMain.handle("pi-desktop/fs/resolveRef", async (_event, input) => {
     absolutePath: path.join(__dirname, "attachments", hash), matchedBy: "exact-relative",
   } } };
 });
-ipcMain.handle("pi-desktop/fs/open", async (_event, input) => {
+ipcMain.handle("xueer/fs/open", async (_event, input) => {
   const target = await resolveRealOpenablePath(input.path, null, [path.join(__dirname, "scratch"), path.join(__dirname, "attachments")]);
   assert(target, "host rejected the MP4 attachment path");
   const openPath = await openableMp4Path(__dirname, target, input.mimeType);
@@ -210,11 +210,11 @@ ipcMain.handle("pi-desktop/fs/open", async (_event, input) => {
   if (opened.length === 3) completeOpens();
   return { ok: true, data: { ok: true } };
 });
-ipcMain.handle("pi-desktop/fs/reveal", async (_event, input) => {
+ipcMain.handle("xueer/fs/reveal", async (_event, input) => {
   revealedFolders.push(input);
   return { ok: true, data: { ok: true } };
 });
-ipcMain.handle("pi-desktop/clipboard/recordPaste", (_event, input) => {
+ipcMain.handle("xueer/clipboard/recordPaste", (_event, input) => {
   history.push(input.text);
   return { ok: true, data: null };
 });
@@ -233,16 +233,16 @@ app.whenReady().then(async () => {
     let started;
     let creates;
     let prompts;
-    ipcMain.handle("pi-desktop/session/create", async () => {
+    ipcMain.handle("xueer/session/create", async () => {
       creates++;
       started.resolve();
       await gate.promise;
       return ok({ session: created });
     });
-    ipcMain.handle("pi-desktop/session/get", () => ok({
+    ipcMain.handle("xueer/session/get", () => ok({
       session: { ...existing, messages: [{ id: "old", role: "user", content: "Existing message", createdAt: timestamp }] },
     }));
-    ipcMain.handle("pi-desktop/agent/prompt", (_event, input) => {
+    ipcMain.handle("xueer/agent/prompt", (_event, input) => {
       prompts.push({ id: input.sessionId, content: input.content });
       return ok({});
     });

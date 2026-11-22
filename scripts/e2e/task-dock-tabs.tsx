@@ -2,8 +2,8 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import i18n from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { en } from "@pi-desktop/i18n";
-import { IPC } from "@pi-desktop/shared";
+import { en } from "@xueer/i18n";
+import { IPC } from "@xueer/shared";
 import { TaskDock } from "../../apps/desktop/src/components/TaskDock";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 

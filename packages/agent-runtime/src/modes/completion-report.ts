@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import type { ModeCompletionReport } from "@pi-desktop/shared";
+import type { ModeCompletionReport } from "@xueer/shared";
 
 /** Same bounds are independently enforced at the Host RPC boundary. */
 const MAX_ITEMS = 64;

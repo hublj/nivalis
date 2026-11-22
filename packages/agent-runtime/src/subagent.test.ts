@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Type } from "typebox";
-import type { AgentEventEnvelope, SubagentDefinition } from "@pi-desktop/shared";
+import type { AgentEventEnvelope, SubagentDefinition } from "@xueer/shared";
 import {
   createAssistantMessageEventStream, createFauxCore, fauxAssistantMessage, type Message, type TextContent,
 } from "@earendil-works/pi-ai";

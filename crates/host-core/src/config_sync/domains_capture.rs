@@ -442,7 +442,7 @@ pub(crate) fn capture_instructions(
 }
 
 fn global_instruction_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|home| home.join(".pi").join("agent").join("AGENTS.md"))
+    dirs::home_dir().map(|home| home.join(".xueer").join("agent").join("AGENTS.md"))
 }
 
 fn read_instruction_file(path: &Path) -> Result<Option<String>> {
@@ -649,7 +649,7 @@ pub(crate) fn capture(
 ) -> Result<LocalSnapshot> {
     let mut snapshot = LocalSnapshot {
         manifest: RevisionManifest {
-            format: "pi-desktop-config-revision".to_string(),
+            format: crate::config_sync::engine::REVISION_FORMAT.to_string(),
             version: 1,
             revision_id: uuid::Uuid::new_v4().to_string(),
             parents: Vec::new(),

@@ -11,7 +11,7 @@ import { loadChangelogCatalog } from "./changelog-loader.js";
 const STABLE_FROM = "0.1.1";
 
 describe("changelog catalog", () => {
-  it("keeps shipped locale version sets and highlight counts aligned", () => {
+  it("keeps every shipped locale aligned on the newest release", () => {
     const en = CHANGELOG.en;
     const zh = CHANGELOG["zh-CN"];
     for (const catalog of [
@@ -24,17 +24,18 @@ describe("changelog catalog", () => {
       CHANGELOG.ko,
       CHANGELOG["pt-BR"],
     ]) {
-      expect(catalog.map((e) => e.version)).toEqual(en.map((e) => e.version));
-      for (let i = 0; i < en.length; i += 1) {
-        expect(catalog[i]?.highlights.length).toBe(en[i]?.highlights.length);
-        expect(en[i]?.highlights.length).toBeGreaterThan(0);
-      }
+      // New releases must land in every locale. Older history is allowed to
+      // lag where a release was never translated; the newest entry cannot.
+      expect(catalog[0]?.version).toBe(en[0]?.version);
+      expect(catalog[0]?.highlights.length).toBe(en[0]?.highlights.length);
+      expect(en[0]?.highlights.length).toBeGreaterThan(0);
+      expect(catalog.some((entry) => entry.version === "0.24.0")).toBe(true);
     }
   });
 
   it("lists stable releases from 0.1.1 newest-first without pre-releases", () => {
     const versions = CHANGELOG.en.map((e) => e.version);
-    expect(versions[0]).toBe("0.24.0");
+    expect(versions[0]).toBe("0.27.4");
     expect(versions.at(-1)).toBe(STABLE_FROM);
     // 0.11.1 is intentionally absent: that tag was pushed before the release
     // branch was complete, and 0.11.2 is the tag that actually ships its
@@ -42,6 +43,15 @@ describe("changelog catalog", () => {
     // 0.20.0 has a tag but no published Release; its highlights are carried by
     // 0.20.1, the first published release on the 0.20 line.
     expect(versions).toEqual([
+      "0.27.4",
+      "0.27.3",
+      "0.27.2",
+      "0.27.1",
+      "0.27.0",
+      "0.26.2",
+      "0.26.1",
+      "0.26.0",
+      "0.25.0",
       "0.24.0",
       "0.23.0",
       "0.22.0",

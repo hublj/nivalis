@@ -134,7 +134,7 @@ produce the same order.
 Text is normalized (case, full-width forms, separators) before comparison, and
 pinyin plus pinyin initials come from `pinyin-pro`
 (`apps/desktop/src/lib/launcher-text.ts`). `wx`, `weixin` and `微信` therefore
-reach the same application, and `pi` finds a plugin named `PI-Desktop` by name
+reach the same application, and `pi` finds a plugin named `Xueer` by name
 as well as by pinyin and initials.
 
 ## 6. Declared triggers
@@ -169,7 +169,7 @@ tile click / Enter
   → window.pluginBridge.consumeLauncherPayload()        (page, once)
 ```
 
-- `pi-desktop/pluginOpenPanel` accepts either the bare plugin id (every existing
+- `xueer/pluginOpenPanel` accepts either the bare plugin id (every existing
   caller) or `{ pluginId, triggerId, payload }`; the object form only carries a
   payload when a trigger produced it, so a plugin can tell "the user summoned me
   with this text" from "the user just opened my panel".
@@ -233,7 +233,7 @@ for a lookup it already has. An entry whose target no longer exists is dropped.
 The renderer receives a display name, an executable name, a source tag
 (`start-menu` / `app-bundle` / `desktop-entry`), an icon, and an opaque
 `app:<slug>` id — never a path. Opening a tile sends that id;
-`pi-desktop/pluginLauncher/openApp` resolves it against the host's own scan and
+`xueer/pluginLauncher/openApp` resolves it against the host's own scan and
 re-checks that the target still exists before launching, so the surface cannot be
 turned into "start any program I name".
 ADR [0343](../../adr/0343-plugin-launcher-local-apps.md) records this decision.
@@ -246,7 +246,7 @@ ADR [0343](../../adr/0343-plugin-launcher-local-apps.md) records this decision.
   scannable.
 - Height always fits the content. The renderer measures the search row, the
   natural height of the results content, the footer, and the panel padding and
-  reports the total through `pi-desktop/pluginLauncher/contentHeight`; the host
+  reports the total through `xueer/pluginLauncher/contentHeight`; the host
   clamps it to 120–940 DIP and sets the content size, so the panel never opens
   with empty space and never clips a row.
 - Width and position persist in `<data dir>/plugin-launcher-state.json`, written
@@ -277,13 +277,13 @@ move a tile.
 
 | Channel | Direction | Notes |
 |---|---|---|
-| `pi-desktop/pluginLauncher/catalog` | renderer → main | plugins + applications + `appsScanning` |
-| `pi-desktop/pluginLauncher/openApp` | renderer → main | opaque `app:<slug>` id only |
-| `pi-desktop/pluginLauncher/contentHeight` | renderer → main | measured content height; finite positive numbers only, clamped to 120–940 DIP |
-| `pi-desktop/pluginLauncher/openMarket` | renderer → main | hide the panel, focus the main window, open the plugin market page |
-| `pi-desktop/pluginLauncher/dismiss` | renderer → main | hide the panel |
-| `pi-desktop/pluginLauncher/toggle` | main → renderer | show/hide request |
-| `pi-desktop/pluginLauncher/event/shown` | main → renderer | reset the panel for a fresh open |
+| `xueer/pluginLauncher/catalog` | renderer → main | plugins + applications + `appsScanning` |
+| `xueer/pluginLauncher/openApp` | renderer → main | opaque `app:<slug>` id only |
+| `xueer/pluginLauncher/contentHeight` | renderer → main | measured content height; finite positive numbers only, clamped to 120–940 DIP |
+| `xueer/pluginLauncher/openMarket` | renderer → main | hide the panel, focus the main window, open the plugin market page |
+| `xueer/pluginLauncher/dismiss` | renderer → main | hide the panel |
+| `xueer/pluginLauncher/toggle` | main → renderer | show/hide request |
+| `xueer/pluginLauncher/event/shown` | main → renderer | reset the panel for a fresh open |
 | `pi-plugin-panel-event:launcher:payload` | main → panel page | §7 |
 
 Every launcher handler verifies that the sender is the launcher window's own
@@ -348,7 +348,7 @@ the command list inside global search; this document describes the launcher.
    appears exactly once, and its panel shows the same text.
 3. `wx`, `weixin`, and `微信` all reach the same application.
 4. A plugin and an application with the same name both appear as separate tiles.
-5. `pi` finds PI-Desktop by name, and the same item through pinyin and
+5. `pi` finds Xueer by name, and the same item through pinyin and
    initials.
 6. Dragging the window wider keeps eight columns per row and survives a restart;
    the height always matches what the panel renders.

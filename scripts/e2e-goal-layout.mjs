@@ -50,8 +50,8 @@ await build({
   define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
   loader: { ".css": "empty" },
   alias: {
-    "@pi-desktop/shared": join(root, "packages/shared/src/index.ts"),
-    "@pi-desktop/i18n": join(root, "packages/i18n/src/index.ts"),
+    "@xueer/shared": join(root, "packages/shared/src/index.ts"),
+    "@xueer/i18n": join(root, "packages/i18n/src/index.ts"),
     react: dirname(require.resolve("react/package.json")),
     "react-dom": dirname(require.resolve("react-dom/package.json")),
   },
@@ -61,7 +61,7 @@ await build({
   } }],
 });
 console.log(`Goal layout fixture bundled; artifacts: ${temp}`);
-const electronBinary = process.env.PI_DESKTOP_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary;
+const electronBinary = process.env.XUEER_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary;
 assert(existsSync(electronBinary), `Electron binary missing: ${electronBinary}`);
 await writeFile(join(temp, "index.html"), `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">${styles.map((_, index) => `<link rel="stylesheet" href="built-${index}.css">`).join("")}<title>Goal layout regression</title></head><body><script src="renderer.js"></script></body></html>`);
 await writeFile(join(temp, "main.cjs"), String.raw`
@@ -124,7 +124,7 @@ app.whenReady().then(async () => {
   app.exit(result.ok ? 0 : 1);
 }).catch((error) => { console.error(error); app.exit(2); });
 `);
-const env = { ...process.env, TMP: scratch, TEMP: scratch, TMPDIR: scratch, PI_DESKTOP_MCP_CONTROL: "0" };
+const env = { ...process.env, TMP: scratch, TEMP: scratch, TMPDIR: scratch, XUEER_MCP_CONTROL: "0" };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.ELECTRON_RENDERER_URL;
 const child = spawn(electronBinary, [join(temp, "main.cjs")], { env, stdio: ["ignore", "pipe", "pipe"] });

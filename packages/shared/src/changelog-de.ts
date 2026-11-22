@@ -2,6 +2,77 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    date: "2026-11-23",
+    highlights: [
+      "Behoben: Die eingebauten Werkzeuge MemorySave, MemorySearch und FindFiles wurden mit dem generischen `command`-Argument statt ihren eigenen Schemas angeboten, weshalb MemorySave mit `content required` scheiterte. Jedes Werkzeug deklariert jetzt seine echten Parameter.",
+    ],
+  },
+  {
+    version: "0.27.3",
+    date: "2026-11-23",
+    highlights: [
+      "Behoben: Die eingebauten Gedächtniswerkzeuge (MemorySave/MemorySearch) und die indizierte FindFiles-Suche standen nur auf der Laufzeit-Allowlist, wurden aber nie als Agent-Werkzeuge erzeugt; das Modell konnte sie weder sehen noch aufrufen. Sie sind jetzt als eingebaute Werkzeuge registriert und brauchen kein Plugin.",
+    ],
+  },
+  {
+    version: "0.27.2",
+    date: "2026-11-23",
+    highlights: [
+      "Umbenannt: Das Datenverzeichnis ist jetzt ~/.xueer (~/.xueer-dev für Entwicklungsbuilds), das Agent-Profil liegt in ~/.xueer/agent; ein vorhandenes ~/.pi-desktop-Profil wird beim ersten Start automatisch verschoben. Paketnamen, Umgebungsvariablen, die host-core-Binärdatei, IPC-Kanäle, Remote-Pfade und die übrigen internen Kennungen tragen den alten Produktnamen nicht mehr.",
+    ],
+  },
+  {
+    version: "0.27.1",
+    date: "2026-11-23",
+    highlights: [
+      "Behoben: Die eingebauten Gedächtniswerkzeuge und die indizierte Dateisuche waren hinter ToolSearch zurückgestellt; das Modell fand sie nicht und nutzte das Plugin-Gedächtnis, das einen Erweiterungsschalter verlangte. Sie werden jetzt zu Sitzungsbeginn deklariert. Ebenfalls behoben: Nicht eingebundene Erinnerungen bleiben per Stichwortsuche erreichbar, statt zu verschwinden.",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-11-22",
+    highlights: [
+      "Neues Gedächtnis: Einstellungen → Agent → Gedächtnis speichert dauerhafte Einträge in globalem, Projekt- und Sitzungsbereich. Jeder Eintrag hat einen eigenen Schalter und wird nur eingebunden, solange er aktiv ist.",
+      "Abruf-Gedächtnis: Jede Runde gleicht die Eingabe per Stichwort mit lokalen Erinnerungen ab (chinesischer Text über Zeichenpaare) und bindet Treffer ein. Kein zusätzliches Modell, kein Vektorspeicher, kein Netzaufruf.",
+      "Der Agent kann Erinnerungen mit MemorySave vorschlagen. Vorschläge werden nicht eingebunden gespeichert und wirken erst nach Ihrer Freigabe; sie lassen sich jederzeit lösen oder löschen.",
+      "Neues FindFiles-Werkzeug: Ein lokaler Dateiindex beantwortet Namenssuchen, ohne bei jeder Suche den gesamten Arbeitsbereich zu durchlaufen. Unter Einstellungen → Agent → Ausführung abschaltbar; ausgeschaltet wird das Werkzeug ausgeblendet.",
+      "Behoben: Die Versionsangaben wichen voneinander ab (Root- und Workspace-Pakete, Cargo und APP_VERSION waren älter als die Desktop-App). Sie melden jetzt dieselbe Version.",
+    ],
+  },
+  {
+    version: "0.26.2",
+    date: "2026-11-22",
+    highlights: [
+      "Neuer Regler für die Hintergrundmaske unter Einstellungen → Darstellung → Thema: 30 % bis 100 %; beim Ziehen folgt die gesamte Oberfläche, beim Loslassen wird gespeichert. Kleinere Werte zeigen das Hintergrundbild klarer, größere machen Panels deckender.",
+      "Behoben: Die Versionsanzeige unten links zeigte weiterhin 0.24.0-beta.1 statt der echten Version; sie folgt jetzt dem tatsächlichen Build.",
+    ],
+  },
+  {
+    version: "0.26.1",
+    date: "2026-11-22",
+    highlights: [
+      "Behoben: Ein eigenes Hintergrundbild wurde von der deckenden Füllung des Hauptpanels verdeckt, sodass das Ablegen eines Bildes wirkungslos wirkte; mit Hintergrundbild wird das Hauptpanel jetzt halbtransparent und der Text bleibt lesbar.",
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-11-22",
+    highlights: [
+      "Neues eigenes Hintergrundbild: Ein Bild in den Hintergrundordner legen, und es gilt beim nächsten Fensterfokus ohne Neustart. Bei mehreren Bildern gewinnt das zuletzt geänderte, und beim Skalieren des Fensters wird es proportional gefüllt.",
+      "Einstellungen → Darstellung hat jetzt eine Zeile „Eigener Hintergrund“, die das aktuelle Bild zeigt und die Schaltflächen „Hintergrundordner öffnen“ und „Neu laden“ bietet.",
+      "Hintergrundbilder liegen im eigenen Datenverzeichnis der App; Verschieben oder Löschen der Originaldatei macht den Hintergrund nicht ungültig.",
+    ],
+  },
+  {
+    version: "0.25.0",
+    date: "2026-11-22",
+    highlights: [
+      "Neue Ein-Klick-Umschaltung für Hell/Dunkel in der oberen Leiste (Sonne/Mond): ohne Einstellungen sofort wechseln.",
+      "Hell und Dunkel gab es bereits; diese Version verschiebt den Schalter aus den Einstellungen in die obere Leiste, damit er immer einen Klick entfernt ist.",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-11-20",
     highlights: [
@@ -173,7 +244,7 @@ export const deEntries: ChangelogEntry[] = [
       "Geplante Aufgaben können im Intervall laufen: alle 5 Minuten bis zu 24 Stunden, gezählt ab dem Zeitpunkt, an dem die Aufgabe aktiviert wurde.",
       "Die Seite „Geplant“ verbindet die Aufgabenliste mit der ausgewählten Aufgabe: letztes Ergebnis, nächste Ausführung, Anweisung und Ausführungsverlauf.",
       "Die Unterhaltung eines Laufs hat eine Zurück-Zeile zu ihrer Aufgabe und ihrem Lauf, und jede Aufgabe legt fest, ob ein Lauf eine neue Unterhaltung öffnet oder eine bestehende fortsetzt.",
-      "Fügen Sie einen Link pi-desktop://session/<id> in den Composer ein, um eine Unterhaltung an einen weiteren Turn zu übergeben.",
+      "Fügen Sie einen Link xueer://session/<id> in den Composer ein, um eine Unterhaltung an einen weiteren Turn zu übergeben.",
       "Öffnen Sie Dateiverweise der Form path:line aus dem Chat, dem Arbeitsbereich und dem mitgelieferten Dateimanager und springen Sie direkt zu dieser Zeile.",
       "Inline-Code, der auf einen echten Dateipfad verweist, ist jetzt ein anklickbarer Link; anderer Inline-Code und Codeblöcke bleiben einfacher Text.",
       "Jeder MCP-Server kann sein eigenes Verbindungs-Timeout festlegen (1–600 Sekunden), und das Zurücksetzen stellt den Standardwert wieder her.",
@@ -747,7 +818,7 @@ export const deEntries: ChangelogEntry[] = [
       "Melden Sie sich bei mehreren Anbieterkonten an und wählen Sie das für jeden Anbieter verwendete Konto aus.",
       "Nutzen Sie die Fähigkeiten jedes Modells, um zu entscheiden, wann Bildanhänge unterstützt werden.",
       "Wählen Sie den Argumentationsaufwand direkt vom Composer für Modelle aus, die ihn offenlegen.",
-      "Behalten Sie eine PI-Desktop-Instanz pro Datenverzeichnis bei, um widersprüchliche Sitzungen zu vermeiden.",
+      "Behalten Sie eine Xueer-Instanz pro Datenverzeichnis bei, um widersprüchliche Sitzungen zu vermeiden.",
       "Organisieren Sie Einstellungen in übersichtlicheren Gruppen und vereinfachen Sie die Verwaltung von Anbieterkonten.",
       "Halten Sie die integrierten Subagenten an den Berechtigungsmodus der übergeordneten Konversation angepasst."
     ]
@@ -791,7 +862,7 @@ export const deEntries: ChangelogEntry[] = [
       "Merken Sie sich kürzlich verwendete Plugins im Launcher für einen schnelleren Zugriff.",
       "Kopiersitzungspfad zum Kontextmenü für den Entwicklermodus hinzufügen.",
       "Behebung von Problemen mit dem Abschneiden der Schriftartenauswahl und dem Zurücksetzen der Systemstandards.",
-      "Lassen Sie macOS PI-Desktop nach dem Schließen des Fensters im Dock und drücken Sie Cmd+Tab.",
+      "Lassen Sie macOS Xueer nach dem Schließen des Fensters im Dock und drücken Sie Cmd+Tab.",
       "Chat-Transkript angeheftet halten, wenn Composer nach dem Senden ausgeblendet wird.",
       "Geben Sie dem Arbeitspanel einen echten leeren Zustand mit klarerer Führung."
     ]
@@ -831,7 +902,7 @@ export const deEntries: ChangelogEntry[] = [
     "date": "2026-08-12",
     "highlights": [
       "Stellen Sie den globalen Plugin-Starter „Alt+Leertaste“ von Windows wieder her, auch wenn eine andere App fokussiert ist.",
-      "Halten Sie PI-Desktop in der Taskleiste verfügbar, wenn es unter macOS, Windows und Linux minimiert ist.",
+      "Halten Sie Xueer in der Taskleiste verfügbar, wenn es unter macOS, Windows und Linux minimiert ist.",
       "Verbessern Sie die Lesbarkeit des nativen Auswahlmenüs in hellen und dunklen Designs."
     ]
   },
@@ -907,8 +978,8 @@ export const deEntries: ChangelogEntry[] = [
     "version": "0.4.1",
     "date": "2026-08-02",
     "highlights": [
-      "GitHub-Versionen aktualisieren und Links zum kanonischen PI-Desktop-Repository automatisch aktualisieren.",
-      "Aktualisieren Sie die Projekt-, Plugin- und Release-Dokumentation, um den PI-Desktop-Repository-Namen zu verwenden."
+      "GitHub-Versionen aktualisieren und Links zum kanonischen Xueer-Repository automatisch aktualisieren.",
+      "Aktualisieren Sie die Projekt-, Plugin- und Release-Dokumentation, um den Xueer-Repository-Namen zu verwenden."
     ]
   },
   {

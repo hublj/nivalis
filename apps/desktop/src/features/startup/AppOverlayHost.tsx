@@ -1,4 +1,4 @@
-import { imageGenerationBindings } from "@pi-desktop/shared";
+import { imageGenerationBindings } from "@xueer/shared";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { providerServesChatModels } from "../../components/settings/default-model";
 import { useAppStore } from "../../stores/app-store";

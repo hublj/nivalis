@@ -15,8 +15,8 @@
  *    reports that case inconsistently, which is exactly why the renderer has
  *    its own bounds, and only a real launch exercises them.
  *
- * Prereqs: `pnpm --filter @pi-desktop/desktop build`, a host-core binary
- * (target/debug, target/release, or PI_DESKTOP_HOST_BIN), and `ffmpeg` on PATH
+ * Prereqs: `pnpm --filter @xueer/desktop build`, a host-core binary
+ * (target/debug, target/release, or XUEER_HOST_BIN), and `ffmpeg` on PATH
  * to generate the playable fixture.
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -33,7 +33,7 @@ const root = repositoryRoot();
 const { appDir, electronBinary } = resolveElectronBinary(root);
 
 if (!existsSync(join(appDir, "out/main/index.js"))) {
-  console.error("desktop app not built. Run: pnpm --filter @pi-desktop/desktop build");
+  console.error("desktop app not built. Run: pnpm --filter @xueer/desktop build");
   process.exit(1);
 }
 
@@ -109,7 +109,7 @@ function waitFor(check, timeoutMs, label) {
  * hand `run` a renderer probe. Everything is torn down on either outcome.
  */
 async function withLaunch(writeFixture, run, { missLoadedData = false } = {}) {
-  const dataDir = createTempDataDir("pi-desktop-startup-animation-");
+  const dataDir = createTempDataDir("xueer-startup-animation-");
   const userDataDir = join(dataDir, "user-data");
   mkdirSync(userDataDir, { recursive: true });
   const startupDir = join(dataDir, "startup");
@@ -118,8 +118,8 @@ async function withLaunch(writeFixture, run, { missLoadedData = false } = {}) {
 
   const env = {
     ...process.env,
-    PI_DESKTOP_DATA_DIR: dataDir,
-    PI_DESKTOP_START_MAXIMIZED: "0",
+    XUEER_DATA_DIR: dataDir,
+    XUEER_START_MAXIMIZED: "0",
     ELECTRON_RENDERER_URL: "",
   };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -181,7 +181,7 @@ async function withLaunch(writeFixture, run, { missLoadedData = false } = {}) {
       await send("Page.enable");
       await send("Page.addScriptToEvaluateOnNewDocument", {
         // Reset only this temporary window's one-play guard to inject the media event loss.
-        source: `sessionStorage.removeItem("pi-desktop.startup-animation.played");
+        source: `sessionStorage.removeItem("xueer.startup-animation.played");
           document.addEventListener("loadeddata", (event) => {
             if (event.target instanceof HTMLVideoElement) event.stopImmediatePropagation();
           }, true);`,
@@ -203,7 +203,7 @@ async function withLaunch(writeFixture, run, { missLoadedData = false } = {}) {
   } finally {
     try { ws?.close(); } catch {}
     try { child.kill("SIGKILL"); } catch {}
-    if (process.env.PI_DESKTOP_KEEP_TEMP !== "1") {
+    if (process.env.XUEER_KEEP_TEMP !== "1") {
       try { rmSync(dataDir, { recursive: true, force: true }); } catch {}
     }
   }

@@ -33,7 +33,7 @@ function loadCompiler() {
     }
   }
   throw new Error(
-    "Tailwind's compiler is unavailable: run this from the PI-Desktop repository checkout.",
+    "Tailwind's compiler is unavailable: run this from the Xueer repository checkout.",
   );
 }
 

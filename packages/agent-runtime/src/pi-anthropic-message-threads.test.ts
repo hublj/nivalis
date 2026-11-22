@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeContext, type Message } from "@earendil-works/pi-ai";
-import type { UiMessage } from "@pi-desktop/shared";
+import type { UiMessage } from "@xueer/shared";
 import { withCompactionRequestHeaders } from "./compaction-request.js";
 import { DesktopAgentRuntime } from "./runtime.js";
 import {

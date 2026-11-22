@@ -13,7 +13,7 @@ const { createModeRunCoordinator, modeContinuationOrigin, modeContinuationReques
   await import("../electron/main/runtime/mode-runs.ts");
 const { createModeCatalogService } = await import("../electron/main/runtime/mode-catalog.ts");
 const { registerModesIpc } = await import("../electron/main/ipc/modes-ipc.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 
 const staged = {
   version: 1,

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { MessageUsage, SessionUsageCost } from "@pi-desktop/shared";
+import type { MessageUsage, SessionUsageCost } from "@xueer/shared";
 import { useAppStore } from "../../../stores/app-store";
 import {
   subscriptionProviderIds,

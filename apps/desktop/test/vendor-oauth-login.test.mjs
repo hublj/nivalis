@@ -6,7 +6,7 @@ import {
   clampThinkingLevel,
   genericModelConfig,
   modelConfigWithBinding,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import {
   buildProviderModel,
   createProviderModels,

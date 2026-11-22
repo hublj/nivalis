@@ -24,7 +24,7 @@ assertDesktopBuild(root);
 const home = join(directory, "home");
 await mkdir(home);
 const isolation = { HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent"),
-  PI_DESKTOP_AGENTS_DIR: join(home, ".agents"),
+  XUEER_AGENTS_DIR: join(home, ".agents"),
   APPDATA: join(home, "AppData", "Roaming"), LOCALAPPDATA: join(home, "AppData", "Local") };
 const host = new Host(binary, data, { env: isolation });
 const sessions = [];
@@ -61,8 +61,8 @@ await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const port = server.address().port;
 await new Promise(resolve => server.close(resolve));
 const { appDir, electronBinary } = resolveElectronBinary(root);
-const env = { ...process.env, ...isolation, PI_DESKTOP_DATA_DIR: data, PI_DESKTOP_HOST_BIN: binary,
-  ELECTRON_RENDERER_URL: "", PI_DESKTOP_START_MAXIMIZED: "0" };
+const env = { ...process.env, ...isolation, XUEER_DATA_DIR: data, XUEER_HOST_BIN: binary,
+  ELECTRON_RENDERER_URL: "", XUEER_START_MAXIMIZED: "0" };
 delete env.ELECTRON_RUN_AS_NODE;
 const child = spawn(electronBinary, [`--remote-debugging-port=${port}`, `--user-data-dir=${join(directory, "profile")}`, "."],
   { cwd: appDir, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -114,7 +114,7 @@ try {
     await writeFile(join(directory, "interaction.json"), JSON.stringify(interaction, null, 2));
   }
   if (process.argv.includes("--smoke") || process.argv.includes("--interaction-smoke")) {
-    await evaluate(`window.piDesktop.invoke('pi-desktop/app/quit')`);
+    await evaluate(`window.piDesktop.invoke('xueer/app/quit')`);
     await waitFor(() => evaluate(`Boolean(document.querySelector('.lifecycle-confirmation-actions button:last-child'))`),
       5000, "normal quit confirmation");
     await evaluate(`document.querySelector('.lifecycle-confirmation-actions button:last-child').click(); true`);

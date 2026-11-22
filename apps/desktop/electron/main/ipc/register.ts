@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { dialog, shell, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from "electron";
-import { err, ErrorCodes, IPC, ok, type LifecycleDialogChoice, type Result } from "@pi-desktop/shared";
+import { err, ErrorCodes, IPC, ok, type LifecycleDialogChoice, type Result } from "@xueer/shared";
 import type { AgentHostBridge } from "../agent-host-bridge";
 import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
@@ -12,6 +12,7 @@ import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
 import { registerStartupAnimationIpc } from "./startup-animation-ipc";
 import { registerBackdropIpc } from "./backdrop-ipc";
+import { registerMemoryIpc } from "./memory-ipc";
 import { registerMarketIpc } from "./market-ipc";
 import { registerMcpIpc } from "./mcp-ipc";
 import type { McpOAuthManager } from "../mcp-oauth";
@@ -55,7 +56,7 @@ export type RegisterIpcDependencies = {
   getMainWindow: () => BrowserWindow | null;
   getHost: () => HostProcess | null;
   /** Push the live computer-use grant to the renderer's indicator. */
-  publishComputerGrant: (grant: import("@pi-desktop/shared").ComputerGrantView | null) => void;
+  publishComputerGrant: (grant: import("@xueer/shared").ComputerGrantView | null) => void;
   traySessions: ReturnType<typeof createTraySessions>;
   taskbarUnreadBadge: ReturnType<typeof createTaskbarUnreadBadge>;
   getSidecar: () => AgentSidecar | null;
@@ -577,6 +578,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
 
   registerStartupAnimationIpc({ registrar, dataDir, stripWinLongPrefix });
   registerBackdropIpc({ registrar, dataDir });
+  registerMemoryIpc({ registrar, getHost });
 
 
   return async (channel: string, args: readonly unknown[] = []) => {

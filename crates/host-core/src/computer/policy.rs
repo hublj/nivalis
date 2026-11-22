@@ -75,16 +75,11 @@ impl Denylist {
 
 /// Our own bundle identifiers. `own_pid` is the real check; these catch helper
 /// processes that run under a different pid but still draw our windows.
-const SELF_APP_KEYS: &[&str] = &[
-    "pi-desktop",
-    "pi desktop",
-    "com.pi-desktop",
-    "pi-desktop-host-core",
-];
+const SELF_APP_KEYS: &[&str] = &["xueer", "pi desktop", "com.xueer", "xueer-host-core"];
 
 /// Why this window cannot be picked, or `None` when it can.
 ///
-/// The self-target check comes first and is unconditional: a PI-Desktop window
+/// The self-target check comes first and is unconditional: a Xueer window
 /// is refused even if the user added it to an allowlist, because synthetic
 /// input into our own approval cards bypasses the permission broker entirely.
 pub fn refusal_for_target(
@@ -172,7 +167,7 @@ fn target_label(raw: &RawTarget) -> String {
 ///
 /// Backends enumerate front-to-back, so the first survivor is the window the
 /// user is looking at. Our own windows and the denylist drop out here, which is
-/// why "the frontmost window" can never be PI-Desktop's approval card even when
+/// why "the frontmost window" can never be Xueer's approval card even when
 /// that is literally what is in front.
 fn frontmost_usable(
     desktop: &dyn Desktop,

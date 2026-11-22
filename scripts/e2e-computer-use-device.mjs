@@ -8,10 +8,10 @@
  * inspection, a rebind, the refusals, and the Stop cooldown.
  *
  * It is opt-in because it reads the operator's own screen and, with `--act`,
- * types into one of their windows. `PI_DESKTOP_COMPUTER_USE_DEVICE=1` is the
+ * types into one of their windows. `XUEER_COMPUTER_USE_DEVICE=1` is the
  * authorization; nothing here runs in CI.
  *
- *   PI_DESKTOP_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs
+ *   XUEER_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs
  *   ... --titles                 also print window titles (off by default)
  *   ... --deny "<app name>"      prove a user denylist entry refuses a bind
  *   ... --act-app "<app name>"   dispatch ONE action into that app's window
@@ -30,10 +30,10 @@ import { Host, resolveHostBinary } from "./e2e/host.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 void root;
 
-if (process.env.PI_DESKTOP_COMPUTER_USE_DEVICE !== "1") {
+if (process.env.XUEER_COMPUTER_USE_DEVICE !== "1") {
   console.error(
     "refusing to run: this probe reads the operator's screen and may type into a window.\n"
-      + "Set PI_DESKTOP_COMPUTER_USE_DEVICE=1 to authorize it.",
+      + "Set XUEER_COMPUTER_USE_DEVICE=1 to authorize it.",
   );
   process.exit(2);
 }
@@ -178,7 +178,7 @@ try {
       { grantId: grant.grantId, sessionId: SESSION, targetId: own.targetId },
     );
   } else {
-    console.log("SKIP self-target bind — no PI-Desktop window on screen");
+    console.log("SKIP self-target bind — no Xueer window on screen");
   }
   await expectRefusal(
     "binding a window that is not in the host's list is refused",
@@ -211,7 +211,7 @@ try {
       console.log("SKIP act — that window exposes no actionable element");
     } else {
       const action = editable
-        ? { kind: "set_value", uid: node.uid, text: "PI-Desktop computer-use device probe" }
+        ? { kind: "set_value", uid: node.uid, text: "Xueer computer-use device probe" }
         : { kind: "click", uid: node.uid };
       const result = await host.call("computer.act", {
         grantId: grant.grantId,

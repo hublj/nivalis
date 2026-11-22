@@ -28,7 +28,7 @@
  *
  * Prereqs: `pnpm build:js`, `pnpm -C packages/agent-runtime bundle`, and a
  * host-core binary (`cargo build`); point PI_HOST_CORE_BINARY (or
- * PI_DESKTOP_HOST_BIN) at `target/debug/pi-desktop-host-core`.
+ * XUEER_HOST_BIN) at `target/debug/xueer-host-core`.
  *
  * Exit code 0 = PASS, 1 = FAIL (reason on stderr); any failed check forces a
  * non-zero exit regardless of the requested code.
@@ -71,7 +71,7 @@ const { createRacpRemoteHostClient } =
   await import("../apps/desktop/electron/main/remote/racp-remote-host-client.ts");
 const { parseRemoteSessionId } =
   await import("../apps/desktop/electron/main/remote/backend-router.ts");
-const { wsClientTransport } = await import("@pi-desktop/racp");
+const { wsClientTransport } = await import("@xueer/racp");
 // Production renderer-store pieces: the reconcile a remote SessionDetail goes
 // through when selected, and the sidebar collapse store action.
 const { safeSessionSummary } =
@@ -136,11 +136,11 @@ record(
 );
 
 const hostBin = resolve(
-  process.env.PI_HOST_CORE_BINARY ?? process.env.PI_DESKTOP_HOST_BIN ?? "",
+  process.env.PI_HOST_CORE_BINARY ?? process.env.XUEER_HOST_BIN ?? "",
 );
 if (!hostBin) {
   console.error(
-    "PI_HOST_CORE_BINARY (or PI_DESKTOP_HOST_BIN) must name the built host-core binary",
+    "PI_HOST_CORE_BINARY (or XUEER_HOST_BIN) must name the built host-core binary",
   );
   process.exit(1);
 }

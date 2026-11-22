@@ -6,7 +6,7 @@
  * 因为不同图片需要的浓度不一样。
  */
 import { useEffect, useState } from "react";
-import type { AppSettings } from "@pi-desktop/shared";
+import type { AppSettings } from "@xueer/shared";
 import { api } from "../../lib/api";
 import { Button } from "../ui";
 import { useAppStore } from "../../stores/app-store";

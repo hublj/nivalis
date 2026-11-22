@@ -11,7 +11,7 @@ import {
   type ModeRun,
   type ModesChangedEvent,
   type ModeUpdateRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /**
  * The renderer's mode surface (ADR mode-definitions).

@@ -9,7 +9,7 @@ import {
   modelWireIdsEqual as sameComposerModelId,
   type ModelInfo,
   type ProviderPublic,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { defaultModelOptions } from "./default-model";
 
 export type SubagentModelChoice = {
@@ -104,7 +104,7 @@ export function pinMatchesChoice(pin: string, choice: SubagentModelChoice): bool
 export function subagentModelDisplay(
   pin: string,
   providers: readonly ProviderPublic[],
-  imageGeneration?: import("@pi-desktop/shared").ImageGenerationBindings | null,
+  imageGeneration?: import("@xueer/shared").ImageGenerationBindings | null,
   discovered?: Record<string, readonly ModelInfo[] | undefined>,
 ): { providerId: string; providerName: string; modelId: string; status: "available" | "disabled" | "unavailable" } | null {
   const parts = subagentModelPinParts(pin);
@@ -161,7 +161,7 @@ function uniqueProviderPart(
 /** Configured models the sheet can pin, in provider order, with unambiguous pins. */
 export function subagentModelChoices(
   providers: readonly ProviderPublic[],
-  imageGeneration?: import("@pi-desktop/shared").ImageGenerationBindings | null,
+  imageGeneration?: import("@xueer/shared").ImageGenerationBindings | null,
   discovered?: Record<string, readonly ModelInfo[] | undefined>,
 ): SubagentModelChoice[] {
   const runnableProviders = providers.filter(isSubagentModelProvider);

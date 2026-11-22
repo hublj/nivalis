@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ShortcutPlatform } from "@pi-desktop/shared";
+import type { ShortcutPlatform } from "@xueer/shared";
 import type { useAppStore } from "../../stores/app-store";
 import { Button } from "../../components/ui";
 import { ModelConfigPage } from "../../components/settings/ModelConfigPage";
@@ -15,6 +15,7 @@ import { AgentInstructionsSection } from "./agent-sections";
 import { AboutSettings } from "./pages/AboutSettings";
 import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
 import { AppearanceSettings } from "./pages/AppearanceSettings";
+import { MemorySettings } from "./pages/MemorySettings";
 import { ConversationSettings } from "./pages/ConversationSettings";
 import { SystemSettings } from "./pages/SystemSettings";
 import { ModesSettingsPage } from "../modes/ModesSettingsPage";
@@ -123,6 +124,8 @@ export function SettingsDestinationContent({
       {tab === "subagents" && <AgentSubagentsPage />}
 
       {tab === "modes" && <ModesSettingsPage />}
+
+      {tab === "memory" && <MemorySettings />}
 
       {tab === "instructions" && <AgentInstructionsSection />}
 

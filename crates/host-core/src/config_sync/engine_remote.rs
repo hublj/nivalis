@@ -180,7 +180,7 @@ pub(super) async fn read_remote_manifest(
     )?;
     let mut manifest: RevisionManifest =
         serde_json::from_slice(&plain).context("decode remote revision")?;
-    if manifest.format != REVISION_FORMAT
+    if (manifest.format != REVISION_FORMAT && manifest.format != LEGACY_REVISION_FORMAT)
         || manifest.version != 1
         || manifest.revision_id != revision_id
         || manifest.entities.len() > MAX_ENTITIES

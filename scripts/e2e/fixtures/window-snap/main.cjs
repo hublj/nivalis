@@ -35,7 +35,7 @@ const publish = async (name, value) => {
 app.whenReady().then(async () => {
   const legacySurface = options.legacySurface || !usesWindows11NativeCorners(process.platform, process.getSystemVersion());
   host = new Host(resolve(options.hostBinary), path.join(root, baseline ? "host-baseline" : "host-candidate"), {
-    env: { PI_DESKTOP_ELECTRON_PID: String(process.pid) }, quiet: true,
+    env: { XUEER_ELECTRON_PID: String(process.pid) }, quiet: true,
   });
   await host.start();
   const observedHost = { async call(method, params, timeout) {

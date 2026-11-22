@@ -489,10 +489,10 @@ test("renames a recent project without changing its recency", () => {
 
 test("home switcher lists retained sidebar projects and the active workspace", () => {
   const projects = listSwitcherProjects({
-    openProjectPaths: ["/Users/lan/PI-Desktop", "/Users/lan/pi-desktop-plugins"],
+    openProjectPaths: ["/Users/lan/xueer", "/Users/lan/xueer-plugins"],
     openProjects: [
-      { path: "/Users/lan/PI-Desktop", name: "PI-Desktop" },
-      { path: "/Users/lan/pi-desktop-plugins", name: "pi-desktop-plugins" },
+      { path: "/Users/lan/xueer", name: "Xueer" },
+      { path: "/Users/lan/xueer-plugins", name: "xueer-plugins" },
     ],
     workspace: { path: "/Users/lan/other", name: "other" },
     projectMeta: {},
@@ -501,7 +501,7 @@ test("home switcher lists retained sidebar projects and the active workspace", (
 
   assert.deepEqual(
     projects.map((project) => project.name),
-    ["other", "PI-Desktop", "pi-desktop-plugins"],
+    ["other", "Xueer", "xueer-plugins"],
   );
 });
 
@@ -528,22 +528,22 @@ test("home switcher hides archived projects and prefers renamed labels", () => {
 
 test("home switcher search matches name or path and ignores case", () => {
   const projects = [
-    { key: "/tmp/pi-desktop", path: "/tmp/pi-desktop", name: "PI-Desktop", pinned: false },
+    { key: "/tmp/xueer", path: "/tmp/xueer", name: "Xueer", pinned: false },
     {
       key: "/tmp/plugins",
       path: "/tmp/plugins",
-      name: "pi-desktop-plugins",
+      name: "xueer-plugins",
       pinned: false,
     },
   ];
 
   assert.deepEqual(
     filterSwitcherProjects(projects, "PLUGIN").map((project) => project.name),
-    ["pi-desktop-plugins"],
+    ["xueer-plugins"],
   );
   assert.deepEqual(
-    filterSwitcherProjects(projects, "/tmp/pi-desktop").map((project) => project.name),
-    ["PI-Desktop"],
+    filterSwitcherProjects(projects, "/tmp/xueer").map((project) => project.name),
+    ["Xueer"],
   );
   assert.equal(filterSwitcherProjects(projects, "   ").length, 2);
 });

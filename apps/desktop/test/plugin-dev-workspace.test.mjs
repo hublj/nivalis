@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
-import * as devkit from "@pi-desktop/plugin-devkit";
+import * as devkit from "@xueer/plugin-devkit";
 
 const require = createRequire(import.meta.url);
 const compile = (source) => ts.transpileModule(source, {
@@ -26,7 +26,7 @@ const { resolveWithinRoot } = loadModule(
 );
 const { registerPluginDevTools } = loadModule(
   new URL("../electron/main/plugin-dev-tools.ts", import.meta.url),
-  { "@pi-desktop/plugin-devkit": devkit, "@pi-desktop/host-runtime": { resolveWithinRoot } },
+  { "@xueer/plugin-devkit": devkit, "@xueer/host-runtime": { resolveWithinRoot } },
 );
 
 // Execute the production root resolver and its real DI wiring, not a copy of

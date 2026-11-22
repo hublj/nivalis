@@ -193,7 +193,7 @@ mod tests {
         for id in [
             "foo_bar",
             "pi.browser",
-            "io.github.b1eight.pi-desktop-claude-theme",
+            "io.github.b1eight.xueer-claude-theme",
             "a..b",
             "console.tools",
             "com.example.x",

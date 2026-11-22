@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { IPC, IPC_WHITELIST } from "@pi-desktop/shared";
+import { IPC, IPC_WHITELIST } from "@xueer/shared";
 
 /**
  * The review channels are a thin pass-through: the renderer names plugin ids
@@ -21,7 +21,7 @@ function loadMarketIpc() {
   });
   const module = { exports: {} };
   const dependencies = {
-    "@pi-desktop/shared": {
+    "@xueer/shared": {
       IPC,
       ErrorCodes: {},
       trustedExtensionCommandId: (name) => `builtin.${name}`,
@@ -71,8 +71,8 @@ function setup(responses = {}, { host = true } = {}) {
 }
 
 test("review channels are registered and allowed through the preload gate", () => {
-  assert.equal(IPC.invoke.marketReviewSummaries, "pi-desktop/market/reviewSummaries");
-  assert.equal(IPC.invoke.marketReviews, "pi-desktop/market/reviews");
+  assert.equal(IPC.invoke.marketReviewSummaries, "xueer/market/reviewSummaries");
+  assert.equal(IPC.invoke.marketReviews, "xueer/market/reviews");
   assert.equal(IPC_WHITELIST.has(IPC.invoke.marketReviewSummaries), true);
   assert.equal(IPC_WHITELIST.has(IPC.invoke.marketReviews), true);
 });
@@ -168,7 +168,7 @@ test("review reads require a running host", async () => {
 });
 
 test("browse forwards only the shaped query and returns the host page unchanged", async () => {
-  assert.equal(IPC.invoke.marketBrowse, "pi-desktop/market/browse");
+  assert.equal(IPC.invoke.marketBrowse, "xueer/market/browse");
   assert.equal(IPC_WHITELIST.has(IPC.invoke.marketBrowse), true);
   const page = { plugins: [], total: 0, page: 1, pageSize: 24, pageCount: 0, source: "remote" };
   const { invoke, calls } = setup({ "market.browse": page });

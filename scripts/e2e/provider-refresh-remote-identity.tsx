@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { createInstance } from "i18next";
-import { en } from "@pi-desktop/i18n";
-import { IPC, type SessionSummary } from "@pi-desktop/shared";
+import { en } from "@xueer/i18n";
+import { IPC, type SessionSummary } from "@xueer/shared";
 import { ComposerToolbar } from "../../apps/desktop/src/features/chat/composer/ComposerToolbar";
 import { useComposerModelMenu } from "../../apps/desktop/src/features/chat/composer/hooks/useComposerModelMenu";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";

@@ -1,4 +1,4 @@
-import { appendLocalFileReferenceContext } from "@pi-desktop/shared";
+import { appendLocalFileReferenceContext } from "@xueer/shared";
 import { buildJobTools } from "./background-job-tools.js";
 import {
   MAX_MUTATION_RECOVERY_FAILURES, BASH_PATCH_FAILURE_KEY,
@@ -72,7 +72,7 @@ import {
   type TrustedExtensionDiagnostic,
   type TrustedExtensionSpec,
   type TrustedExtensionUiResponse,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type {
   TrustedExtensionRunner,
   RegisteredTrustedExtensionAgent,
@@ -111,7 +111,7 @@ import type {
   ThinkingLevel,
   ToolTokenUsage,
   UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   addUsage,
   checkpointGeneration,
@@ -138,7 +138,7 @@ import {
   type SubagentPermission,
   GEN_UI_SKILL_ID,
   withoutReasoningReplayPlaceholder,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { createStreamCoalescer, type StreamCoalescer } from "./stream-coalescer.js";
 import { checkGenUiFragment, genUiFragmentCheckNote, isGenUiFragmentPath } from "./gen-ui-fragment-check.js";
 import type { RuntimeHost } from "./host-client.js";
@@ -277,6 +277,8 @@ import type { ProjectInstructions } from "./project-instructions.js";
 import { projectInstructionsPrompt } from "./project-instructions-prompt.js";
 import type { CustomSystemPrompt } from "./custom-system-prompt.js";
 import { projectMemoryPrompt } from "./project-memory-prompt.js";
+import { durableMemoryPrompt } from "./durable-memory-prompt.js";
+import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
 import {
   pluginSkillsPrompt,
   pluginSkillsPromptSections,
@@ -348,7 +350,7 @@ export type { RuntimeProviderConfig } from "./provider-binding.js";
 export type RuntimePromptAttachment = Omit<AgentPromptAttachment, "kind"> & {
   /**
    * `session` is written by Electron main for a resolved
-   * `pi-desktop://session/<id>` reference; the renderer never sends it.
+   * `xueer://session/<id>` reference; the renderer never sends it.
    */
   kind: AgentPromptAttachment["kind"] | "session";
   /** Base64 payload is transient and only crosses the sidecar for this turn. */
@@ -821,6 +823,12 @@ const AGENT_CORE_TOOL_NAMES = new Set([
   // model has to go looking for is one it will not use. Registration keeps its
   // own gate: the tool only exists when the catalog is non-empty.
   SKILL_TOOL_NAME,
+  // Memory and indexed file lookup are declared up front for the same reason:
+  // deferred behind ToolSearch the model never finds them, and it falls back to
+  // the optional plugin memory tool, which asks the user to enable the plugin.
+  "MemorySave",
+  "MemorySearch",
+  "FindFiles",
 ]);
 const MAX_ON_DEMAND_TOOL_PROMPT_ENTRIES = 64;
 const MAX_TOOL_SEARCH_RESULT_NAMES = 24;
@@ -913,7 +921,7 @@ const PROGRESS_TURN_NUDGE = [
 /**
  * Some OpenAI-style models emit their internal parallel-call wrapper as
  * assistant text (`to=multi_tool_use.parallel code:{"tool_uses":[…]}`) instead
- * of real tool calls. PI-Desktop has no such tool, so the whole batch lands as
+ * of real tool calls. Xueer has no such tool, so the whole batch lands as
  * prose and silently does nothing — the turn looks finished while no work ran.
  * Rare (2 occurrences across 255 recorded sessions) but indistinguishable from
  * a stuck agent when it happens.
@@ -950,7 +958,7 @@ function resolveCompactionStrategy(
   option?: CompactionStrategy,
 ): CompactionStrategy {
   if (option) return option;
-  return process.env.PI_DESKTOP_COMPACTION_STRATEGY === "fresh_window"
+  return process.env.XUEER_COMPACTION_STRATEGY === "fresh_window"
     ? "fresh_window"
     : "summary";
 }
@@ -1095,7 +1103,7 @@ export type AgentRuntimeOptions = {
   compactionSettings?: ContextCompactionSettings;
   /**
    * Which compaction family to use. Tests set it explicitly; production reads
-   * `PI_DESKTOP_COMPACTION_STRATEGY` and otherwise summarizes.
+   * `XUEER_COMPACTION_STRATEGY` and otherwise summarizes.
    */
   compactionStrategy?: CompactionStrategy;
   /** Plugin agent tools to expose to the model this session. */
@@ -2325,7 +2333,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         const requestContext = requestTranscript(m, context);
         const attemptOptions: SimpleStreamOptions = {
           ...hookedOptions,
-          // Cap the output budget at the pi-desktop layer so the estimate
+          // Cap the output budget at the xueer layer so the estimate
           // holds for both adapter branches: `streamSimple` re-derives
           // max_tokens, but the low-level `stream` path used by
           // `thinkingLevel: "omit"` would otherwise send it untouched, and
@@ -2542,6 +2550,43 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     this.agent.state.messages = prompt === this.composedSystemPrompt
       ? syncSystemSections(this.agent.state.messages, this.composedSections)
       : replaceSystemPrompt(this.agent.state.messages, prompt);
+  }
+
+  /**
+   * Mounted and keyword-retrieved memories for this prompt.
+   *
+   * Both blocks ride in front of the user message, never in the system prompt.
+   * The system prompt sits at the head of every request, so moving a memory in
+   * or out of it would invalidate the provider's prompt cache from token zero
+   * and would also rebuild the whole runtime. New user content is the one part
+   * of a request that legitimately changes every turn.
+   */
+  private async memoryLines(method: "memory.list" | "memory.search", params: Record<string, unknown>): Promise<Array<{ id?: string; line: string }>> {
+    try {
+      const result = await this.host.call<{
+        entries?: Array<{ id?: string; title?: string; content?: string }>;
+      }>(method, params);
+      const lines: Array<{ id?: string; line: string }> = [];
+      for (const entry of result.entries ?? []) {
+        const content = entry.content?.trim();
+        if (!content) continue;
+        const title = entry.title?.trim();
+        lines.push({
+          ...(entry.id ? { id: entry.id } : {}),
+          line: title ? `- ${title}: ${content}` : `- ${content}`,
+        });
+      }
+      return lines;
+    } catch {
+      // Memory is an enhancement; a host failure must not block the turn.
+      return [];
+    }
+  }
+
+  private memoryBlock(prompt: (content?: string) => string | undefined, lines: Array<{ line: string }>): string | undefined {
+    if (!lines.length) return undefined;
+    const text = lines.map((entry) => entry.line).join("\n").slice(0, 16 * 1024);
+    return prompt(text);
   }
 
   private setAgentMessages(messages: AgentMessage[]): void {
@@ -3459,7 +3504,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       if (scheduledToolDescriptions[toolName]) return scheduledToolDescriptions[toolName];
       switch (toolName) {
         case "BrowserPreview":
-          return "Open an HTML file in PI-Desktop's built-in browser panel. `path` may be relative to a project folder or this session's scratch directory, or an absolute path inside those roots. No project is required for scratch previews. The preview live-reloads on later edits to the file or its sibling assets, so call once per page.";
+          return "Open an HTML file in Xueer's built-in browser panel. `path` may be relative to a project folder or this session's scratch directory, or an absolute path inside those roots. No project is required for scratch previews. The preview live-reloads on later edits to the file or its sibling assets, so call once per page.";
         case "Read":
           return (
             "Read a bounded window from an existing regular text file, never a directory. " +
@@ -3498,13 +3543,19 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         case ASK_TOOL_NAME:
           return `Ask the user one or more questions. Keep each question to ${MAX_ASK_TOOL_QUESTION_CHARS} characters or fewer. Use Markdown in question text and option labels when formatting helps (for example, emphasis, inline code, or lists); the desktop card renders it safely. Plain strings and existing { label, description? } options are accepted; descriptions remain plain text and answers return the selected source label. The card always provides a custom user-input option.`;
         case "PluginScaffold":
-          return "Create a PI-Desktop plugin from a template and load it for development. `directory` is workspace-relative and must be empty or new; `template` is one of panel-basic, agent-tool-basic, skill-pack, full-demo. Use this instead of hand-writing plugin files.";
+          return "Create a Xueer plugin from a template and load it for development. `directory` is workspace-relative and must be empty or new; `template` is one of panel-basic, agent-tool-basic, skill-pack, full-demo. Use this instead of hand-writing plugin files.";
         case "PluginCheck":
-          return "Validate a PI-Desktop plugin directory against every rule the installer enforces (manifest, entry file, panel, skills, permissions, package limits). `directory` is workspace-relative. Run this before packaging.";
+          return "Validate a Xueer plugin directory against every rule the installer enforces (manifest, entry file, panel, skills, permissions, package limits). `directory` is workspace-relative. Run this before packaging.";
         case "PluginPack":
-          return "Package a PI-Desktop plugin directory into an installable dist/<id>-<version>.piplug. `directory` is workspace-relative. Runs the same validation as PluginCheck first and refuses to package a plugin with errors. Never build a .piplug with shell tools — the installer only accepts uncompressed archives.";
+          return "Package a Xueer plugin directory into an installable dist/<id>-<version>.piplug. `directory` is workspace-relative. Runs the same validation as PluginCheck first and refuses to package a plugin with errors. Never build a .piplug with shell tools — the installer only accepts uncompressed archives.";
+        case "MemorySearch":
+          return "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session.";
+        case "MemorySave":
+          return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints.";
+        case "FindFiles":
+          return "Fast indexed lookup of files by name or path fragment inside the workspace. Use this before Glob or a shell find when locating a file by name. Results are workspace-relative; matches in the file name rank above matches in the directory path. The index refreshes itself every few minutes.";
         default:
-          return `${toolName} tool via PI-Desktop host-core`;
+          return `${toolName} tool via Xueer host-core`;
       }
     };
     // One entry per tool: the shapes diverge enough that a chain of ternaries
@@ -3629,6 +3680,25 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       },
       PluginCheck: { directory: Type.String() },
       PluginPack: { directory: Type.String() },
+      MemorySearch: {
+        query: Type.String({ description: "Keywords matched against memory titles and bodies" }),
+        limit: Type.Optional(Type.Number({ minimum: 1, description: "Max entries (default 8, max 50)" })),
+      },
+      MemorySave: {
+        title: Type.Optional(Type.String({ description: "Short label" })),
+        content: Type.String({ description: "The memory itself" }),
+        scope: Type.Optional(
+          Type.Union([Type.Literal("global"), Type.Literal("project"), Type.Literal("session")], {
+            description: "Defaults to project when the session belongs to one, otherwise global",
+          }),
+        ),
+      },
+      FindFiles: {
+        query: Type.String({ description: "File name or path fragment; spaces mean all tokens must match" }),
+        path: Type.Optional(Type.String({ description: "Optional relative subdirectory to search instead of the whole workspace" })),
+        limit: Type.Optional(Type.Number({ minimum: 1, description: "Max results" })),
+        refresh: Type.Optional(Type.Boolean({ description: "Rebuild the index now instead of using the cached one" })),
+      },
     };
     const exec = (toolName: string): AgentTool => {
       const run: AgentTool["execute"] = async (
@@ -4210,6 +4280,12 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             "Write",
             "Glob",
             "Grep",
+            // Host-executed built-ins. Listing them in AGENT_CORE_TOOL_NAMES
+            // only keeps them out of ToolSearch deferral; the tool itself has
+            // to be constructed here or the model never sees it.
+            "MemorySearch",
+            "MemorySave",
+            "FindFiles",
             "BrowserPreview",
             "PluginCheck",
             "TodoWrite",
@@ -4519,11 +4595,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       case "BrowserPreview":
         return "Preview an HTML file in the built-in browser panel.";
       case "PluginCheck":
-        return "Validate a PI-Desktop plugin directory.";
+        return "Validate a Xueer plugin directory.";
       case "PluginScaffold":
-        return "Create a PI-Desktop plugin from a template.";
+        return "Create a Xueer plugin from a template.";
       case "PluginPack":
-        return "Validate and package a PI-Desktop plugin.";
+        return "Validate and package a Xueer plugin.";
       default:
         return this.compactToolDescription(tool.description);
     }
@@ -5156,7 +5232,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             if (!provider) {
               return this.subagentToolError(
                 toolCallId,
-                `The ${definition.name} subagent pins ${definition.model?.providerId}/${definition.model?.modelId}, which is not configured in PI-Desktop. Do this work yourself or delegate to another subagent.`,
+                `The ${definition.name} subagent pins ${definition.model?.providerId}/${definition.model?.modelId}, which is not configured in Xueer. Do this work yourself or delegate to another subagent.`,
               );
             }
           } else if (this.isSessionModelOverride(modelOverride)) {
@@ -5188,7 +5264,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           if (!provider) {
             return this.subagentToolError(
               toolCallId,
-              `The ${definition.name} subagent pins ${definition.model?.providerId}/${definition.model?.modelId}, which is not configured in PI-Desktop. Do this work yourself or delegate to another subagent.`,
+              `The ${definition.name} subagent pins ${definition.model?.providerId}/${definition.model?.modelId}, which is not configured in Xueer. Do this work yourself or delegate to another subagent.`,
             );
           }
         }
@@ -9574,7 +9650,29 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       if (modePromptChanged) this.setAgentSystemPrompt(this.composeSystemPrompt());
       const completion = typeof input === "string" ? undefined : input.backgroundCompletion;
       const completionEntries = completion ? this.historyToEntries([completion]) : [];
-      const content = promptContent(modelInput);
+      const query = (typeof input === "string" ? input : input.text).trim();
+      const scope = {
+        ...(this.projectPath ? { projectPath: this.projectPath } : {}),
+        sessionId: this.sessionId,
+      };
+      const [mounted, retrieved] = await Promise.all([
+        this.memoryLines("memory.list", scope),
+        query
+          ? this.memoryLines("memory.search", { ...scope, query: query.slice(0, 2000), limit: 5 })
+          : Promise.resolve([]),
+      ]);
+      const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));
+      const extra = retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id));
+      const memoryText = [
+        this.memoryBlock(durableMemoryPrompt, mounted),
+        this.memoryBlock(retrievalMemoryPrompt, extra),
+      ].filter(Boolean).join("\n\n");
+      const rawContent = promptContent(modelInput);
+      const content = memoryText
+        ? typeof rawContent === "string"
+          ? `${memoryText}\n\n${rawContent}`
+          : [{ type: "text" as const, text: memoryText }, ...rawContent]
+        : rawContent;
       const incomingUserMessage: AgentMessage = {
         role: "user",
         content,

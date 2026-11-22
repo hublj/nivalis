@@ -2,7 +2,7 @@ import type {
   MarketBrowseSort,
   MarketCategoryFacet,
   MarketPluginSummary,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /** Cards fetched per request: four rows of the widest grid, six of the narrowest. */
 export const MARKET_PAGE_SIZE = 24;

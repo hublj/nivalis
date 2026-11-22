@@ -100,7 +100,7 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   Electron preload bridge. Native OS clipboard and file-manager display are
   manual scenarios.
 
-> Scope: MVP acceptance scenarios plus current shipped product increments for PI-Desktop
+> Scope: MVP acceptance scenarios plus current shipped product increments for Xueer
 > Status: Accepted (protocol/Electron automation is active; full desktop Playwright remains planned)
 > Cross-references: [acceptance-criteria](../02-acceptance-criteria.md) · [milestones](../01-mvp-milestones.md) · [ai-development-workflow](../03-ai-development-workflow.md) · [change-checklist](../05-change-checklist.md)
 
@@ -108,7 +108,7 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
 
 ## E2E-TRANSCRIPT-lossless-tool-images
 
-- Entry: `PI_DESKTOP_HOST_BIN=<candidate-host> pnpm test:e2e:tool-result-persistence`
+- Entry: `XUEER_HOST_BIN=<candidate-host> pnpm test:e2e:tool-result-persistence`
   after building Host, shared, agent-runtime and host-runtime.
 - Environment: Real isolated Host, SQLite and JSONL, production Desktop IPC and
   outbox; only Electron shell and unused importer/search services are stubs.
@@ -360,7 +360,7 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
 - **Specs linked**: `03-runtime/02-agent-runtime.md`, `03-runtime/10-session-state-machine.md`
 - **Acceptance**: C (new session, send message)
 - **Milestone**: M2
-- **Status**: Automated (protocol smoke, live-model lane; requires PI_DESKTOP_TEST_API_KEY)
+- **Status**: Automated (protocol smoke, live-model lane; requires XUEER_TEST_API_KEY)
 
 ## E2E-008d: Composer Enter-to-send and modifier send
 
@@ -930,7 +930,7 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   draft, send it, and inspect the user message. 3) Ask a follow-up in B without
   repeating the link. 4) Paste C's link into B and send. 5) In A, send A's own
   link. 6) Rename A from its conversation overflow menu, then return to B.
-- **Expected**: The clipboard holds `pi-desktop://session/<A's id>`. B's user
+- **Expected**: The clipboard holds `xueer://session/<A's id>`. B's user
   message keeps the link text visible and shows a chat-icon chip labelled with
   the catalog's reference label and A's title; activating the chip opens A. The
   answer uses A's content, and the follow-up still reads the same reference
@@ -1952,7 +1952,7 @@ this does not claim an installed full-app settings journey.
 - **Status**: Documented; source-contract covered
   (`session-project-move.test.mjs`); automation pending
 
-## E2E-046: PI-Desktop renderer branding and composer icon boundary
+## E2E-046: Xueer renderer branding and composer icon boundary
 
 - **Preconditions**: App running in both English and zh-CN locales, with an
   empty home and a docked transcript available.
@@ -1963,7 +1963,7 @@ this does not claim an installed full-app settings journey.
   frame is shown. 4) Focus the footer Settings and Plugins icons, then each
   project/Temporary session create control. 5) Open Settings and the composer
   input.
-- **Expected**: Visible shell identity reads `PI-Desktop`; the empty-home hero
+- **Expected**: Visible shell identity reads `Xueer`; the empty-home hero
   renders the theme-matching 100px `HomeMascotLogo` GIF with a short idle hold
   and a looping wave. Pointer hover does not alter the cadence or geometry,
   and reduced motion shows the matching still first frame.
@@ -2632,7 +2632,7 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 - **Acceptance**: C (sessions), Quality
 - **Milestone**: M6+
 - **Status**: Automated (`scripts/e2e-electron-boot.mjs` via
-  `pnpm test:e2e:boot`, using the existing `PI_DESKTOP_BOOT_PROBE` entry point).
+  `pnpm test:e2e:boot`, using the existing `XUEER_BOOT_PROBE` entry point).
 
 ## E2E-071e: Regenerating from a paged-back transcript replaces the right turn
 
@@ -2753,7 +2753,7 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 
 ## E2E-CHAT-content-width-handles: Dual edge handles resize the centered chat band
 
-- **Preconditions**: PI-Desktop is open on chat (empty home or a transcript)
+- **Preconditions**: Xueer is open on chat (empty home or a transcript)
   at a viewport wider than 760px. Reduced motion off.
 - **Steps**: 1) Confirm no divider is visible at rest. 2) Hover the left
   content edge and confirm a short faint capsule, then the right edge. 3) Drag
@@ -3170,7 +3170,7 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   `node scripts/e2e-regenerate-root.mjs` exercises the real Host process,
   production main persistence and renderer projections with an isolated
   3,484-message transcript, three follow-up turns, restart, and a revision
-  round trip. Set `PI_DESKTOP_HOST_BIN` to a host built from the candidate.
+  round trip. Set `XUEER_HOST_BIN` to a host built from the candidate.
 
 ## E2E-246: Retrying a large session truncates without a whole-transcript RPC
 
@@ -4307,7 +4307,7 @@ command, a delegate, and an explicit Stop. Accepted input is delivered once.
   `session_start`, contributes a skill through `resources_discover`, and uses
   the 0.87 `turn_end` boundary to propose a `context_edit` for the settled
   assistant entry.
-- **Steps:** Start PI-Desktop with fixture-only agent/session directories;
+- **Steps:** Start Xueer with fixture-only agent/session directories;
   refresh sessions; open the native row beside a Desktop row; submit one text
   prompt; stop or let the faux response settle; send the same text again with
   a retryable response before success; reselect/refresh repeatedly; reopen through
@@ -4364,7 +4364,7 @@ command, a delegate, and an explicit Stop. Accepted input is delivered once.
 - **Preconditions:** An isolated Pi agent directory contains a valid native v3
   session and a copied JSONL file under a nested directory with the same
   `header.id`.
-- **Steps:** Start PI-Desktop with the fixture-only agent directory, refresh the
+- **Steps:** Start Xueer with the fixture-only agent directory, refresh the
   session list, open the listed native session, and search its transcript.
 - **Expected:** The list contains one row for that native id. Detail and search
   resolve through the selected file; duplicate files remain byte-identical and
@@ -4706,7 +4706,7 @@ command, a delegate, and an explicit Stop. Accepted input is delivered once.
 
 ## E2E-CHAT-user-link-selection: URLs in user messages are selectable text
 
-- **Steps**: Send `介绍一下这个项目：https://github.com/vastsa/PI-Desktop` in a user message. Drag from the start of the message past the end of the URL, then copy. Click the URL once afterwards.
+- **Steps**: Send `介绍一下这个项目：https://github.com/hublj/nivalis` in a user message. Drag from the start of the message past the end of the URL, then copy. Click the URL once afterwards.
 - **Expected**: The selection highlights the prose and the URL together, and the copied text is the whole message including the URL. A plain click on the URL still opens it through the Link open destination.
 - **Coverage**: `transcript-style.test.mjs` asserts `.chat-text-link` opts back into text selection over the unselectable `button` baseline; drag-and-copy checked in Chromium against the full renderer stylesheet (issue #1243).
 - **Specs linked**: `04-ux/08-component-spec.md` §8.3.
@@ -4764,8 +4764,8 @@ renderer's durable transcript reads. No real model or provider is contacted.
 **Automation:** `node --test apps/desktop/test/slash-command-source.test.mjs`,
 `node --test apps/desktop/test/session-transcript-empty-read.test.mjs`,
 `node --test apps/desktop/test/plugin-timeout-budgets.test.mjs`,
-`pnpm --filter @pi-desktop/shared test`, and
-`pnpm --filter @pi-desktop/host-runtime test`.
+`pnpm --filter @xueer/shared test`, and
+`pnpm --filter @xueer/host-runtime test`.
 
 ## E2E-CHAT-subagent-parent-error-resume
 
@@ -4823,7 +4823,7 @@ Scenario: E2E-REVIEW-ROUNDS (local desktop, implemented)
 
 - Preconditions: candidate JavaScript and Rust Host built; isolated temporary
   profile/data/workspace; no provider or running user instance.
-- Command: `node scripts/e2e-review-history.mjs` with `PI_DESKTOP_HOST_BIN` pointing
+- Command: `node scripts/e2e-review-history.mjs` with `XUEER_HOST_BIN` pointing
   at this candidate's Host binary. The runner writes controlled-data preview PNGs
   under `docs/public/screenshots/review-history/`.
 - Actions: create modified, newer modified and no-edit rounds through real Host

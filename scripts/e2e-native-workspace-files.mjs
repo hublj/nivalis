@@ -22,7 +22,7 @@ const { join } = require("node:path");
 
 app.setPath("userData", join(__dirname, "profile"));
 app.whenReady().then(async () => {
-  const { IPC } = await import("@pi-desktop/shared");
+  const { IPC } = await import("@xueer/shared");
   const { registerWorkspaceIpc } = await import("./workspace.mjs");
   const handlers = new Map();
   const host = { async call(method) {

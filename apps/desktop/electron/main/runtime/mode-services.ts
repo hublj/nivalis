@@ -2,7 +2,7 @@
  * Composition of the mode definition catalog and the mode run coordinator
  * (ADR mode-definitions). Kept out of `index.ts` so the entry stays wiring.
  */
-import { IPC, type ModeCatalog } from "@pi-desktop/shared";
+import { IPC, type ModeCatalog } from "@xueer/shared";
 import { DESKTOP_PRINCIPAL, type AgentHostBridge } from "../agent-host-bridge";
 import type { HostProcess } from "../host-process";
 import { createModeCatalogService, type ModeCatalogService } from "./mode-catalog";

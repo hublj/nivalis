@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ComputerAction, ComputerCursorEvent, ComputerGrantView, ComputerNode } from "@pi-desktop/shared";
+import type { ComputerAction, ComputerCursorEvent, ComputerGrantView, ComputerNode } from "@xueer/shared";
 
 import { runComputerLoop, type ComputerLoopDeps } from "./loop.js";
 import type { Observation } from "./prompt.js";
@@ -261,7 +261,7 @@ describe("runComputerLoop", () => {
       },
       decide: async () => answers[Math.min(decisions++, answers.length - 1)],
     };
-    const result = await runComputerLoop({ instruction: "click PI-Desktop's own approve button" }, deps);
+    const result = await runComputerLoop({ instruction: "click Xueer's own approve button" }, deps);
     // The refusal is the model's problem to work around, not a failed run.
     expect(result.outcome).toBe("done");
     expect(result.steps[0]).toMatchObject({

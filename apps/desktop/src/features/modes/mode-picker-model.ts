@@ -1,4 +1,4 @@
-import type { BuiltinMode, Mode, ModeCatalog } from "@pi-desktop/shared";
+import type { BuiltinMode, Mode, ModeCatalog } from "@xueer/shared";
 import { MODE_CYCLE, MODE_LABEL_KEYS } from "../chat/composer/model";
 
 /**

@@ -3,7 +3,7 @@ import {
   isImageOnlyChatModel,
   type ImageGenerationBinding,
   type ModelInfo,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { composerModelMetadata } from "./composer-models.ts";
 import type { RecentModel } from "./recent-models";
 

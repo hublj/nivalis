@@ -214,7 +214,7 @@ mod tests {
                 "add",
                 "-q",
                 "-b",
-                "pi-desktop/t",
+                "xueer/t",
                 worktree.to_str().unwrap(),
                 "main",
             ],
@@ -224,17 +224,14 @@ mod tests {
         link_dir(&outside, &worktree.join("deep/linked"));
         try_link_file(&outside.join("KEEP_ME.txt"), &worktree.join("file-link"));
 
-        remove_worktree(
-            &GitRunner::default(),
-            &row_for(&repo, &worktree, "pi-desktop/t"),
-        )
-        .await
-        .unwrap();
+        remove_worktree(&GitRunner::default(), &row_for(&repo, &worktree, "xueer/t"))
+            .await
+            .unwrap();
 
         assert!(!worktree.exists());
         assert!(outside.join("KEEP_ME.txt").is_file());
         assert!(outside.join("nested/KEEP_TOO.txt").is_file());
-        assert!(!git_cmd(&repo, &["branch", "--list", "pi-desktop/t"]).contains("pi-desktop/t"));
+        assert!(!git_cmd(&repo, &["branch", "--list", "xueer/t"]).contains("xueer/t"));
         assert_eq!(git_cmd(&repo, &["worktree", "list"]).lines().count(), 1);
     }
 
@@ -250,7 +247,7 @@ mod tests {
                 "add",
                 "-q",
                 "-b",
-                "pi-desktop/gone",
+                "xueer/gone",
                 worktree.to_str().unwrap(),
                 "main",
             ],
@@ -259,12 +256,12 @@ mod tests {
 
         remove_worktree(
             &GitRunner::default(),
-            &row_for(&repo, &worktree, "pi-desktop/gone"),
+            &row_for(&repo, &worktree, "xueer/gone"),
         )
         .await
         .unwrap();
 
         assert_eq!(git_cmd(&repo, &["worktree", "list"]).lines().count(), 1);
-        assert!(!git_cmd(&repo, &["branch", "--list"]).contains("pi-desktop/gone"));
+        assert!(!git_cmd(&repo, &["branch", "--list"]).contains("xueer/gone"));
     }
 }

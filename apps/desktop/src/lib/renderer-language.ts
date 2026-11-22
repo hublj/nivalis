@@ -4,8 +4,8 @@ import {
   isAppLocale,
   resolveLocale,
   type AppLocale,
-} from "@pi-desktop/i18n/locale-info";
-import type { AppSettings } from "@pi-desktop/shared";
+} from "@xueer/i18n/locale-info";
+import type { AppSettings } from "@xueer/shared";
 import { loadRendererCatalog } from "./renderer-catalogs.ts";
 
 export type AppLanguageSetting = NonNullable<AppSettings["language"]>;

@@ -14,8 +14,8 @@ import {
   type LiveWorkCancelQueuedOperationResult,
   type LiveWorkStopOperationResult,
   type LiveVoiceWidgetAction,
-} from "@pi-desktop/shared";
-import type { LiveCallView } from "@pi-desktop/shared";
+} from "@xueer/shared";
+import type { LiveCallView } from "@xueer/shared";
 
 async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   const bridge = window.piDesktop;

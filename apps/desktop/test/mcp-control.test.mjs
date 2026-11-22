@@ -25,8 +25,8 @@ test("the plugin and MCP paths share desktop operation validation", async () => 
   const calls = [];
   const controller = createMcpControlController({
     channels: {
-      projectSet: "pi-desktop/project/set",
-      sessionDelete: "pi-desktop/session/delete",
+      projectSet: "xueer/project/set",
+      sessionDelete: "xueer/session/delete",
     },
     invoke: async (channel, args) => {
       calls.push({ channel, args });
@@ -45,8 +45,8 @@ test("the plugin and MCP paths share desktop operation validation", async () => 
   await controller.invoke({ operation: "project/set", args: ["/tmp/project"] });
   await controller.invoke({ operation: "session/delete", args: ["s1"], confirm: true });
   assert.deepEqual(calls, [
-    { channel: "pi-desktop/project/set", args: ["/tmp/project"] },
-    { channel: "pi-desktop/session/delete", args: ["s1"] },
+    { channel: "xueer/project/set", args: ["/tmp/project"] },
+    { channel: "xueer/session/delete", args: ["s1"] },
   ]);
 });
 
@@ -58,7 +58,7 @@ test("agent/pendingInteractive is a read operation that exposes the requestIds t
   };
   const controller = createMcpControlController({
     channels: {
-      pendingInteractive: "pi-desktop/agent/pendingInteractive",
+      pendingInteractive: "xueer/agent/pendingInteractive",
     },
     invoke: async (channel, args) => {
       calls.push({ channel, args });
@@ -73,7 +73,7 @@ test("agent/pendingInteractive is a read operation that exposes the requestIds t
     args: [{ sessionId: "s1" }],
   });
   assert.deepEqual(calls, [
-    { channel: "pi-desktop/agent/pendingInteractive", args: [{ sessionId: "s1" }] },
+    { channel: "xueer/agent/pendingInteractive", args: [{ sessionId: "s1" }] },
   ]);
   assert.deepEqual(result, pending);
 });
@@ -96,14 +96,14 @@ async function post(url, token, body, headers = {}) {
 }
 
 const fixtureChannels = {
-  appGetVersion: "pi-desktop/app/getVersion",
-  projectSet: "pi-desktop/project/set",
-  sessionGet: "pi-desktop/session/get",
-  sessionCreate: "pi-desktop/session/create",
-  sessionDelete: "pi-desktop/session/delete",
-  sessionConfigure: "pi-desktop/session/configure",
-  plansResolve: "pi-desktop/plans/resolve",
-  agentPrompt: "pi-desktop/agent/prompt",
+  appGetVersion: "xueer/app/getVersion",
+  projectSet: "xueer/project/set",
+  sessionGet: "xueer/session/get",
+  sessionCreate: "xueer/session/create",
+  sessionDelete: "xueer/session/delete",
+  sessionConfigure: "xueer/session/configure",
+  plansResolve: "xueer/plans/resolve",
+  agentPrompt: "xueer/agent/prompt",
 };
 
 test("local MCP control server authenticates, discovers, and invokes desktop operations", async (t) => {
@@ -147,16 +147,16 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     channels: fixtureChannels,
     invoke: async (channel, args) => {
       calls.push({ channel, args });
-      if (channel === "pi-desktop/app/getVersion") {
-        return { name: "PI-Desktop", version: "test" };
+      if (channel === "xueer/app/getVersion") {
+        return { name: "Xueer", version: "test" };
       }
-      if (channel === "pi-desktop/project/set") {
+      if (channel === "xueer/project/set") {
         return { workspace: { path: args[0], name: "fixture" } };
       }
-      if (channel === "pi-desktop/session/create") {
+      if (channel === "xueer/session/create") {
         return { session: { id: "session-created", projectPath: args[0]?.projectPath ?? null } };
       }
-      if (channel === "pi-desktop/session/get") {
+      if (channel === "xueer/session/get") {
         if (args[0]?.id === largeSession.session.id) return largeSession;
         if (args[0]?.id === smallSession.session.id) return smallSession;
       }
@@ -204,7 +204,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     params: { protocolVersion: "2099-01-01" },
   });
   assert.equal(initialized.response.status, 200);
-  assert.equal(initialized.body.result.serverInfo.name, "pi-desktop");
+  assert.equal(initialized.body.result.serverInfo.name, "xueer");
   assert.equal(initialized.body.result.serverInfo.version, "test");
   assert.equal(initialized.body.result.protocolVersion, "2025-06-18");
   const sessionId = initialized.response.headers.get("mcp-session-id");
@@ -232,7 +232,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     { "Mcp-Session-Id": sessionId },
   );
   const toolNames = listed.body.result.tools.map((tool) => tool.name);
-  assert.ok(toolNames.includes("pi_desktop_invoke"));
+  assert.ok(toolNames.includes("xueer_invoke"));
   assert.ok(toolNames.includes("pi_control_describe"));
   assert.ok(toolNames.includes("pi_project_open"));
   assert.ok(toolNames.includes("pi_plans_resolve"));
@@ -251,7 +251,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
   );
   assert.equal(opened.body.result.structuredContent.workspace.path, "/tmp/project");
   assert.deepEqual(calls.at(-1), {
-    channel: "pi-desktop/project/set",
+    channel: "xueer/project/set",
     args: ["/tmp/project"],
   });
 
@@ -263,7 +263,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
       id: 4,
       method: "tools/call",
       params: {
-        name: "pi_desktop_invoke",
+        name: "xueer_invoke",
         arguments: { operation: "app/getVersion", args: [] },
       },
     },
@@ -279,14 +279,14 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
       id: 5,
       method: "tools/call",
       params: {
-        name: "pi_desktop_invoke",
+        name: "xueer_invoke",
         arguments: { operation: "session/delete", args: ["session-1"] },
       },
     },
     { "Mcp-Session-Id": sessionId },
   );
   assert.equal(refusedDelete.body.result.isError, true);
-  assert.equal(calls.some((call) => call.channel === "pi-desktop/session/delete"), false);
+  assert.equal(calls.some((call) => call.channel === "xueer/session/delete"), false);
 
   await post(
     info.url,
@@ -296,7 +296,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
       id: 6,
       method: "tools/call",
       params: {
-        name: "pi_desktop_invoke",
+        name: "xueer_invoke",
         arguments: {
           operation: "session/delete",
           args: ["session-1"],
@@ -306,7 +306,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     },
     { "Mcp-Session-Id": sessionId },
   );
-  assert.equal(calls.at(-1).channel, "pi-desktop/session/delete");
+  assert.equal(calls.at(-1).channel, "xueer/session/delete");
 
   const refusedPlan = await post(
     info.url,
@@ -329,7 +329,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     { "Mcp-Session-Id": sessionId },
   );
   assert.equal(refusedPlan.body.result.isError, true);
-  assert.equal(calls.some((call) => call.channel === "pi-desktop/plans/resolve"), false);
+  assert.equal(calls.some((call) => call.channel === "xueer/plans/resolve"), false);
 
   await post(
     info.url,
@@ -353,7 +353,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     { "Mcp-Session-Id": sessionId },
   );
   assert.deepEqual(calls.at(-1), {
-    channel: "pi-desktop/plans/resolve",
+    channel: "xueer/plans/resolve",
     args: [{
       proposalId: "proposal-1",
       sessionId: "session-1",
@@ -382,7 +382,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     { "Mcp-Session-Id": sessionId },
   );
   assert.equal(refusedConfigure.body.result.isError, true);
-  assert.equal(calls.some((call) => call.channel === "pi-desktop/session/configure"), false);
+  assert.equal(calls.some((call) => call.channel === "xueer/session/configure"), false);
 
   await post(
     info.url,
@@ -404,7 +404,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     { "Mcp-Session-Id": sessionId },
   );
   assert.deepEqual(calls.at(-1), {
-    channel: "pi-desktop/session/configure",
+    channel: "xueer/session/configure",
     args: ["session-1", { mode: "agent", permissionMode: "auto" }],
   });
 
@@ -531,7 +531,7 @@ test("local MCP control server authenticates, discovers, and invokes desktop ope
     headers: {
       "Content-Type": "application/json",
       "Mcp-Session-Id": sessionId,
-      "X-Pi-Desktop-Token": info.token,
+      "X-Xueer-Token": info.token,
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 15, method: "ping" }),
   });
@@ -549,7 +549,7 @@ test("the MCP control connection file is marked inactive on shutdown", async () 
   const server = new McpControlServer({
     dataDir,
     port: 0,
-    channels: { appGetVersion: "pi-desktop/app/getVersion" },
+    channels: { appGetVersion: "xueer/app/getVersion" },
     invoke: async () => ({}),
   });
   const info = await server.start();
@@ -565,7 +565,7 @@ test("the MCP control server refuses a non-loopback bind address", async () => {
     dataDir,
     host: "0.0.0.0",
     port: 0,
-    channels: { appGetVersion: "pi-desktop/app/getVersion" },
+    channels: { appGetVersion: "xueer/app/getVersion" },
     invoke: async () => ({}),
   });
   await assert.rejects(() => server.start(), /loopback/);
@@ -759,7 +759,7 @@ test("session/get projection leaves a small session untouched (mocode #495)", ()
 test("renderer refresh events fire only for mutating control operations", () => {
   const sessionOp = (id) => ({
     id,
-    channel: `pi-desktop/${id}`,
+    channel: `xueer/${id}`,
     description: id,
     risk: "write",
     argumentShape: [],
@@ -809,15 +809,15 @@ test("renderer refresh events fire only for mutating control operations", () => 
 
 test("the reviewed catalog never includes picker or secret-write channels", () => {
   const operations = createMcpControlOperations({
-    appGetVersion: "pi-desktop/app/getVersion",
-    pluginLoadDev: "pi-desktop/plugin/loadDev",
-    pluginCreateFromTemplate: "pi-desktop/plugin/createFromTemplate",
-    secretsSet: "pi-desktop/secrets/set",
-    providersCreate: "pi-desktop/providers/create",
-    settingsSet: "pi-desktop/settings/set",
-    mcpUpsert: "pi-desktop/mcp/upsert",
-    sessionConfigure: "pi-desktop/session/configure",
-    projectSet: "pi-desktop/project/set",
+    appGetVersion: "xueer/app/getVersion",
+    pluginLoadDev: "xueer/plugin/loadDev",
+    pluginCreateFromTemplate: "xueer/plugin/createFromTemplate",
+    secretsSet: "xueer/secrets/set",
+    providersCreate: "xueer/providers/create",
+    settingsSet: "xueer/settings/set",
+    mcpUpsert: "xueer/mcp/upsert",
+    sessionConfigure: "xueer/session/configure",
+    projectSet: "xueer/project/set",
   });
   const ids = operations.map((operation) => operation.id).sort();
   assert.deepEqual(ids, ["app/getVersion", "project/set", "session/configure"].sort());
@@ -896,7 +896,7 @@ test("plugin-only session collaboration operations stay off the external MCP sur
   for (const id of collaborationIds) {
     assert.equal(toolNames.includes(id), false);
   }
-  const invokeTool = listed.body.result.tools.find((tool) => tool.name === "pi_desktop_invoke");
+  const invokeTool = listed.body.result.tools.find((tool) => tool.name === "xueer_invoke");
   const exposedIds = invokeTool.inputSchema.properties.operation.enum;
   for (const id of collaborationIds) {
     assert.equal(exposedIds.includes(id), false);
@@ -922,7 +922,7 @@ test("plugin-only session collaboration operations stay off the external MCP sur
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
-      params: { name: "pi_desktop_invoke", arguments: { operation: "session/collaboration/list", args: [] } },
+      params: { name: "xueer_invoke", arguments: { operation: "session/collaboration/list", args: [] } },
     },
     { "Mcp-Session-Id": sessionId },
   );
@@ -941,14 +941,14 @@ test("plugin-only session collaboration operations stay off the external MCP sur
       jsonrpc: "2.0",
       id: 5,
       method: "tools/call",
-      params: { name: "pi_desktop_invoke", arguments: { operation: "app/getVersion", args: [] } },
+      params: { name: "xueer_invoke", arguments: { operation: "app/getVersion", args: [] } },
     },
     { "Mcp-Session-Id": sessionId },
   );
   assert.equal(known.body.result.isError, undefined);
   assert.deepEqual(known.body.result.structuredContent, {
     operation: "app/getVersion",
-    result: { ok: true, channel: "pi-desktop/app/getVersion" },
+    result: { ok: true, channel: "xueer/app/getVersion" },
   });
-  assert.deepEqual(calls.at(-1), { channel: "pi-desktop/app/getVersion", args: [] });
+  assert.deepEqual(calls.at(-1), { channel: "xueer/app/getVersion", args: [] });
 });

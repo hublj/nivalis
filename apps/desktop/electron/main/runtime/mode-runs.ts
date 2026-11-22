@@ -20,7 +20,7 @@ import type {
   ModeTurnContext,
   ModeTurnOrigin,
   ModeUpdateRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { ModeCatalogService } from "./mode-catalog";
 import { goalPromptMode } from "./goal-start";
 

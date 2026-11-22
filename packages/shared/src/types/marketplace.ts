@@ -80,7 +80,7 @@ export type MarketPluginDetail = MarketPluginSummary & {
     version: string;
     publishedAt: string;
     changelog?: string;
-    minPiDesktop?: string;
+    minXueer?: string;
     shasum: string;
     url: string;
     sizeBytes: number;

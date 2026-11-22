@@ -4,11 +4,12 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { catalogs, resolveLocale } from "@pi-desktop/i18n";
-import type { StorageProgress } from "@pi-desktop/shared";
+import { catalogs, resolveLocale } from "@xueer/i18n";
+import type { StorageProgress } from "@xueer/shared";
 import { resolveHostBinary } from "../host-process";
 import { clearCaches, migrateFiles, removeBackups } from "./files";
 import { readStoragePreferences, STORAGE_PREFERENCE_FILE, writeStoragePreferences, type StoragePreferences } from "./preferences";
+import { rewriteLegacyDataRoot } from "./legacy-data-root";
 import { recoverMissingDefaultStorage, sameStorageRoots } from "./startup-recovery";
 
 export type StorageBootstrap = { file: string; anchor: string; managed: boolean; preferences: StoragePreferences };
@@ -21,7 +22,7 @@ export function getStorageBootstrap(): StorageBootstrap {
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 /** Runs before creating any application service or writer. userData remains the stable lock anchor. */
-export async function prepareStorage(defaultData: string, overridden: boolean): Promise<StorageBootstrap> {
+export async function prepareStorage(defaultData: string, overridden: boolean, legacyData?: string): Promise<StorageBootstrap> {
   const anchor = app.getPath("userData");
   mkdirSync(anchor, { recursive: true });
   const file = join(anchor, STORAGE_PREFERENCE_FILE);
@@ -31,6 +32,16 @@ export async function prepareStorage(defaultData: string, overridden: boolean): 
     const hasPersistedPreferences = existsSync(file);
     preferences = overridden ? { version: 1, roots: defaults, backups: [] }
       : readStoragePreferences(file, defaults);
+    // An upgrade from the pre-rename build still points at the legacy profile.
+    // Rewrite the pointer after the directory has been moved, before any
+    // missing-directory recovery runs.
+    if (!overridden && legacyData) {
+      const rewritten = rewriteLegacyDataRoot(preferences, legacyData, defaults.data);
+      if (rewritten) {
+        writeStoragePreferences(file, rewritten);
+        preferences = rewritten;
+      }
+    }
     const missingData = !overridden && !existsSync(preferences.roots.data);
     const missingBrowser = !overridden && !existsSync(preferences.roots.browser);
     if (missingData || missingBrowser) {
@@ -39,7 +50,7 @@ export async function prepareStorage(defaultData: string, overridden: boolean): 
       const canRecoverMissingDefault = missingData && hasPersistedPreferences && !preferences.pending;
       const canResumeEmptyInstallMigration = missingData && !missingBrowser && preferences.pending?.kind === "migrate";
       if (!isDefaultStorage || !(isFirstLaunch || canRecoverMissingDefault || canResumeEmptyInstallMigration)) {
-        throw new Error("The selected storage directory is unavailable. Reconnect its drive before starting PI-Desktop.");
+        throw new Error("The selected storage directory is unavailable. Reconnect its drive before starting 雪儿.");
       }
       if (canRecoverMissingDefault) {
         const recovered = await recoverMissingDefaultStorage(file, defaults, preferences);
@@ -69,7 +80,7 @@ export async function prepareStorage(defaultData: string, overridden: boolean): 
   const job = preferences.pending;
   // Chromium initializes the default session when the first window is created.
   // That must not land in the profile this job is about to copy or clean.
-  const maintenanceSession = join(app.getPath("temp"), `pi-desktop-storage-${job.id}`);
+  const maintenanceSession = join(app.getPath("temp"), `xueer-storage-${job.id}`);
   mkdirSync(maintenanceSession, { recursive: true });
   app.setPath("sessionData", maintenanceSession);
   await app.whenReady();

@@ -23,7 +23,7 @@ import {
   type ModelBinding,
   type ModelInfo,
   type ThinkingLevel,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { api } from "../../lib/api";
 import { Badge, Button, Field, HelpIcon, Input, TooltipButton, cx } from "../ui";
 import { IconClose, IconGripVertical, IconPlus, IconRefresh, IconSearch } from "../icons";

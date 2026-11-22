@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModeDefinition, ModeTurnContext } from "@pi-desktop/shared";
+import type { ModeDefinition, ModeTurnContext } from "@xueer/shared";
 import { builtinModeDefinition } from "../mode-definitions.js";
 import { MODE_CLOSEOUT_MAX_REQUESTS, MODE_CLOSEOUT_PROMPT, MODE_INPUT_EDITED_PROMPT, RuntimeModeState } from "./mode-state.js";
 import { parseModeTurnNotice } from "./mode-params.js";

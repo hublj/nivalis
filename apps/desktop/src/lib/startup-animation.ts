@@ -15,7 +15,7 @@
 import {
   STARTUP_ANIMATION_REVEAL_MS,
   type StartupAnimationDescriptor,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /**
  * - `video`: the animation is playing over black.
@@ -122,7 +122,7 @@ export function shouldPlayStartupAnimation(input: {
 }
 
 /** `sessionStorage` key marking the animation as spent for this window. */
-export const STARTUP_ANIMATION_PLAYED_KEY = "pi-desktop.startup-animation.played";
+export const STARTUP_ANIMATION_PLAYED_KEY = "xueer.startup-animation.played";
 
 /**
  * Milliseconds the reveal fade takes, matching the CSS transition.

@@ -8,7 +8,7 @@ import { register } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const data = mkdtempSync(join(tmpdir(), "pi-plugin-workspace-context-"));
-process.env.PI_DESKTOP_DATA_DIR = join(data, "data");
+process.env.XUEER_DATA_DIR = join(data, "data");
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { PluginRuntime } = await import("../electron/main/plugin-runtime.ts");
 const hostEntry = fileURLToPath(new URL("../electron/main/plugin-host-process.mjs", import.meta.url));

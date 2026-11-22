@@ -7,7 +7,7 @@ import {
   type ModeResolveAction,
   type ModeRun,
   type ModeUpdateRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { Badge, Button, TooltipButton } from "../../components/ui";
 import { useAppStore } from "../../stores/app-store";
 import { modesApi, type ModeRunControlResult } from "./modes-api";

@@ -7,7 +7,7 @@ import {
   type ShortcutPlatform,
   type SessionThinkingLevel,
   type PluginComposerTransformMeta,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { type AppState, useAppStore } from "../../../stores/app-store";
 import { ComposerModePicker } from "./ComposerModePicker";
 import { modeErrorMessage } from "../../modes/mode-run-model";

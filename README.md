@@ -33,14 +33,14 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 ---
 
-> **Nivalis is an unofficial fork of [PI-Desktop](https://github.com/vastsa/PI-Desktop).**
+> **Nivalis is an unofficial fork of [雪儿](https://github.com/vastsa/雪儿).**
 >
 > Upstream is licensed under **LGPL-3.0**; the original copyright notices in [`LICENSE`](LICENSE) are kept unchanged.
 > What this fork changed is listed in [`NOTICE.md`](NOTICE.md) and [`OUR-CHANGES.md`](OUR-CHANGES.md) — the license requires that record, and it is also how this project remembers itself.
 >
 > Modified since 2026-11-22 · Full source: https://github.com/hublj/nivalis
 
-> **Current release line: 0.24.x.**
+> **Current release line: 0.27.x.**
 
 ---
 

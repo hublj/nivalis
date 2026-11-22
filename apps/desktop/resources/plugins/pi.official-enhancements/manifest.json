@@ -14,7 +14,7 @@
       "description": "提供后续消息建议、提示词增强、自动会话标题和可选的本地记忆。"
     }
   },
-  "author": "PI-Desktop",
+  "author": "Xueer",
   "enabledByDefault": true,
   "main": "main.js",
   "ui": {

@@ -12,8 +12,8 @@
  *    and Browser navigate on the long session must succeed and stay well under
  *    the unbounded read time.
  *
- * Requires a desktop build (`pnpm --filter @pi-desktop/desktop build`) and a
- * host-core binary (target/{debug,release} or PI_DESKTOP_HOST_BIN).
+ * Requires a desktop build (`pnpm --filter @xueer/desktop build`) and a
+ * host-core binary (target/{debug,release} or XUEER_HOST_BIN).
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -99,7 +99,7 @@ try {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const pageUrl = `http://127.0.0.1:${server.address().port}/`;
 
-  const env = { ...process.env, PI_DESKTOP_DATA_DIR: dataDir, PI_DESKTOP_HOST_BIN: hostBinary, ELECTRON_RENDERER_URL: "" };
+  const env = { ...process.env, XUEER_DATA_DIR: dataDir, XUEER_HOST_BIN: hostBinary, ELECTRON_RENDERER_URL: "" };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.NODE_OPTIONS;
   app = spawn(
@@ -189,7 +189,7 @@ try {
       payload.files = payload.files.map((file) => ({ ...file, data: new TextEncoder().encode(file.data).buffer }));
       const start = performance.now();
       try {
-        const reply = await window.piDesktop.invoke("pi-desktop/composer/pasteFiles", payload);
+        const reply = await window.piDesktop.invoke("xueer/composer/pasteFiles", payload);
         const ms = performance.now() - start;
         return reply.ok ? { ok: true, value: reply.data, ms } : { ok: false, error: reply.error?.message, ms };
       } catch (error) {
@@ -204,7 +204,7 @@ try {
     await delay(250);
   }
   assert.ok(warm?.ok, `composer paste failed: ${warm?.error}`);
-  await retry("pi-desktop/browser/navigate", { url: pageUrl, sessionId: session.id });
+  await retry("xueer/browser/navigate", { url: pageUrl, sessionId: session.id });
 
   // Each operation runs on the long and the short session; only the
   // transcript size differs, so the gap is what the session lookup costs.
@@ -217,7 +217,7 @@ try {
       const [file] = pasted.value.files;
       assert.equal(await readFile(file.path, "utf8"), `paste ${index}`);
       pasteRuns.push(pasted.ms);
-      const navigated = await retry("pi-desktop/browser/navigate", { url: `${pageUrl}?s=${sessionId}&n=${index}`, sessionId });
+      const navigated = await retry("xueer/browser/navigate", { url: `${pageUrl}?s=${sessionId}&n=${index}`, sessionId });
       assert.ok(String(navigated.value?.url ?? "").startsWith(pageUrl), `navigate returned ${JSON.stringify(navigated.value)}`);
       navigateRuns.push(navigated.ms);
     }

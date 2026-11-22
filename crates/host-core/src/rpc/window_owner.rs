@@ -9,7 +9,7 @@ pub(super) fn parse_native_handle(value: &str) -> Result<usize, JsonRpcError> {
 }
 
 pub(super) fn electron_owner_pid(request_pid: u32) -> Result<u32, JsonRpcError> {
-    let pid = std::env::var("PI_DESKTOP_ELECTRON_PID")
+    let pid = std::env::var("XUEER_ELECTRON_PID")
         .ok()
         .and_then(|value| value.parse::<u32>().ok())
         .filter(|pid| *pid != 0)

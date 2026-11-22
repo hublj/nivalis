@@ -13,7 +13,7 @@ import {
   catalogModelIdsMatch,
   modelIdsMatch,
   resolveApiStyle,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   MODELS_DEV_API_URL,
   ModelsDevCatalog,

@@ -69,8 +69,8 @@ import {
   ProjectRunCount,
   ProjectRunRail,
 } from "./ProjectRunIndicator";
-import { ErrorCodes, formatSessionLink, sidebarModuleVisible } from "@pi-desktop/shared";
-import type { SessionSummary } from "@pi-desktop/shared";
+import { ErrorCodes, formatSessionLink, sidebarModuleVisible } from "@xueer/shared";
+import type { SessionSummary } from "@xueer/shared";
 import type {
   ProjectMeta,
   ProjectSort,
@@ -144,7 +144,7 @@ type ProjectEntry = {
 };
 
 /** Private MIME so a sidebar session drag is never mistaken for an OS file drop. */
-const SESSION_DRAG_MIME = "application/x-pi-desktop-session";
+const SESSION_DRAG_MIME = "application/x-xueer-session";
 
 type SidebarResizeState = {
   pointerId: number;

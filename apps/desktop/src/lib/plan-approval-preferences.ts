@@ -1,4 +1,4 @@
-import type { GlobalPermissionMode, PermissionMode } from "@pi-desktop/shared";
+import type { GlobalPermissionMode, PermissionMode } from "@xueer/shared";
 
 export const PLAN_APPROVAL_FALLBACK_MODE: GlobalPermissionMode = "ask";
 

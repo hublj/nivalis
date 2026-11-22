@@ -7,7 +7,7 @@ import type {
   SessionDetail,
   SessionSummary,
   UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   isActivePlanExecution,
   isPendingPlan,
@@ -81,8 +81,8 @@ export type SessionSliceDependencies = StoreAccess & {
     sessionId: string,
     session:
       | {
-          compaction?: import("@pi-desktop/shared").ContextCompactionRecord;
-          compactions?: import("@pi-desktop/shared").ContextCompactionRecord[];
+          compaction?: import("@xueer/shared").ContextCompactionRecord;
+          compactions?: import("@xueer/shared").ContextCompactionRecord[];
         }
       | null
       | undefined,

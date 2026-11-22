@@ -104,13 +104,26 @@ fn derive_wrapping_key(password: &str, kdf: &KdfParameters) -> Result<[u8; KEY_B
     Ok(key)
 }
 
-fn aad(purpose: &str, vault_id: &str) -> Vec<u8> {
-    format!("pi-desktop/config-sync/v{FORMAT_VERSION}/{purpose}/{vault_id}").into_bytes()
+const VAULT_FORMAT: &str = "xueer-config-vault";
+/// Vaults created before the product rename remain readable.
+const LEGACY_VAULT_FORMAT: &str = "xueer-config-vault";
+const AAD_PREFIX: &str = "xueer/config-sync";
+const LEGACY_AAD_PREFIX: &str = "xueer/config-sync";
+const KEY_DOMAIN: &[u8] = b"xueer/config-sync/key/v2/";
+const LEGACY_KEY_DOMAIN: &[u8] = b"xueer/config-sync/key/v2/";
+
+fn aad(prefix: &str, purpose: &str, vault_id: &str) -> Vec<u8> {
+    format!("{prefix}/v{FORMAT_VERSION}/{purpose}/{vault_id}").into_bytes()
 }
 
-fn domain_key(key: &[u8; KEY_BYTES], purpose: &str, vault_id: &str) -> [u8; KEY_BYTES] {
+fn domain_key(
+    key: &[u8; KEY_BYTES],
+    domain: &[u8],
+    purpose: &str,
+    vault_id: &str,
+) -> [u8; KEY_BYTES] {
     let mut hasher = Sha256::new();
-    hasher.update(b"pi-desktop/config-sync/key/v2/");
+    hasher.update(domain);
     hasher.update((purpose.len() as u64).to_be_bytes());
     hasher.update(purpose.as_bytes());
     hasher.update((vault_id.len() as u64).to_be_bytes());
@@ -140,7 +153,7 @@ fn encrypt_with_key(
     vault_id: &str,
     plaintext: &[u8],
 ) -> Result<Vec<u8>> {
-    let object_key = domain_key(key, purpose, vault_id);
+    let object_key = domain_key(key, KEY_DOMAIN, purpose, vault_id);
     let cipher = Aes256Gcm::new_from_slice(&object_key).map_err(|_| anyhow!("invalid AES key"))?;
     let mut nonce_bytes = [0u8; NONCE_BYTES];
     rng().fill(&mut nonce_bytes);
@@ -151,7 +164,7 @@ fn encrypt_with_key(
             &nonce,
             aes_gcm::aead::Payload {
                 msg: plaintext,
-                aad: &aad(purpose, vault_id),
+                aad: &aad(AAD_PREFIX, purpose, vault_id),
             },
         )
         .map_err(|_| anyhow!("CONFIG_SYNC_CRYPTO: encryption failed"))?;
@@ -170,19 +183,29 @@ fn decrypt_with_key(
     if ciphertext.len() <= NONCE_BYTES {
         bail!("CONFIG_SYNC_CRYPTO: encrypted object is truncated");
     }
-    let object_key = domain_key(key, purpose, vault_id);
-    let cipher = Aes256Gcm::new_from_slice(&object_key).map_err(|_| anyhow!("invalid AES key"))?;
     let nonce = Nonce::try_from(&ciphertext[..NONCE_BYTES])
         .map_err(|_| anyhow!("invalid AES-GCM nonce"))?;
-    cipher
-        .decrypt(
+    // Objects written before the rename used the legacy domain and AAD. Try
+    // the current values first, then fall back so an existing vault still opens.
+    for (domain, prefix) in [
+        (KEY_DOMAIN, AAD_PREFIX),
+        (LEGACY_KEY_DOMAIN, LEGACY_AAD_PREFIX),
+    ] {
+        let object_key = domain_key(key, domain, purpose, vault_id);
+        let Ok(cipher) = Aes256Gcm::new_from_slice(&object_key) else {
+            continue;
+        };
+        if let Ok(plaintext) = cipher.decrypt(
             &nonce,
             aes_gcm::aead::Payload {
                 msg: &ciphertext[NONCE_BYTES..],
-                aad: &aad(purpose, vault_id),
+                aad: &aad(prefix, purpose, vault_id),
             },
-        )
-        .map_err(|_| anyhow!("CONFIG_SYNC_CRYPTO: authentication failed"))
+        ) {
+            return Ok(plaintext);
+        }
+    }
+    bail!("CONFIG_SYNC_CRYPTO: authentication failed")
 }
 
 pub fn create_vault(password: &str, vault_id: &str) -> Result<(VaultHeader, VaultKey)> {
@@ -196,7 +219,7 @@ pub fn create_vault(password: &str, vault_id: &str) -> Result<(VaultHeader, Vaul
     let ciphertext = B64.encode(&wrapped[NONCE_BYTES..]);
     Ok((
         VaultHeader {
-            format: "pi-desktop-config-vault".to_string(),
+            format: VAULT_FORMAT.to_string(),
             version: FORMAT_VERSION,
             vault_id: vault_id.to_string(),
             cipher: "AES-256-GCM".to_string(),
@@ -213,7 +236,7 @@ pub fn rewrap_vault(
     key: &VaultKey,
     new_password: &str,
 ) -> Result<VaultHeader> {
-    if header.format != "pi-desktop-config-vault"
+    if (header.format != VAULT_FORMAT && header.format != LEGACY_VAULT_FORMAT)
         || header.version != FORMAT_VERSION
         || header.cipher != "AES-256-GCM"
     {
@@ -224,7 +247,7 @@ pub fn rewrap_vault(
     let wrapping_key = derive_wrapping_key(new_password, &kdf)?;
     let wrapped = encrypt_with_key(&wrapping_key, "vault-key", &header.vault_id, &key.0)?;
     Ok(VaultHeader {
-        format: header.format.clone(),
+        format: VAULT_FORMAT.to_string(),
         version: header.version,
         vault_id: header.vault_id.clone(),
         cipher: header.cipher.clone(),
@@ -235,7 +258,7 @@ pub fn rewrap_vault(
 }
 
 pub fn unlock_vault(header: &VaultHeader, password: &str) -> Result<VaultKey> {
-    if header.format != "pi-desktop-config-vault"
+    if (header.format != VAULT_FORMAT && header.format != LEGACY_VAULT_FORMAT)
         || header.version != FORMAT_VERSION
         || header.cipher != "AES-256-GCM"
     {
@@ -284,7 +307,7 @@ pub fn decrypt_object(
 pub fn object_id(key: &VaultKey, bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
-    hasher.update(b"pi-desktop/config-sync/resource/v1/");
+    hasher.update(b"xueer/config-sync/resource/v1/");
     hasher.update(key.as_bytes());
     hasher.update(bytes);
     hex::encode(hasher.finalize())

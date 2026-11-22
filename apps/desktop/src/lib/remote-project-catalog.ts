@@ -2,7 +2,7 @@ import type {
   RemoteHostSummary,
   RacpProjectSummary,
   SessionSummary,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { RemoteProjectTarget } from "./remote-project-session";
 import { isRemoteSession } from "./remote-session-safety";
 

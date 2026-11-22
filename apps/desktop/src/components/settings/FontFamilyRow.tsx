@@ -8,7 +8,7 @@ import {
 } from "react";
 import { portalToBody } from "../../lib/portal-visibility";
 import { useTranslation } from "react-i18next";
-import type { AppSettings } from "@pi-desktop/shared";
+import type { AppSettings } from "@xueer/shared";
 import {
   buildFontOptions,
   loadSystemFonts,

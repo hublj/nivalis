@@ -1,4 +1,4 @@
-import { sidebarModuleVisible } from "@pi-desktop/shared";
+import { sidebarModuleVisible } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { useUpdateState } from "../hooks/use-update-state";
 import { api } from "../lib/api";

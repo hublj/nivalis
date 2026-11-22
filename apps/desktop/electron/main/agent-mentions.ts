@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { findAgentMentions, type AgentMention, type Mode } from "@pi-desktop/shared";
+import { findAgentMentions, type AgentMention, type Mode } from "@xueer/shared";
 
 /**
  * Send-time resolution of `@agent` mentions (ADR 0346).

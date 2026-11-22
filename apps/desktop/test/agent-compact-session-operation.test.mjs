@@ -58,7 +58,7 @@ function buildHarness({ hostCall, sidecarCall, resolveSessionMessageInput }) {
     setProjectInstructionRoot() {},
   };
   const agentIpc = load("../electron/main/ipc/agent-ipc.ts", {
-    "@pi-desktop/shared": {
+    "@xueer/shared": {
       IPC,
       ErrorCodes,
       compactionRecordId: (session) => session?.compactionRecordId ?? null,
@@ -74,7 +74,7 @@ function buildHarness({ hostCall, sidecarCall, resolveSessionMessageInput }) {
       backgroundCompletionMessage: () => assert.fail("compaction must not deliver a background result"),
     },
     "../runtime/goal-start": { goalPromptMode: () => null, goalStartRequested: () => false },
-    "@pi-desktop/agent-runtime": { expandSlashInvocation: () => null, visionFromModelConfig: () => null },
+    "@xueer/agent-runtime": { expandSlashInvocation: () => null, visionFromModelConfig: () => null },
     "../prompt-attachments": {
       appendPromptFallbackPaths: () => [],
       durableUserMessageId: () => "user-message",
@@ -83,7 +83,7 @@ function buildHarness({ hostCall, sidecarCall, resolveSessionMessageInput }) {
     "../session-references": { resolveSessionReferences: async () => [] },
     "../agent-mentions": { resolvePromptAgentMentions: async () => [] },
     "../runtime/user-message-provenance": { isAutomationRequest: () => false },
-    "@pi-desktop/host-runtime": {
+    "@xueer/host-runtime": {
       executionFromResponse: () => null,
       resolveSessionMessageInput: admissionTail,
     },

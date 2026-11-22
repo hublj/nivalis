@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { isModeRunOpen, type ModeCatalog, type ModeRun } from "@pi-desktop/shared";
+import { isModeRunOpen, type ModeCatalog, type ModeRun } from "@xueer/shared";
 
 /**
  * Mode catalog and per-session run state (ADR mode-definitions).

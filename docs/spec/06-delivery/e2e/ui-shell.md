@@ -51,11 +51,11 @@
 - **Milestone**: M5
 - **Status**: Documented
 
-## E2E-044: Development launch uses PI-Desktop Dock branding
+## E2E-044: Development launch uses Xueer Dock branding
 
 - **Preconditions**: macOS development checkout with canonical `build/icon_1024.png`.
 - **Steps**: 1) Run `pnpm dev`. 2) Inspect the running application's Dock icon.
-- **Expected**: The Dock shows the PI-Desktop brand icon, not Electron's default icon; packaged builds continue to use `build/icon.icns`.
+- **Expected**: The Dock shows the Xueer brand icon, not Electron's default icon; packaged builds continue to use `build/icon.icns`.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
 - **Acceptance**: Quality (development shell matches release branding)
 - **Milestone**: M5
@@ -383,7 +383,7 @@
   count; both toolbar actions remain enabled when relevant and clear the
   taskbar badge. The badge also clears when no unread outcomes remain. The
   underlying taskbar button keeps the
-  PI-Desktop `P` icon and PI-Desktop name while the overlay is present.
+  Xueer `P` icon and Xueer name while the overlay is present.
 - **Specs linked**: `03-runtime/04-data-storage.md`,
   `03-runtime/06-host-rpc-protocol.md`, `03-runtime/01-ipc-protocol.md`,
   `04-ux/07-ui-design-system.md`, `04-ux/08-component-spec.md`,
@@ -415,7 +415,7 @@
   session, including after the notification has moved to Windows Action Center;
   no event opens the wrong currently selected session. Abort shows neither surface. OS suppression does
   not lose the durable row or surface a misleading app error. Every inspected
-  Windows system surface identifies `PI-Desktop`; no stock Electron application
+  Windows system surface identifies `Xueer`; no stock Electron application
   name or identity is exposed. Duplicate delivery is idempotent: one durable
   id owns at most one live native object, and mark-read/clear closes that
   object so a late activation or renderer event cannot show the old task again.
@@ -449,10 +449,10 @@
 
 - **Preconditions**: Native macOS, Windows, and Linux runners; built desktop
   app; English and zh-CN locales available. The Windows/Linux harness can set
-  `PI_DESKTOP_START_MAXIMIZED=1` before launch so Main maximizes the hidden
+  `XUEER_START_MAXIMIZED=1` before launch so Main maximizes the hidden
   native window before renderer mount.
 - **Steps**: 1) On macOS, launch both `pnpm dev` and a packaged build. Confirm
-  the application-menu title is PI-Desktop, open About PI-Desktop, and inspect
+  the application-menu title is Xueer, open About Xueer, and inspect
   its name, version, and icon. Then open every system menu and invoke New Task, Open
   Project, Settings, global search, sidebar toggle, editing,
   zoom/fullscreen, Window, Help, Logs, and Check for Updates actions. Verify
@@ -484,9 +484,9 @@
   while a window exists and after it closes. 7) Build each target on its
   native runner from a clean release-host directory. On Windows, inspect the
   installed app's taskbar button and Start menu shortcut icon.
-- **Expected**: macOS development and packaged launches show PI-Desktop as the
+- **Expected**: macOS development and packaged launches show Xueer as the
   native application identity, and the About panel uses the canonical
-  PI-Desktop icon; neither surface exposes the stock Electron name or icon.
+  Xueer icon; neither surface exposes the stock Electron name or icon.
   macOS follows native menu conventions and accelerators.
   Windows/Linux show no application menu inside the window; navigation and
   right-side controls do not collide with drag regions, keyboard shortcuts
@@ -511,7 +511,7 @@
   share one continuous 1px `border-subtle` separator; the control band's
   leading divider uses the same token and its bottom edge does not disappear
   under the window buttons. Unknown actions fail closed. The installed Windows
-  taskbar button and Start menu shortcut use the PI-Desktop icon, never
+  taskbar button and Start menu shortcut use the Xueer icon, never
   Electron's default icon. Each package contains the target-native host binary
   (`.exe` only on Windows). Passing this scenario on Windows/Linux proves
   shell readiness, not first-release qualification.
@@ -577,10 +577,10 @@
 
 ## E2E-069: Platform-specific sidebar header behavior
 
-- **Preconditions**: PI-Desktop is open with the expanded sidebar and a chat
+- **Preconditions**: Xueer is open with the expanded sidebar and a chat
   session is active.
 - **Steps**: 1) Open Extensions on macOS windowed mode. 2) Inspect the expanded
-  sidebar titlebar. 3) Confirm no PI-Desktop logo/title is visible and Collapse
+  sidebar titlebar. 3) Confirm no Xueer logo/title is visible and Collapse
   sidebar appears at the right of the traffic lights. 4) Enter
   fullscreen and inspect the same row. 5) On Windows/Linux, confirm the brand
   remains visible; activate it with a pointer, then with keyboard focus and
@@ -605,7 +605,7 @@
 
 ## E2E-098: Sidebar collapse and expand animate as a docked transition
 
-- **Preconditions**: PI-Desktop is open with the expanded sidebar and an active
+- **Preconditions**: Xueer is open with the expanded sidebar and an active
   chat session; `prefers-reduced-motion` is off.
 - **Steps**: 1) Click Collapse sidebar in the expanded sidebar header (or press
   the sidebar toggle shortcut). 2) Watch the sidebar during collapse. 3) Confirm
@@ -631,7 +631,7 @@
 
 ## E2E-208: Collapsed sidebar does not force a 640px chat band
 
-- **Preconditions**: PI-Desktop is open with an active chat session at a
+- **Preconditions**: Xueer is open with an active chat session at a
   viewport wide enough for the default 760px chat content band; reduced
   motion is off; the user has not resized the band.
 - **Steps**: 1) Record the width of the centered transcript or empty-home
@@ -651,7 +651,7 @@
 
 ## E2E-UI-tooltip-never-outlives-its-trigger: A themed tooltip always retreats
 
-- **Preconditions**: PI-Desktop is open on a session with at least one message
+- **Preconditions**: Xueer is open on a session with at least one message
   toolbar, a sidebar with two retained projects, and a window that can lose
   focus (another application or an OS dialog).
 - **Steps**: 1) Hover an icon-only action and wait for its tooltip. 2) With the
@@ -660,7 +660,7 @@
   a row of adjacent actions. 4) Hover an action, then trigger a sidebar
   re-order or a project expand/collapse that moves its row in the DOM. 5) Hover an
   action, then press Escape. 6) Hover an action, switch to another application,
-  then return to PI-Desktop. 7) Repeat step 1 for the project path tooltip
+  then return to Xueer. 7) Repeat step 1 for the project path tooltip
   (long absolute path), a session row's overflow control, and a message-toolbar
   chip.
 - **Expected**: Each tooltip appears after its delay (300ms, 500ms for the
@@ -679,7 +679,7 @@
 
 ## E2E-UI-row-actions-do-not-swallow-the-row-click: A hidden row action is inert
 
-- **Preconditions**: PI-Desktop is open with two retained projects, each with
+- **Preconditions**: Xueer is open with two retained projects, each with
   at least three sessions, and one active conversation.
 - **Steps**: 1) Without hovering it, click the right-hand gutter of an idle
   session row where its overflow control will appear, and note which
@@ -833,7 +833,7 @@
 - **Covers**: A, Quality / US-UI shell polish
 - **Preconditions**: App launch path available (dev or packaged).
 - **Steps**:
-  1. Launch PI-Desktop.
+  1. Launch Xueer.
   2. Observe the first painted renderer surface before bootstrap completes.
   3. Wait until sessions/settings bootstrap finishes.
   4. Repeat with OS `prefers-reduced-motion: reduce` when available.
@@ -845,7 +845,7 @@
 - **Expected**:
   - Before ready: full-window splash with brand mark, shell name, tagline, and accessible starting status (`data-testid="startup-splash"`).
   - After ready: splash exits with a short fade (or instantly under reduced motion) and the main shell (or settings page) is interactive underneath.
-  - If the initial state never arrives, the splash is replaced rather than held: the boot surface gains logs, diagnostics, and quit at 30s (`STARTUP_SLOW_HINT_MS`) without reporting a failure, and at 180s (`STARTUP_STALLED_MS`) becomes the recovery surface, which also offers a retry (`data-testid="startup-recovery"`); every action works without a backend, the renderer-drawn window controls stay above the surface on Windows/Linux, and quit goes through `pi-desktop/app/quit`.
+  - If the initial state never arrives, the splash is replaced rather than held: the boot surface gains logs, diagnostics, and quit at 30s (`STARTUP_SLOW_HINT_MS`) without reporting a failure, and at 180s (`STARTUP_STALLED_MS`) becomes the recovery surface, which also offers a retry (`data-testid="startup-recovery"`); every action works without a backend, the renderer-drawn window controls stay above the surface on Windows/Linux, and quit goes through `xueer/app/quit`.
   - On macOS the splash uses the same glass tint and sheen as the sidebar over native `sidebar` vibrancy; the mounted shell stays hidden until the splash exit fade, then cross-fades in. Other platforms keep the opaque `--ds-bg-primary` fill.
   - Use a six-second playable fixture with skip-when-ready off. Observe advancing
     playback beyond the two-second first-frame bound and through at least 5.75s
@@ -985,7 +985,7 @@
 
 ## E2E-AGENTS-002: Global settings and project menus manage instruction files
 
-- **Preconditions**: PI-Desktop is running; a project can be opened.
+- **Preconditions**: Xueer is running; a project can be opened.
 - **Steps**:
   1. Open Settings -> Instructions without an active project and save global
      content.
@@ -1300,7 +1300,7 @@
   macOS sidebar places Collapse sidebar at the right in that same
   row, with no Logo/Home brand or back/forward buttons.
 
-## US-UI-17 PI-Desktop home hero logo
+## US-UI-17 Xueer home hero logo
 - On empty chat home, the 100px `HomeMascotLogo` GIF renders above the title
   as an eight-frame waving mascot with a short idle hold. Light and dark
   themes each use a dedicated GIF and still PNG.
@@ -1324,9 +1324,9 @@
 ## US-UI-19 Permanent Stage Manager bounds restore (macOS only)
 - On macOS with Stage Manager, shrink or unfocus the PI window until width < 800 or height < 560.
 - Expect the shell to re-assert a Codex-like footprint (~1200×800, min 800×560 capped to the display work area) and keep restoring while still collapsed (not only during the first 20s after launch).
-- The recovery watchdog is macOS-only (D447). On Windows/Linux it must not run at all: the app must never re-layer or re-raise its own window unprompted. Focus another window, then confirm PI-Desktop stays behind it instead of jumping back to the top of the stack, and that a stacking check (`xprop -root _NET_CLIENT_LIST_STACKING`) never shows it returning to the top periodically.
+- The recovery watchdog is macOS-only (D447). On Windows/Linux it must not run at all: the app must never re-layer or re-raise its own window unprompted. Focus another window, then confirm Xueer stays behind it instead of jumping back to the top of the stack, and that a stacking check (`xprop -root _NET_CLIENT_LIST_STACKING`) never shows it returning to the top periodically.
 - Windows regression: trigger tiny-bounds recovery through show, focus, or
-  restore, then Alt+Tab to another app. PI-Desktop must stay behind that app
+  restore, then Alt+Tab to another app. Xueer must stay behind that app
   immediately and after four seconds. Ordinary focus must not resize or raise it;
   hidden/minimized windows keep their state. Recovery must never enable
   always-on-top off macOS.
@@ -1498,8 +1498,8 @@
 - Placeholder and approval chip remain legible on light and dark plates.
 
 ## US-UI-39 Home mark + hero title optical
-- Empty-home PI-Desktop mark is visible (not near-invisible); stroke density remains readable without a decorative ghost effect.
-- Empty-home title with a project uses a readable project label span (short basenames may display as `PI-Desktop` for optical parity).
+- Empty-home Xueer mark is visible (not near-invisible); stroke density remains readable without a decorative ghost effect.
+- Empty-home title with a project uses a readable project label span (short basenames may display as `Xueer` for optical parity).
 
 ## US-UI-40 Home content width vs rem root
 - At 1200×690 light empty home, composer plate outer width is ~744–760px (not ~640px).
@@ -1597,7 +1597,7 @@
 ## US-UI-46 Home-with-project composer chrome
 - Open a project on empty home (no transcript).
 - Expect no workspace controls attached to the plate; there is no legacy draft
-  mark, and the placeholder uses the PI-Desktop copy.
+  mark, and the placeholder uses the Xueer copy.
 - Model chip shows the active model ID; the footer uses the circular local-user
   glyph, two-line Custom / Local profile identity, disclosure chevron, and
   separate Help → Settings Info control.
@@ -2041,10 +2041,10 @@
 - **Preconditions**: Built desktop app on macOS, Windows, and Linux; English
   and zh-CN locales are available; a normal main window is open.
 - **Steps**: 1) On Windows, maximize the focused main window and click its
-  taskbar button; confirm it minimizes while the PI-Desktop taskbar entry
+  taskbar button; confirm it minimizes while the Xueer taskbar entry
   remains. Click the same taskbar button again; after the restore settles,
   confirm the window remains maximized within the display work area and the
-  taskbar stays visible. Cover the window with another app, click the PI-Desktop
+  taskbar stays visible. Cover the window with another app, click the Xueer
   taskbar entry, and confirm it comes to the front without entering the tray. 2) On
 -  macOS, click the traffic-light minimize control and confirm it hides the
   window to the tray. On Windows/Linux, use the renderer minimize control and
@@ -2063,8 +2063,8 @@
   while Quit exits. On macOS the menu bar icon is a readable transparent
   monochrome PI mark without the rounded application tile, and native minimize
   remains tray-resident. Show/click/double-click/app activation restores the
-  existing window; the localized menu contains Show PI-Desktop and Quit
-  PI-Desktop. Quit runs the normal shutdown sequence and leaves no orphan host,
+  existing window; the localized menu contains Show Xueer and Quit
+  Xueer. Quit runs the normal shutdown sequence and leaves no orphan host,
   sidecar, or tray process.
 - **Specs linked**: `03-runtime/01-ipc-protocol.md`,
   `03-runtime/07-process-model.md`,
@@ -2086,16 +2086,16 @@
   both the window and the process list. 2) Minimize the window into the tray,
   then launch again. 3) On Windows/Linux with close behavior `tray`, close the
   window, then launch again. 4) While the app is running, launch a build with
-  `PI_DESKTOP_DATA_DIR` set to an empty directory. 5) Still while the packaged
+  `XUEER_DATA_DIR` set to an empty directory. 5) Still while the packaged
   app is running, start a development build (the `dev` script, with no
-  `PI_DESKTOP_DATA_DIR`). 6) Quit the app, confirm no process remains, and
+  `XUEER_DATA_DIR`). 6) Quit the app, confirm no process remains, and
   launch once more.
 - **Expected**: Steps 1–3 never create a second window, tray icon, host-core,
   agent sidecar, or log file: the existing window is restored and focused, the
   duplicate process exits, and the running instance's session list, in-flight
   turn, and `pi.sqlite` are untouched. Step 4 starts normally as an independent
   instance against its own data directory. Step 5 also starts normally: the
-  development build takes its own `userData` and `~/.pi-desktop-dev`, so it
+  development build takes its own `userData` and `~/.xueer-dev`, so it
   neither waits for nor disturbs the running packaged app. Step 6 starts a clean
   single instance, proving the lock is released on exit and never leaves a stale
   block.
@@ -2137,7 +2137,7 @@
 
 - **Preconditions**: App running on macOS with an installed system font
   distinct from the built-in token stack (for example PingFang SC); a clean
-  `~/.pi-desktop` profile.
+  `~/.xueer` profile.
 - **Steps**:
   1) Open Settings → Appearance and confirm the Interface card shows a Font row
      below Theme and Language with a trigger labeled "System default".
@@ -2166,7 +2166,7 @@
 - **Expected**: The Font row is a searchable picker whose trigger previews the
   current family in that face; options are System default and the installed
   system families enumerated by Electron main via
-  `pi-desktop/app/systemFonts` (cached 60 s, hidden `.`-prefixed families
+  `xueer/app/systemFonts` (cached 60 s, hidden `.`-prefixed families
   excluded); the app ships no font files, so no bundled group and no license
   badge appear, and a stored stack that matches no option stays listed first
   under Saved; selection persists as a CSS stack in `AppSettings.fontFamily` and
@@ -2186,7 +2186,7 @@
 
 ## E2E-193: Appearance card sets a global type scale
 
-- **Preconditions**: App running with a clean `~/.pi-desktop` profile and an
+- **Preconditions**: App running with a clean `~/.xueer` profile and an
   open conversation that shows transcript text, the composer, and the sidebar.
 - **Steps**:
   1) Open Settings → Appearance and confirm the Interface card shows a Font
@@ -2564,7 +2564,7 @@
 
 ## E2E-157: Global scrollbars stay quiet while remaining discoverable
 
-- **Preconditions**: PI-Desktop is open with the expanded sidebar, more
+- **Preconditions**: Xueer is open with the expanded sidebar, more
   temporary sessions than the five-row cap, and enough retained project
   sessions to overflow the Projects region.
 - **Steps**: 1) Inspect the idle Sessions and Projects scrollbars in light and
@@ -2593,7 +2593,7 @@
 
 ## E2E-159: A long transcript keeps a bounded mounted window
 
-- **Preconditions**: PI-Desktop is open on a session whose transcript is
+- **Preconditions**: Xueer is open on a session whose transcript is
   substantially longer than one `session.get` page (several hundred messages,
   including fenced code blocks and expanded tool activity), on a memory-
   constrained Windows machine where the regression was reported.
@@ -2643,7 +2643,7 @@
 
 ## E2E-160: Dragging the window across displays keeps the dropped position
 
-- **Preconditions**: PI-Desktop is open on a machine with two displays arranged
+- **Preconditions**: Xueer is open on a machine with two displays arranged
   side by side, ideally with different work areas (a menu bar or taskbar on one
   only, or different resolutions). Run the case once with the work panel closed
   and once with it open at a committed width.
@@ -2742,7 +2742,7 @@ profiles and redact runtime/user paths. See
 Repeat pixel checks after transferring focus away and back, including a
 PowerShell-launched fixture; activation must not restore the native outline.
 
-- **Preconditions**: PI-Desktop is open in a normal, non-maximized window on
+- **Preconditions**: Xueer is open in a normal, non-maximized window on
   macOS, Windows, or Linux. On Windows, the left, bottom, and right rim must
   have no visible native border. Run the case with the work panel closed and once
   with it open at a committed width.
@@ -2813,7 +2813,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
 
 ## E2E-168: Expanded sidebar width follows an anchored resize gesture
 
-- **Preconditions**: PI-Desktop is open in the chat shell with the sidebar
+- **Preconditions**: Xueer is open in the chat shell with the sidebar
   expanded and a retained project/session visible.
 - **Steps**:
   1. Drag the sidebar's right-edge handle from its default width toward both
@@ -2863,7 +2863,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
 
 ## E2E-170: Shell titlebars use borderless chrome
 
-- **Preconditions**: PI-Desktop is open in chat, at least one destination page,
+- **Preconditions**: Xueer is open in chat, at least one destination page,
   and Settings on a supported light or dark theme. On Windows/Linux, renderer-
   drawn window controls are visible.
 - **Steps**: 1) Inspect the top band on the chat, destination, and Settings
@@ -2918,8 +2918,8 @@ PowerShell-launched fixture; activation must not restore the native outline.
   current app version. 3) Search settings for the Report a problem label.
   4) Activate Open GitHub.
 - **Expected**: The row is indexed by Settings search and stays on Info. The
-  action calls `pi-desktop/app/openFeedback` with no URL from the renderer.
-  Main opens `https://github.com/vastsa/PI-Desktop/issues/new` with
+  action calls `xueer/app/openFeedback` with no URL from the renderer.
+  Main opens `https://github.com/hublj/nivalis/issues/new` with
   `template=bug_report.yml` and prefills `app-version`, `os`, and
   `environment`. The GitHub bug form still requires description, reproduction
   steps, expected, actual, version, and OS; blank issues remain disabled.
@@ -3147,7 +3147,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
   4. Repeat a link click with Ctrl/Cmd, Shift, and Alt held.
   5. Render and use links whose HTTP(S) destination is wrapped as a nested
      linked-host Markdown destination, such as
-     `[#1106](([github.com](https://github.com/vastsa/PI-Desktop/issues/1106)))`.
+     `[#1106](([github.com](https://github.com/hublj/nivalis/issues/1106)))`.
 - **Expected**:
   - Wrapped linked-host destinations resolve to their inner HTTP(S) URL before
     sanitization, so the link is clickable and its right-click menu offers both
@@ -3182,12 +3182,12 @@ PowerShell-launched fixture; activation must not restore the native outline.
 
 ## E2E-239: An older build names the newer data schema instead of looping
 
-- **Preconditions**: a data directory last opened by a newer PI-Desktop whose
+- **Preconditions**: a data directory last opened by a newer Xueer whose
   host-core migrated it past the schema this build supports.
 - **Steps**: 1) Launch the older packaged app on that data directory.
   2) Observe the banner and `logs/app/runtime.log`.
 - **Expected**: host-core exits once; no further restart attempts are logged.
-  The fatal banner says this PI-Desktop is older than the local data, shows
+  The fatal banner says this Xueer is older than the local data, shows
   both schema numbers, and tells the user to install the newer version. The
   data directory is not modified.
 - **Specs linked**: `03-runtime/07-process-model.md` (boot outcomes)
@@ -3581,7 +3581,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
   window is occluded; otherwise Chromium can freeze CSS motion and hover input.
   Platform branches and palettes are renderer emulation, not native
   Windows/Linux or OS material/theme validation. Optional
-  `PI_DESKTOP_LAYOUT_ARTIFACT_DIR` captures renderer screenshots. State tests in
+  `XUEER_LAYOUT_ARTIFACT_DIR` captures renderer screenshots. State tests in
   `sidebar-settings-return.test.mjs` cover initial presentation, both interrupted
   phases, hidden-state changes and reversals. The CDP layout journey verifies
   that Settings preserves the same chat surface node across round trips.
@@ -3615,7 +3615,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
   also has `apps/desktop/test/traffic-light-reserve.test.mjs` contract coverage.
 - **Status:** Automated for the executing native platform; run on macOS/Linux
   runners for native qualification. Optional screenshots are written only to
-  `PI_DESKTOP_CHROME_ARTIFACT_DIR`.
+  `XUEER_CHROME_ARTIFACT_DIR`.
 
 ## E2E-SETTINGS-destination-scroll-reset
 

@@ -7,7 +7,7 @@ import type {
   UiMessage,
   ReviewContextLines,
   ReviewContextResult,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { api } from "../lib/api";
 import { numberedReviewHunks, reviewFilePathLabel, reviewLineNumber } from "../lib/review-history";
 import { reviewChangeFromMessage } from "../lib/workspace-review";

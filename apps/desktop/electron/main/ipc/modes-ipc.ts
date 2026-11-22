@@ -13,7 +13,7 @@ import {
   type ModeResolveRequest,
   type ModeRunBudget,
   type ModeUpdateRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { ModeCatalogService } from "../runtime/mode-catalog";
 import type { ModeRunCoordinator } from "../runtime/mode-runs";
 import type { IpcRegistrar } from "./types";

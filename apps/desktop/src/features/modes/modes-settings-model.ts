@@ -4,7 +4,7 @@ import {
   type ModeCatalog,
   type ModeCatalogEntry,
   type ModeDocumentValidation,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /**
  * Pure rules of Settings → Modes (ADR mode-definitions). Electron main owns

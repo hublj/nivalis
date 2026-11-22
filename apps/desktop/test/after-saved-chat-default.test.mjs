@@ -22,7 +22,7 @@ import { readFile } from "node:fs/promises";
 import { register } from "node:module";
 import test from "node:test";
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
-const { isImageOnlyChatModel } = await import("@pi-desktop/shared");
+const { isImageOnlyChatModel } = await import("@xueer/shared");
 const { planImageGenerationDefaults } = await import(
   "../src/components/settings/image-generation-default.ts"
 );

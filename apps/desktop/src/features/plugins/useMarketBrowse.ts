@@ -3,7 +3,7 @@ import type {
   MarketBrowseResult,
   MarketCategoryFacet,
   MarketPluginSummary,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import { api } from "../../lib/api";
 import { usePluginBrowseState } from "./browse-state";
 import { isClientVisibleMarketPlugin } from "./model";

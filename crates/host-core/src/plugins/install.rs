@@ -202,11 +202,7 @@ impl PluginManager {
             // Record the publisher the catalog named. Falling back to the
             // project keeps registries written before publisher-owned sources
             // readable, but a v2 entry must not be relabelled as ours.
-            publisher_id: Some(
-                info.publisher_id
-                    .clone()
-                    .unwrap_or_else(|| "pi-desktop".into()),
-            ),
+            publisher_id: Some(info.publisher_id.clone().unwrap_or_else(|| "xueer".into())),
             trust: info.trust.clone(),
             provenance: info.provenance.clone(),
         };
@@ -697,7 +693,7 @@ pub(crate) fn download_scratch_path() -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     std::env::temp_dir().join(format!(
-        "pi-desktop-download-{}-{seq}-{nanos}.bin",
+        "xueer-download-{}-{seq}-{nanos}.bin",
         std::process::id()
     ))
 }
@@ -753,7 +749,7 @@ pub(crate) fn download_url_observed(
         "--max-filesize".into(),
         max_filesize,
         "--user-agent".into(),
-        "pi-desktop-host-core".into(),
+        "xueer-host-core".into(),
     ];
     args.extend(crate::network_proxy::curl_proxy_args());
     args.extend(crate::network_proxy::curl_tls_args());
@@ -849,7 +845,7 @@ pub(crate) fn download_url_observed(
         stream.set_read_timeout(Some(Duration::from_secs(15)))?;
         stream.set_write_timeout(Some(Duration::from_secs(15)))?;
         let req = format!(
-        "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nUser-Agent: pi-desktop-host-core\r\nAccept: */*\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nUser-Agent: xueer-host-core\r\nAccept: */*\r\n\r\n"
     );
         stream.write_all(req.as_bytes())?;
         let mut buf = Vec::new();

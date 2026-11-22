@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { RefObject } from "react";
 import type { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import type { UiMessage } from "@pi-desktop/shared";
+import type { UiMessage } from "@xueer/shared";
 import { paintEditorValue, readEditorValue } from "../../apps/desktop/src/features/chat/composer/editor";
 import { ComposerInput } from "../../apps/desktop/src/features/chat/composer/ComposerInput";
 import { ChatTranscript } from "../../apps/desktop/src/features/chat/transcript/ChatTranscript";

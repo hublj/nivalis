@@ -1,6 +1,6 @@
 import { app, BrowserWindow, screen } from "electron";
 import { join } from "node:path";
-import { IPC, type ComputerCursorEvent, type ComputerRect } from "@pi-desktop/shared";
+import { IPC, type ComputerCursorEvent, type ComputerRect } from "@xueer/shared";
 import { getModuleDirectory } from "../module-path";
 import { suppressLinuxFramelessSystemMenu } from "../frameless-system-menu";
 
@@ -88,7 +88,7 @@ export function createComputerCursorOverlay(input: {
       try {
         const created = new BrowserWindow({
           ...overlayBounds(bounds),
-          title: "PI-Desktop Computer Use",
+          title: "雪儿 Computer Use",
           show: false,
           frame: false,
           transparent: true,
@@ -109,7 +109,7 @@ export function createComputerCursorOverlay(input: {
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
-            additionalArguments: [`--pi-desktop-locale=${app.getLocale()}`],
+            additionalArguments: [`--xueer-locale=${app.getLocale()}`],
           },
         });
         window = created;

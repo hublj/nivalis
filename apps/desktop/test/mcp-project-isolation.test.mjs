@@ -4,7 +4,7 @@ import { mkdtemp, realpath, rm, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { IPC } from "@pi-desktop/shared";
+import { IPC } from "@xueer/shared";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));

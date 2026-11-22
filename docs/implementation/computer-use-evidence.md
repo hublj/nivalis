@@ -28,17 +28,17 @@ no captured pixels, and no credentials.
 | `cargo clippy -p host-core --all-targets` | No new warnings (one pre-existing in `transcripts.rs`) |
 | `cargo fmt -p host-core -- --check` | Clean |
 | `pnpm build:js` | Passed |
-| `pnpm --filter @pi-desktop/shared test` | 1378 passed (6 new) |
-| `pnpm --filter @pi-desktop/computer-use test` | 27 passed |
-| `pnpm --filter @pi-desktop/i18n test` | 31 passed |
-| `pnpm --filter @pi-desktop/desktop typecheck` | Clean |
+| `pnpm --filter @xueer/shared test` | 1378 passed (6 new) |
+| `pnpm --filter @xueer/computer-use test` | 27 passed |
+| `pnpm --filter @xueer/i18n test` | 31 passed |
+| `pnpm --filter @xueer/desktop typecheck` | Clean |
 | `pnpm docs:check` / `check-locales` | Clean on this branch except the pre-existing duplicate ADR 0339, fixed separately |
 
 ## What ran on a device
 
 macOS 15 (Darwin 24.6), Accessibility granted to the probing process, Stage
 Manager active, Screen Recording **not** granted. Driven by
-`PI_DESKTOP_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs`
+`XUEER_COMPUTER_USE_DEVICE=1 node scripts/e2e-computer-use-device.mjs`
 against the real host binary and a throwaway data dir, with
 `--act-app`/`--deny` for the input and denylist checks. 15 / 15 checks passed.
 

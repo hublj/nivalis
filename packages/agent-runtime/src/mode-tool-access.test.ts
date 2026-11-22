@@ -1,7 +1,7 @@
 import { createServer, type ServerResponse } from "node:http";
 import { afterEach, expect, it } from "vitest";
 import { Type } from "typebox";
-import type { AgentEventEnvelope, Mode, UiMessage } from "@pi-desktop/shared";
+import type { AgentEventEnvelope, Mode, UiMessage } from "@xueer/shared";
 import { DesktopAgentRuntime } from "./runtime.js";
 import type { RuntimeProviderConfig } from "./provider-binding.js";
 import { modeToolDenial, withModeExecutionGuard } from "./mode-tool-access.js";
@@ -83,6 +83,8 @@ it.each([
     host: { call: async <T>(method: string): Promise<T> => {
       if (method === "tools.fileBatchCapabilities") return { version: 1, supported: false } as T;
       if (method === "session.appendMessage") return undefined as T;
+      // Retrieval memory is a read-only prompt input, not a tool action.
+      if (method === "memory.list" || method === "memory.search") return { entries: [] } as T;
       hostCalls.push(method); throw new Error("blocked tools must never reach the host");
     }, onNotification: () => () => {} },
     onEvent: (event) => { events.push(event); },

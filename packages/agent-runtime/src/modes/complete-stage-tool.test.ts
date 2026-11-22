@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ModeTurnContext } from "@pi-desktop/shared";
+import type { ModeTurnContext } from "@xueer/shared";
 import {
   createCompleteStageTool,
   parseCompleteStageParams,

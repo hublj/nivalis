@@ -338,7 +338,7 @@ pub async fn serve(state: Arc<Mutex<AppState>>) -> Result<()> {
         .map_err(|error| anyhow!("host stdout writer unavailable: {error}"))?;
     // Electron's RegisterHotKey cannot claim Windows' Alt+Space system-menu
     // chord. Keep the native fallback beside the host transport so it remains
-    // active even when PI-Desktop is unfocused.
+    // active even when Xueer is unfocused.
     crate::keyboard::start(tx.clone());
     // Fan background-task state changes out to the renderer. The supervisors
     // bump a static counter (no AppState lock involved); this loop watches it
@@ -1065,6 +1065,16 @@ fn validate_settings_value(value: &Value) -> Result<(), JsonRpcError> {
         return Err(rpc_err(
             1002,
             "scheduledTasksEnabled must be a boolean",
+            "INVALID_PARAMS",
+        ));
+    }
+    if object
+        .get("fileSearchEnabled")
+        .is_some_and(|enabled| !enabled.is_boolean())
+    {
+        return Err(rpc_err(
+            1002,
+            "fileSearchEnabled must be a boolean",
             "INVALID_PARAMS",
         ));
     }
@@ -2095,7 +2105,7 @@ async fn handle_request(
             Ok(json!({ "enabled": enabled }))
         }
         "app.getVersion" => Ok(json!({
-            "name": "pi-desktop-host-core",
+            "name": "xueer-host-core",
             "version": HOST_VERSION,
             "protocolVersion": PROTOCOL_VERSION
         })),
@@ -2427,6 +2437,90 @@ async fn handle_request(
                 .set_project_memory(path, content)
                 .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
             Ok(json!({ "memory": memory }))
+        }
+        "memory.list" => {
+            let project_path = params.get("projectPath").and_then(|v| v.as_str());
+            let session_id = params.get("sessionId").and_then(|v| v.as_str());
+            let include_disabled = params
+                .get("includeDisabled")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let st = state.lock().await;
+            let entries =
+                crate::memory::list_memories(&st.db, project_path, session_id, include_disabled)
+                    .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+            Ok(json!({ "entries": entries }))
+        }
+        "memory.save" => {
+            let content = params
+                .get("content")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| rpc_err(1002, "content required", "INVALID_PARAMS"))?;
+            let title = params.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            let scope = params
+                .get("scope")
+                .and_then(|v| v.as_str())
+                .unwrap_or("global");
+            let source = params
+                .get("source")
+                .and_then(|v| v.as_str())
+                .unwrap_or("user");
+            let st = state.lock().await;
+            let entry = crate::memory::save_memory(
+                &st.db,
+                crate::memory::MemorySaveInput {
+                    id: params.get("id").and_then(|v| v.as_str()),
+                    title,
+                    content,
+                    scope,
+                    project_path: params.get("projectPath").and_then(|v| v.as_str()),
+                    session_id: params.get("sessionId").and_then(|v| v.as_str()),
+                    enabled: params.get("enabled").and_then(|v| v.as_bool()),
+                    source,
+                },
+            )
+            .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
+            Ok(json!({ "entry": entry }))
+        }
+        "memory.delete" => {
+            let id = params
+                .get("id")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| rpc_err(1002, "id required", "INVALID_PARAMS"))?;
+            let st = state.lock().await;
+            let deleted = crate::memory::delete_memory(&st.db, id)
+                .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+            Ok(json!({ "deleted": deleted }))
+        }
+        "memory.setEnabled" => {
+            let id = params
+                .get("id")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| rpc_err(1002, "id required", "INVALID_PARAMS"))?;
+            let enabled = params
+                .get("enabled")
+                .and_then(|v| v.as_bool())
+                .ok_or_else(|| rpc_err(1002, "enabled required", "INVALID_PARAMS"))?;
+            let st = state.lock().await;
+            let entry = crate::memory::set_memory_enabled(&st.db, id, enabled)
+                .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
+            Ok(json!({ "entry": entry }))
+        }
+        "memory.search" => {
+            let query = params.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            let project_path = params.get("projectPath").and_then(|v| v.as_str());
+            let session_id = params.get("sessionId").and_then(|v| v.as_str());
+            let limit = params
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .map(|value| value as usize);
+            let st = state.lock().await;
+            let entries =
+                crate::memory::search_memories(&st.db, query, project_path, session_id, limit)
+                    .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+            let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
+            crate::memory::note_memories_used(&st.db, &ids);
+            Ok(json!({ "entries": entries }))
         }
         "workspace.set" => {
             let path = params
@@ -4195,6 +4289,13 @@ async fn handle_request(
                     items.extend(scheduled_tools::definitions());
                 }
             }
+            if crate::file_index::enabled(&st)
+                .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?
+            {
+                if let Some(items) = definitions.as_array_mut() {
+                    items.extend(crate::file_index::definitions());
+                }
+            }
             Ok(json!({ "tools": definitions }))
         }
         "backgroundTasks.list" => {
@@ -4242,6 +4343,35 @@ async fn handle_request(
             let call_started = std::time::Instant::now();
             let p: ToolsExecuteParams = serde_json::from_value(params.clone())
                 .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
+            // Memory tools are host-executed: the store belongs to host-core, and
+            // an agent write lands unmounted until the user mounts it.
+            if crate::memory::is_memory_tool(&p.tool_name) {
+                let st = state.lock().await;
+                let result = crate::memory::execute_memory_tool(&st.db, &p)
+                    .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+                return serde_json::to_value(result)
+                    .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"));
+            }
+            if p.tool_name == "FindFiles" {
+                let root = {
+                    let st = state.lock().await;
+                    if !crate::file_index::enabled(&st)
+                        .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?
+                    {
+                        return Err(rpc_err(
+                            1001,
+                            "file search is disabled in settings",
+                            "PERMISSION_DENIED",
+                        ));
+                    }
+                    st.workspace.path.clone()
+                };
+                let root =
+                    root.ok_or_else(|| rpc_err(1007, "no workspace is open", "NOT_FOUND"))?;
+                let result = crate::file_index::execute(&p, std::path::Path::new(&root));
+                return serde_json::to_value(result)
+                    .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"));
+            }
             let _pending_file_call = if let Some(ticket) = p.file_batch_ticket.as_deref() {
                 Some(
                     state
@@ -6127,14 +6257,14 @@ mod tests {
         let disabled = handle_request(
             state.clone(),
             "skills.setBuiltinEnabled",
-            json!({ "id": "pi-desktop/imagegen", "enabled": false }),
+            json!({ "id": "xueer/imagegen", "enabled": false }),
             tx.clone(),
         )
         .await
         .unwrap();
         assert_eq!(
             disabled,
-            json!({ "id": "pi-desktop/imagegen", "enabled": false })
+            json!({ "id": "xueer/imagegen", "enabled": false })
         );
 
         let current = handle_request(
@@ -6145,20 +6275,17 @@ mod tests {
         )
         .await
         .unwrap();
-        assert_eq!(current, json!({ "disabled": ["pi-desktop/imagegen"] }));
+        assert_eq!(current, json!({ "disabled": ["xueer/imagegen"] }));
 
         let enabled = handle_request(
             state.clone(),
             "skills.setBuiltinEnabled",
-            json!({ "id": "pi-desktop/imagegen", "enabled": true }),
+            json!({ "id": "xueer/imagegen", "enabled": true }),
             tx,
         )
         .await
         .unwrap();
-        assert_eq!(
-            enabled,
-            json!({ "id": "pi-desktop/imagegen", "enabled": true })
-        );
+        assert_eq!(enabled, json!({ "id": "xueer/imagegen", "enabled": true }));
         let current = handle_request(
             state,
             "skills.disabledBuiltins",

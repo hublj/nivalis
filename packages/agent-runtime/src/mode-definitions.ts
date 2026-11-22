@@ -1,7 +1,7 @@
 /**
  * Where mode definitions come from (ADR mode-definitions).
  *
- * Two sources, mirroring `subagent-definitions.ts`: the modes PI-Desktop
+ * Two sources, mirroring `subagent-definitions.ts`: the modes Xueer
  * ships, inline as Markdown documents, and the user's global
  * `~/.pi/modes/<dir>/mode.md` documents, which Electron main reads and hands
  * in. Workspaces never provide modes. A document in a builtin's own folder
@@ -23,7 +23,7 @@ import {
   type ModeCatalogEntry,
   type ModeDefinition,
   type ModeDiagnostic,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   AGENT_MODE_SYSTEM_PROMPT,
   GOAL_MODE_SYSTEM_PROMPT,

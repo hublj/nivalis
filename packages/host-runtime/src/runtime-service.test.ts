@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgentEventEnvelope, UiMessage } from "@pi-desktop/shared";
+import type { AgentEventEnvelope, UiMessage } from "@xueer/shared";
 
 import type { LaunchResolver } from "./launch-resolver.js";
 import { PlanExecutionDispatcher } from "./plan-dispatch.js";

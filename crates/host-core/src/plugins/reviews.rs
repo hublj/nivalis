@@ -616,7 +616,7 @@ pub(crate) fn get_json_limited(url: &str, limit: usize, what: &str) -> Result<(u
         "--write-out".into(),
         "%{http_code}".into(),
         "--user-agent".into(),
-        "pi-desktop-host-core".into(),
+        "xueer-host-core".into(),
     ];
     args.extend(crate::network_proxy::curl_proxy_args());
     args.extend(crate::network_proxy::curl_tls_args());

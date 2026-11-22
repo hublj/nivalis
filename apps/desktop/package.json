@@ -1,18 +1,17 @@
 {
-  "name": "@pi-desktop/desktop",
-  "version": "0.26.2",
-  "desktopName": "pi-desktop.desktop",
+  "name": "@xueer/desktop",
+  "version": "0.27.4",
+  "desktopName": "xueer.desktop",
   "private": true,
-  "description": "PI-Desktop Electron application",
-  "homepage": "https://github.com/vastsa/PI-Desktop",
+  "description": "雪儿 — local-first AI coding agent desktop client",
+  "homepage": "https://github.com/hublj/nivalis",
   "author": {
-    "name": "vastsa",
-    "email": "hhxk666@gmail.com"
+    "name": "xueer"
   },
   "main": "./out/main/index.js",
   "type": "module",
   "scripts": {
-    "build:deps": "pnpm --filter '@pi-desktop/desktop^...' build",
+    "build:deps": "pnpm --filter '@xueer/desktop^...' build",
     "predev": "pnpm run build:deps && cargo build --manifest-path ../../Cargo.toml -p host-core",
     "dev": "node ../../scripts/dev-electron.mjs",
     "build": "electron-vite build",
@@ -38,16 +37,16 @@
   "devDependencies": {
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-mcp": "1.5.2",
-    "@pi-desktop/agent-host": "workspace:*",
-    "@pi-desktop/computer-use": "workspace:*",
-    "@pi-desktop/agent-runtime": "workspace:*",
-    "@pi-desktop/host-runtime": "workspace:*",
-    "@pi-desktop/i18n": "workspace:*",
-    "@pi-desktop/plugin-devkit": "workspace:*",
-    "@pi-desktop/plugin-sdk": "workspace:*",
-    "@pi-desktop/racp": "workspace:*",
-    "@pi-desktop/shared": "workspace:*",
-    "@pi-desktop/voice-runtime": "workspace:*",
+    "@xueer/agent-host": "workspace:*",
+    "@xueer/computer-use": "workspace:*",
+    "@xueer/agent-runtime": "workspace:*",
+    "@xueer/host-runtime": "workspace:*",
+    "@xueer/i18n": "workspace:*",
+    "@xueer/plugin-devkit": "workspace:*",
+    "@xueer/plugin-sdk": "workspace:*",
+    "@xueer/racp": "workspace:*",
+    "@xueer/shared": "workspace:*",
+    "@xueer/voice-runtime": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
@@ -90,8 +89,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "xueer",
-        "repo": "pai"
+        "owner": "hublj",
+        "repo": "nivalis"
       }
     ],
     "extraMetadata": {
@@ -168,8 +167,8 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSLocalNetworkUsageDescription": "PI-Desktop needs local network access so agents can reach OpenAI-compatible providers, Ollama, and other AI endpoints running on your LAN. / PI-Desktop 需要本地网络访问权限，以便助手请求同一局域网中的 OpenAI 兼容服务、Ollama 等本地 AI 端点。",
-        "NSMicrophoneUsageDescription": "PI-Desktop uses the microphone for Live voice calls and authorized plugin audio access. / PI-Desktop 使用麦克风进行实时语音通话，以及你已授权的插件音频访问。",
+        "NSLocalNetworkUsageDescription": "Xueer needs local network access so agents can reach OpenAI-compatible providers, Ollama, and other AI endpoints running on your LAN. / 雪儿 需要本地网络访问权限，以便助手请求同一局域网中的 OpenAI 兼容服务、Ollama 等本地 AI 端点。",
+        "NSMicrophoneUsageDescription": "Xueer uses the microphone for Live voice calls and authorized plugin audio access. / 雪儿 使用麦克风进行实时语音通话，以及你已授权的插件音频访问。",
         "NSBonjourServices": [
           "_http._tcp",
           "_https._tcp"
@@ -177,8 +176,8 @@
       },
       "extraResources": [
         {
-          "from": "../../target/release/pi-desktop-host-core",
-          "to": "bin/pi-desktop-host-core"
+          "from": "../../target/release/xueer-host-core",
+          "to": "bin/xueer-host-core"
         },
         {
           "from": "build/tray-icon-mac.png",
@@ -239,8 +238,8 @@
           "to": "app-update.yml"
         },
         {
-          "from": "../../target/release/pi-desktop-host-core.exe",
-          "to": "bin/pi-desktop-host-core.exe"
+          "from": "../../target/release/xueer-host-core.exe",
+          "to": "bin/xueer-host-core.exe"
         },
         {
           "from": "build/icon.ico",
@@ -288,8 +287,8 @@
       "icon": "build/icon.png",
       "extraResources": [
         {
-          "from": "../../target/release/pi-desktop-host-core",
-          "to": "bin/pi-desktop-host-core"
+          "from": "../../target/release/xueer-host-core",
+          "to": "bin/xueer-host-core"
         }
       ]
     },

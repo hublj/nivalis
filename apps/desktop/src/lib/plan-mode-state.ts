@@ -2,7 +2,7 @@ import type {
   GlobalPermissionMode,
   PlanProposal,
   PlanningStateEvent,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /** Fail closed when no effective session permission is available. */
 export const PLAN_APPROVAL_DEFAULT_MODE: GlobalPermissionMode = "ask";

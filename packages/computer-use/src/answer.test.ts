@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ComputerInspection, ComputerNode } from "@pi-desktop/shared";
+import type { ComputerInspection, ComputerNode } from "@xueer/shared";
 
 import { extractJsonObject, parseLoopAnswer, validateAnswerAction } from "./answer.js";
 

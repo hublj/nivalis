@@ -2,7 +2,7 @@ use super::*;
 use crate::activation::ActivationMode;
 use tempfile::tempdir;
 
-/// Serializes tests that repoint `PI_DESKTOP_PLUGIN_MARKET_URL`.
+/// Serializes tests that repoint `XUEER_PLUGIN_MARKET_URL`.
 ///
 /// The marketplace source is process-global, so two tests pointing it at
 /// different catalogs — or one clearing it while another is mid-fetch —
@@ -20,13 +20,13 @@ fn with_local_market<T>(f: impl FnOnce() -> T) -> T {
     // Safety: test-only process env mutation.
     unsafe {
         std::env::set_var(
-            "PI_DESKTOP_PLUGIN_MARKET_URL",
+            "XUEER_PLUGIN_MARKET_URL",
             "file:///nope/does-not-exist-catalog.json",
         );
     }
     let out = f();
     unsafe {
-        std::env::remove_var("PI_DESKTOP_PLUGIN_MARKET_URL");
+        std::env::remove_var("XUEER_PLUGIN_MARKET_URL");
     }
     out
 }
@@ -36,7 +36,7 @@ fn install_market_package_and_check_update_metadata() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         let search = mgr.market_search(Some("hello"), None).unwrap();
@@ -78,7 +78,7 @@ fn default_catalog_materializes_packages_under_manager_data_dir() {
         let manager_dir = tempdir().unwrap();
         let env_dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", env_dir.path());
+            std::env::set_var("XUEER_DATA_DIR", env_dir.path());
         }
 
         let _manager = PluginManager::new(manager_dir.path(), MarketChannel::Official, None);
@@ -94,7 +94,7 @@ fn default_catalog_materializes_packages_under_manager_data_dir() {
         assert!(!env_package.exists());
 
         unsafe {
-            std::env::remove_var("PI_DESKTOP_DATA_DIR");
+            std::env::remove_var("XUEER_DATA_DIR");
         }
     });
 }
@@ -119,7 +119,7 @@ fn marketplace_install_refreshes_catalog_before_checksum_verification() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         let package_bytes = bundled_package_bytes("demo.hello", "0.2.0").unwrap();
@@ -156,7 +156,7 @@ fn marketplace_install_refreshes_catalog_before_checksum_verification() {
         .unwrap();
         unsafe {
             std::env::set_var(
-                "PI_DESKTOP_PLUGIN_MARKET_URL",
+                "XUEER_PLUGIN_MARKET_URL",
                 format!("file://{}", remote_catalog_path.to_string_lossy()),
             );
         }
@@ -174,14 +174,14 @@ fn marketplace_uses_highest_semver_when_catalog_versions_are_unsorted() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         let entry = MarketCatalogEntry {
             id: "pi.todo".into(),
             name: "Fresh Todo".into(),
             description: "Todo plugin".into(),
-            author: "PI-Desktop".into(),
+            author: "Xueer".into(),
             icon_url: None,
             categories: vec![],
             verified: true,
@@ -195,7 +195,7 @@ fn marketplace_uses_highest_semver_when_catalog_versions_are_unsorted() {
                     version: "0.5.0".into(),
                     published_at: "2026-08-12T00:00:00Z".into(),
                     changelog: None,
-                    min_pi_desktop: None,
+                    min_xueer: None,
                     shasum: "old".into(),
                     url: "old.piplug".into(),
                     size_bytes: 1,
@@ -206,7 +206,7 @@ fn marketplace_uses_highest_semver_when_catalog_versions_are_unsorted() {
                     version: "0.5.1".into(),
                     published_at: "2026-08-13T00:00:00Z".into(),
                     changelog: None,
-                    min_pi_desktop: None,
+                    min_xueer: None,
                     shasum: "new".into(),
                     url: "new.piplug".into(),
                     size_bytes: 1,
@@ -277,7 +277,7 @@ fn market_entry_offers_an_update_only_when_the_catalog_is_newer() {
 
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         mgr.sync_builtin(Some(ship.path())).unwrap();
@@ -289,7 +289,7 @@ fn market_entry_offers_an_update_only_when_the_catalog_is_newer() {
             id: "pi.todo".into(),
             name: "Todo".into(),
             description: "Todo plugin".into(),
-            author: "PI-Desktop".into(),
+            author: "Xueer".into(),
             versions: vec![MarketVersion {
                 version: latest.into(),
                 published_at: "2026-08-12T00:00:00Z".into(),
@@ -313,7 +313,7 @@ fn market_entry_offers_an_update_only_when_the_catalog_is_newer() {
         // The data directory is process-global; leaving it set would leak into
         // whichever test runs next.
         unsafe {
-            std::env::remove_var("PI_DESKTOP_DATA_DIR");
+            std::env::remove_var("XUEER_DATA_DIR");
         }
     });
 }
@@ -323,7 +323,7 @@ fn announced_version_without_a_package_is_visible_but_not_installable() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         mgr.install_from_market("demo.hello", None, true, true, None)
@@ -335,7 +335,7 @@ fn announced_version_without_a_package_is_visible_but_not_installable() {
             version: "0.9.0".into(),
             published_at: "2026-08-13T00:00:00Z".into(),
             changelog: None,
-            min_pi_desktop: None,
+            min_xueer: None,
             shasum: String::new(),
             url: String::new(),
             size_bytes: 0,
@@ -380,7 +380,7 @@ fn silent_update_check_uses_cached_catalog_without_refreshing_remote() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         mgr.install_from_market("demo.hello", None, true, false, None)
@@ -400,7 +400,7 @@ fn silent_update_check_uses_cached_catalog_without_refreshing_remote() {
         fs::write(&remote_path, serde_json::to_string_pretty(&remote).unwrap()).unwrap();
         unsafe {
             std::env::set_var(
-                "PI_DESKTOP_PLUGIN_MARKET_URL",
+                "XUEER_PLUGIN_MARKET_URL",
                 format!("file://{}", remote_path.to_string_lossy()),
             );
         }
@@ -418,20 +418,20 @@ fn silent_update_check_uses_cached_catalog_without_refreshing_remote() {
         );
 
         unsafe {
-            std::env::remove_var("PI_DESKTOP_DATA_DIR");
-            std::env::remove_var("PI_DESKTOP_PLUGIN_MARKET_URL");
+            std::env::remove_var("XUEER_DATA_DIR");
+            std::env::remove_var("XUEER_PLUGIN_MARKET_URL");
         }
     });
 }
 
 #[test]
 fn package_path_traversal_rejected() {
-    // PI_DESKTOP_DATA_DIR is process-wide; hold the same lock the market
+    // XUEER_DATA_DIR is process-wide; hold the same lock the market
     // tests use so two tests cannot point it at each other's directory.
     let _env = lock_market_env();
     let dir = tempdir().unwrap();
     unsafe {
-        std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+        std::env::set_var("XUEER_DATA_DIR", dir.path());
     }
     let bad = make_zip(&[("../evil.js", b"alert(1)")]);
     let pkg = dir.path().join("bad.piplug");
@@ -453,7 +453,7 @@ fn package_path_traversal_rejected() {
         .to_string();
     assert!(err.contains("path traversal") || err.contains("PLUGIN_INVALID"));
     unsafe {
-        std::env::remove_var("PI_DESKTOP_DATA_DIR");
+        std::env::remove_var("XUEER_DATA_DIR");
     }
 }
 
@@ -462,7 +462,7 @@ fn high_risk_permissions_roundtrip_on_notes_plugin() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         // Clean up any existing packages to ensure fresh generation
         let packages_dir = dir.path().join("plugins/market/packages");
@@ -506,9 +506,9 @@ fn resolve_relative_package_urls_against_catalog() {
 #[test]
 #[ignore = "requires explicit live plugin marketplace authorization"]
 fn the_plugin_center_resolves_a_published_package() {
-    if std::env::var("PI_DESKTOP_RUN_LIVE_PLUGIN_MARKET_TESTS").as_deref() != Ok("1") {
+    if std::env::var("XUEER_RUN_LIVE_PLUGIN_MARKET_TESTS").as_deref() != Ok("1") {
         eprintln!(
-            "Set PI_DESKTOP_RUN_LIVE_PLUGIN_MARKET_TESTS=1 after authorization to run this live test."
+            "Set XUEER_RUN_LIVE_PLUGIN_MARKET_TESTS=1 after authorization to run this live test."
         );
         return;
     }
@@ -588,7 +588,7 @@ fn cached_catalog_is_scoped_to_the_source_that_fetched_it() {
     with_local_market(|| {
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         // A bundled offline snapshot records no source and stays usable until
@@ -614,10 +614,10 @@ fn cached_catalog_is_scoped_to_the_source_that_fetched_it() {
 #[test]
 fn catalog_cache_ignores_a_snapshot_from_another_source() {
     with_local_market(|| {
-        let local_source = std::env::var("PI_DESKTOP_PLUGIN_MARKET_URL").unwrap();
+        let local_source = std::env::var("XUEER_PLUGIN_MARKET_URL").unwrap();
         let dir = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+            std::env::set_var("XUEER_DATA_DIR", dir.path());
         }
         let mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
 
@@ -691,7 +691,7 @@ fn read_manifest_err(root: &Path) -> String {
 
 #[test]
 fn accepts_and_summarizes_new_contributions() {
-    // PI_DESKTOP_DATA_DIR is process-wide; hold the same lock the market
+    // XUEER_DATA_DIR is process-wide; hold the same lock the market
     // tests use so two tests cannot point it at each other's directory.
     let _env = lock_market_env();
     let dir = tempdir().unwrap();
@@ -754,7 +754,7 @@ fn accepts_and_summarizes_new_contributions() {
 
     let data = tempdir().unwrap();
     unsafe {
-        std::env::set_var("PI_DESKTOP_DATA_DIR", data.path());
+        std::env::set_var("XUEER_DATA_DIR", data.path());
     }
     let mut mgr = PluginManager::new(data.path(), MarketChannel::Official, None);
     let summary = mgr.load_dev(root.to_str().unwrap()).unwrap();
@@ -763,7 +763,7 @@ fn accepts_and_summarizes_new_contributions() {
     assert_eq!(summary.settings.len(), 1);
     assert_eq!(summary.settings[0].scope, "plugin");
     unsafe {
-        std::env::remove_var("PI_DESKTOP_DATA_DIR");
+        std::env::remove_var("XUEER_DATA_DIR");
     }
 }
 
@@ -1529,12 +1529,12 @@ fn services_and_bus_declarations_are_checked() {
 /// things that rewrite a plugin record: a restart and a reinstall.
 #[test]
 fn a_project_scope_survives_a_reload_and_a_reinstall() {
-    // PI_DESKTOP_DATA_DIR is process-wide; hold the same lock the market
+    // XUEER_DATA_DIR is process-wide; hold the same lock the market
     // tests use so two tests cannot point it at each other's directory.
     let _env = lock_market_env();
     let dir = tempdir().unwrap();
     unsafe {
-        std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+        std::env::set_var("XUEER_DATA_DIR", dir.path());
     }
 
     let source = dir.path().join("src");
@@ -1605,7 +1605,7 @@ fn a_project_scope_survives_a_reload_and_a_reinstall() {
     assert_eq!(again.plugin.scope.projects, vec!["/work/api".to_string()]);
 
     unsafe {
-        std::env::remove_var("PI_DESKTOP_DATA_DIR");
+        std::env::remove_var("XUEER_DATA_DIR");
     }
 }
 
@@ -1834,7 +1834,7 @@ fn a_version_requiring_a_newer_host_is_not_installable() {
         let mgr = offline_manager(dir.path());
         let mut entry = v2_entry();
         entry.versions.retain(|v| !v.yanked);
-        entry.versions[0].min_pi_desktop = Some("999.0.0".into());
+        entry.versions[0].min_xueer = Some("999.0.0".into());
 
         assert!(!mgr.to_market_summary(&entry).installable);
         let catalog = v2_catalog(entry.clone());
@@ -1846,7 +1846,7 @@ fn a_version_requiring_a_newer_host_is_not_installable() {
 
         // A range expression is not a version bound this host can evaluate,
         // and an unreadable bound must not make a plugin uninstallable.
-        entry.versions[0].min_pi_desktop = Some(">=0.2.0".into());
+        entry.versions[0].min_xueer = Some(">=0.2.0".into());
         assert!(mgr.to_market_summary(&entry).installable);
     });
 }
@@ -1873,7 +1873,7 @@ fn verified_trust_is_honoured_only_from_the_official_source() {
     // test's snapshot self-contained avoids exercising package materialization.
     // Safety: test-only process env mutation, serialized by the market lock.
     unsafe {
-        std::env::set_var("PI_DESKTOP_PLUGIN_MARKET_URL", OFFICIAL_CHANNEL_CATALOG_URL);
+        std::env::set_var("XUEER_PLUGIN_MARKET_URL", OFFICIAL_CHANNEL_CATALOG_URL);
     }
     let official = offline_manager(dir.path());
     assert_eq!(official.resolve_trust(&v2_entry()), "verified");
@@ -1881,7 +1881,7 @@ fn verified_trust_is_honoured_only_from_the_official_source() {
     // A non-official development override cannot promote itself past community.
     unsafe {
         std::env::set_var(
-            "PI_DESKTOP_PLUGIN_MARKET_URL",
+            "XUEER_PLUGIN_MARKET_URL",
             "https://plugins.company.local/catalog.json",
         );
     }
@@ -1898,7 +1898,7 @@ fn verified_trust_is_honoured_only_from_the_official_source() {
     assert_eq!(custom.resolve_trust(&v1), "community");
 
     unsafe {
-        std::env::remove_var("PI_DESKTOP_PLUGIN_MARKET_URL");
+        std::env::remove_var("XUEER_PLUGIN_MARKET_URL");
     }
 }
 
@@ -2550,7 +2550,7 @@ fn an_install_reports_progress_and_honours_a_cancel() {
         // or test changes the process-wide default directory.
         let other = tempdir().unwrap();
         unsafe {
-            std::env::set_var("PI_DESKTOP_DATA_DIR", other.path());
+            std::env::set_var("XUEER_DATA_DIR", other.path());
         }
         let mut mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
         let catalog: MarketCatalogFile =
@@ -2773,17 +2773,17 @@ fn detail_carries_readme_safety_notes_and_publisher() {
     // Safety: test-only process env mutation, serialized by the market lock.
     unsafe {
         std::env::set_var(
-            "PI_DESKTOP_PLUGIN_MARKET_URL",
+            "XUEER_PLUGIN_MARKET_URL",
             format!("file://{}", catalog_path.to_string_lossy()),
         );
-        std::env::set_var("PI_DESKTOP_DATA_DIR", dir.path());
+        std::env::set_var("XUEER_DATA_DIR", dir.path());
     }
 
     let mgr = PluginManager::new(dir.path(), MarketChannel::Official, None);
     let detail = mgr.market_get("pi.rich").unwrap();
     unsafe {
-        std::env::remove_var("PI_DESKTOP_PLUGIN_MARKET_URL");
-        std::env::remove_var("PI_DESKTOP_DATA_DIR");
+        std::env::remove_var("XUEER_PLUGIN_MARKET_URL");
+        std::env::remove_var("XUEER_DATA_DIR");
     }
 
     assert_eq!(

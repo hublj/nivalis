@@ -22,7 +22,7 @@ the plugin row, so it never occupies the sidebar the conversation is read in.
 Each capability has one on/off button, and its controls appear only while it is
 on.
 
-The plugin declares **no `contributes.settings`**, so PI-Desktop's generated
+The plugin declares **no `contributes.settings`**, so Xueer's generated
 plugin settings sheet shows nothing for it: there is exactly one surface, and
 it cannot drift out of step with a second copy of the same values. The defaults
 therefore live in `main.js`, not in the manifest.
@@ -172,7 +172,7 @@ a second copy only adds staleness.
 A project's identity is its normalized folder path — the same key the sidebar
 uses to group sessions: backslashes become `/`, the Windows extended-length
 prefix is stripped, and trailing slashes go except after a drive letter. So
-`F:\PI-Desktop`, `F:/PI-Desktop/` and `//?/F:/PI-Desktop` are one project with
+`F:\Xueer`, `F:/Xueer/` and `//?/F:/Xueer` are one project with
 one set of memories. Project groups are deliberately not used as the key: the
 sidebar treats each folder as its own project, and two folders of one group keep
 separate memories.
@@ -300,7 +300,7 @@ grant is used only for opt-in suggestions. Memory storage stays local.
 
 ## Development
 
-Rebuild the committed panel from the PI-Desktop checkout:
+Rebuild the committed panel from the Xueer checkout:
 
 ```sh
 node apps/desktop/plugin-sources/official-enhancements/scripts/build-css.mjs

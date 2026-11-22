@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
-import type { LiveTranscriptEvent } from "@pi-desktop/shared";
-import type { LiveWireEvent } from "@pi-desktop/voice-runtime/live";
+import type { LiveTranscriptEvent } from "@xueer/shared";
+import type { LiveWireEvent } from "@xueer/voice-runtime/live";
 import type { Slot } from "./call-service-internals";
 
 const MAX_TRANSCRIPT_SEGMENTS = 200;

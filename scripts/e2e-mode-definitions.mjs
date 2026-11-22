@@ -12,7 +12,7 @@ register(new URL("../apps/desktop/test/helpers/ts-import-hooks.mjs", import.meta
 const { createModeRunCoordinator } = await import("../apps/desktop/electron/main/runtime/mode-runs.ts");
 const { createModeCatalogService } = await import("../apps/desktop/electron/main/runtime/mode-catalog.ts");
 const { registerAgentIpc } = await import("../apps/desktop/electron/main/ipc/agent-ipc.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 
 const root = process.env.PI_SCRATCH_DIR;
 assert.ok(root, "PI_SCRATCH_DIR is required for isolated test state");

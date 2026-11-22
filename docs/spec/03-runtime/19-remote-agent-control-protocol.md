@@ -74,7 +74,7 @@ The client sends:
   "params": {
     "protocolVersion": "1.0",
     "client": {
-      "name": "pi-desktop-web",
+      "name": "xueer-web",
       "version": "0.1.0"
     },
     "bindings": ["RACP-WS", "RACP-HTTP"],
@@ -103,7 +103,7 @@ The Host returns:
   "result": {
     "protocolVersion": "1.0",
     "server": {
-      "name": "pi-desktop-agent-host",
+      "name": "xueer-agent-host",
       "version": "0.1.0"
     },
     "connectionId": "conn_01J...",
@@ -583,7 +583,7 @@ session root as working directory and stream through `terminal.output`.
 
 | Operation | Role | Behavior |
 |---|---|---|
-| `session/configure` | controller | Change mode, provider/model, thinking level, or permission mode while idle; same rules as `pi-desktop/session/configure` |
+| `session/configure` | controller | Change mode, provider/model, thinking level, or permission mode while idle; same rules as `xueer/session/configure` |
 | `session/fork` | controller | Fork an idle session, optionally through a message id, into a new idle session |
 | `session/rename` | controller | Rename a session |
 | `session/deriveTitle` | controller | Apply the Host's deterministic first-prompt title to a still-untitled session; returns `{ updated }` and never overrides a rename |

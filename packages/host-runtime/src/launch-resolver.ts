@@ -15,7 +15,7 @@ import {
   type SessionThinkingLevel,
   type UserSkillRecord,
   type UserSubagentRecord,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   capabilitiesFromModelConfig,
   clampThinkingLevel,
@@ -28,7 +28,7 @@ import {
   visionFromModelConfig,
   type RuntimeProviderConfig,
   type UserSubagentDocument,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 
 import type { HostRpc } from "./host-ports.js";
 

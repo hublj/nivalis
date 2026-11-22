@@ -101,7 +101,7 @@ describe("validateManifest", () => {
     for (const id of [
       "foo_bar",
       "pi.browser",
-      "io.github.b1eight.pi-desktop-claude-theme",
+      "io.github.b1eight.xueer-claude-theme",
       "a..b",
       "console.tools",
       "com.example.x",
@@ -119,7 +119,7 @@ describe("validateManifest", () => {
   });
 
   it("accepts author as a string or contact object plus homepage/repository", () => {
-    expect(validateManifest({ ...base, author: "PI-Desktop" }).ok).toBe(true);
+    expect(validateManifest({ ...base, author: "Xueer" }).ok).toBe(true);
     expect(
       validateManifest({
         ...base,

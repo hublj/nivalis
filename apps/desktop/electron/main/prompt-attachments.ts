@@ -32,9 +32,9 @@ import {
   MAX_INLINE_IMAGE_BYTES,
   type AgentPromptAttachment,
   type MessageAttachment,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
-export { MAX_INLINE_IMAGE_BYTES } from "@pi-desktop/shared";
+export { MAX_INLINE_IMAGE_BYTES } from "@xueer/shared";
 
 const IMAGE_EXTENSIONS = new Set([
   "avif",

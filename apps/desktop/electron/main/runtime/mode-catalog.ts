@@ -1,7 +1,7 @@
 /**
  * Mode definition catalog (ADR mode-definitions).
  *
- * Electron main owns the user's global `~/.pi/modes` directory: it reads the
+ * Electron main owns the user's global `~/.xueer/modes` directory: it reads the
  * documents, hands them to the agent-runtime loader for strict validation, and
  * keeps the parsed catalog for the renderer and for the snapshots it attaches
  * to `session.configure`. Workspaces never provide modes. A builtin is
@@ -15,7 +15,7 @@ import {
   builtinModeSource,
   loadModeDefinitions,
   type UserModeDocument,
-} from "@pi-desktop/agent-runtime";
+} from "@xueer/agent-runtime";
 import {
   BUILTIN_MODE_IDS,
   MODE_LIMITS,
@@ -24,7 +24,7 @@ import {
   type ModeDefinition,
   type ModeDocumentReadResult,
   type ModeDocumentValidation,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 export const MODE_DOCUMENT_NAME = "mode.md";
 
@@ -35,7 +35,7 @@ const TEMPLATE_DIR = "templates";
 const MAX_USER_MODE_DIRECTORIES = 64;
 
 export function modeDefinitionsDir(): string {
-  return join(homedir(), ".pi", "modes");
+  return join(homedir(), ".xueer", "modes");
 }
 
 function modeError(errorCode: string, message: string, data?: Record<string, unknown>): Error {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
-import type { CommandShellOption, ModeTurnContext } from "@pi-desktop/shared";
+import type { CommandShellOption, ModeTurnContext } from "@xueer/shared";
 import { builtinModeDefinition } from "./mode-definitions.js";
 import { MODE_CLOSEOUT_MAX_REQUESTS } from "./modes/mode-state.js";
 import { DesktopAgentRuntime, type RuntimeProviderConfig } from "./runtime.js";

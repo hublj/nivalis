@@ -8,8 +8,8 @@ import type {
   ProposalKind,
   SessionSummary,
   UiMessage,
-} from "@pi-desktop/shared";
-import { isRenderableAttachment, modeForProposalKind } from "@pi-desktop/shared";
+} from "@xueer/shared";
+import { isRenderableAttachment, modeForProposalKind } from "@xueer/shared";
 import type { ComposerDraftSnapshot } from "../../lib/composer-smart-stop";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import {

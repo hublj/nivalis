@@ -1,4 +1,4 @@
-import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
+import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@xueer/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
@@ -93,6 +93,8 @@ import type {
   ProjectGroupRecord,
   ProjectMemory,
   ProjectMemoryEntry,
+  MemoryEntry,
+  MemorySaveInput,
   ProjectWorkspace,
   ScheduledTask,
   ProviderCreateInput,
@@ -168,7 +170,7 @@ import type {
   TrustedExtensionUiPromptResponse,
   SessionTodoSnapshot,
   StorageInfo,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   defaultCommandShellForPlatform,
   IPC,
@@ -188,7 +190,7 @@ import {
   validateNetworkProxy,
   validateSpeechSettings,
   JEV_API_KEY_SECRET_REF,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 export type ImportSource = "claude-code" | "opencode" | "codex" | "pi";
 // One definition, owned by the shared package (the host and sidecar use the
@@ -196,7 +198,7 @@ export type ImportSource = "claude-code" | "opencode" | "codex" | "pi";
 import type {
   ModelConfigImportCandidate,
   ModelConfigImportSource,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 export type { ModelConfigImportCandidate, ModelConfigImportSource };
 
 export interface ImportCandidate {
@@ -855,7 +857,7 @@ export const api = {
   getSessionCollaboration: (sessionId: string) =>
     invoke<SessionCollaborationSummary>(IPC.invoke.sessionCollaboration, { sessionId }),
   getSessionUsageCost: (sessionId: string) =>
-    invoke<import("@pi-desktop/shared").SessionUsageCost>(IPC.invoke.sessionUsageCost, { sessionId }),
+    invoke<import("@xueer/shared").SessionUsageCost>(IPC.invoke.sessionUsageCost, { sessionId }),
   deleteSession: (id: string) => invoke(IPC.invoke.sessionDelete, id),
   getSessionScratchPath: (sessionId: string) =>
     invoke<{ path: string }>(IPC.invoke.sessionGetScratchPath, { sessionId }),
@@ -1135,6 +1137,17 @@ export const api = {
       projectPath,
       entries,
     }),
+  listMemories: (input: {
+    projectPath?: string;
+    sessionId?: string;
+    includeDisabled?: boolean;
+  }) => invoke<{ entries: MemoryEntry[] }>(IPC.invoke.memoryList, input),
+  saveMemory: (input: MemorySaveInput) =>
+    invoke<{ entry: MemoryEntry }>(IPC.invoke.memorySave, input),
+  deleteMemory: (id: string) =>
+    invoke<{ deleted: boolean }>(IPC.invoke.memoryDelete, { id }),
+  setMemoryEnabled: (id: string, enabled: boolean) =>
+    invoke<{ entry: MemoryEntry }>(IPC.invoke.memorySetEnabled, { id, enabled }),
   cloneProject: (url: string) =>
     invoke<{ workspace: ProjectWorkspace | null; canceled?: boolean }>(
       IPC.invoke.projectClone,
@@ -1733,7 +1746,7 @@ export const api = {
   workspaceReviewOpenFile: (input: { sessionId: string; snapshotId: string; action: "external" | "folder" }) =>
     invoke(IPC.invoke.workspaceReviewOpenFile, input),
   workspaceReviewRollbackFile: (input: { sessionId: string; snapshotId: string }) =>
-    invoke<import("@pi-desktop/shared").ReviewFileRollbackResult>(IPC.invoke.workspaceReviewRollbackFile, input),
+    invoke<import("@xueer/shared").ReviewFileRollbackResult>(IPC.invoke.workspaceReviewRollbackFile, input),
   workspaceReviewRollback: (input: {
     sessionId: string;
     snapshotId: string;
@@ -1851,7 +1864,7 @@ export const api = {
     });
   },
   getTokenUsageHistory: (query?: { startDate?: number; endDate?: number; bucket?: "day" | "week" | "month" }) =>
-    invoke<import("@pi-desktop/shared").TokenUsageHistoryResult>(
+    invoke<import("@xueer/shared").TokenUsageHistoryResult>(
       IPC.invoke.statsGetTokenUsageHistory,
       query,
     ),

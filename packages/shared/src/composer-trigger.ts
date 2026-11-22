@@ -293,7 +293,7 @@ function directoryPromptReference(path: string): string {
  * sentinel characters backing atomic chips). Each resolved token keeps one
  * separating space so adjacent chips never fuse their @paths together. A
  * plugin mark's token resolves to the text it sends (`plugin.send`) instead
- * of a path, and a session reference resolves to its `pi-desktop://` link.
+ * of a path, and a session reference resolves to its `xueer://` link.
  * An agent chip resolves to `@name` and also keeps a space before it, because
  * the send-time resolver reads an `@token` only after whitespace (ADR 0346).
  */

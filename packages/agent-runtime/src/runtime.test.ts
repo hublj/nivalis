@@ -12,7 +12,7 @@ import {
   toToolDeclaration,
   type AssistantMessage,
 } from "@earendil-works/pi-ai";
-import { applyMessageUpdate, deltaStreamPayloadFits, formatSessionMessage, type SessionMessageOrigin } from "@pi-desktop/shared";
+import { applyMessageUpdate, deltaStreamPayloadFits, formatSessionMessage, type SessionMessageOrigin } from "@xueer/shared";
 import { restoreAssistantProviderReplay } from "./assistant-provider-replay.js";
 import { estimateContextTokens as estimateTranscriptTokens } from "@earendil-works/pi-ai/utils/estimate";
 import { buildSessionContext } from "./session-context.js";
@@ -128,7 +128,7 @@ import {
   DEFAULT_SUBAGENT_IDLE_TIMEOUT_SECONDS,
   MAX_RESUMABLE_CHAINS_PER_AGENT,
   MAX_SUBAGENT_CONCURRENCY,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type {
   AgentEventEnvelope,
   ContextCompactionRecord,
@@ -139,7 +139,7 @@ import type {
   SessionThinkingLevel,
   SubagentDefinition,
   UiMessage,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 const provider: RuntimeProviderConfig = {
   id: "local",
@@ -1469,7 +1469,7 @@ describe("custom system prompt files (issue #542)", () => {
     const prompt = promptOf(runtime);
 
     expect(prompt).toContain(persona);
-    expect(prompt).not.toContain("You are PI-Desktop");
+    expect(prompt).not.toContain("You are Xueer");
     // Operational rules from the default prompt must survive the replacement.
     expect(prompt).toContain("Complete the requested work and relevant checks");
     expect(prompt).toContain("Before each tool batch, briefly state its purpose");
@@ -1492,10 +1492,10 @@ describe("custom system prompt files (issue #542)", () => {
     const prompt = promptOf(runtime);
 
     expect(prompt).toContain(appendix);
-    expect(prompt).toContain("You are PI-Desktop");
+    expect(prompt).toContain("You are Xueer");
     expect(prompt).toContain("Run unit tests.");
     expect(prompt.indexOf(appendix)).toBeGreaterThan(
-      prompt.indexOf("You are PI-Desktop"),
+      prompt.indexOf("You are Xueer"),
     );
     expect(prompt.indexOf("Run unit tests.")).toBeGreaterThan(
       prompt.indexOf(appendix),
@@ -1512,7 +1512,7 @@ describe("custom system prompt files (issue #542)", () => {
 
     expect(prompt).toContain(persona);
     expect(prompt).toContain(appendix);
-    expect(prompt).not.toContain("You are PI-Desktop");
+    expect(prompt).not.toContain("You are Xueer");
 
     await runtime.dispose();
   });
@@ -1521,7 +1521,7 @@ describe("custom system prompt files (issue #542)", () => {
     const runtime = createRuntime();
     const prompt = promptOf(runtime);
 
-    expect(prompt).toContain("You are PI-Desktop");
+    expect(prompt).toContain("You are Xueer");
     expect(prompt).toContain("File references: when citing a real local file, use a Markdown link");
     expect(prompt).not.toContain("MARKER-XYZ-123");
 
@@ -2454,8 +2454,8 @@ describe("DesktopAgentRuntime configuration matching", () => {
   });
 
   it("keeps the root prompt after reading a file outside the project", async () => {
-    const root = await mkdtemp(join(tmpdir(), "pi-desktop-instructions-"));
-    const outside = await mkdtemp(join(tmpdir(), "pi-desktop-attachment-"));
+    const root = await mkdtemp(join(tmpdir(), "xueer-instructions-"));
+    const outside = await mkdtemp(join(tmpdir(), "xueer-attachment-"));
     try {
       await mkdir(join(root, "nested"));
       await writeFile(join(root, "AGENTS.md"), "Use root rules.");
@@ -2734,7 +2734,7 @@ describe("DesktopAgentRuntime configuration matching", () => {
       available: true,
       isDefault: false,
     };
-    const windowsScratch = "C:\\Users\\User\\.pi-desktop\\scratch\\sess-123";
+    const windowsScratch = "C:\\Users\\User\\.xueer\\scratch\\sess-123";
     const runtime = createRuntime({
       commandShell: gitBash,
       scratchDir: windowsScratch,
@@ -2744,7 +2744,7 @@ describe("DesktopAgentRuntime configuration matching", () => {
       (tool: any) => tool.name === "Bash",
     );
 
-    const posixScratch = "C:/Users/User/.pi-desktop/scratch/sess-123";
+    const posixScratch = "C:/Users/User/.xueer/scratch/sess-123";
     expect(systemPrompt).toContain(`\`${posixScratch}\``);
     expect(systemPrompt).toContain("in Bash: $PI_SCRATCH_DIR");
     expect(systemPrompt).not.toContain(windowsScratch);
@@ -3904,6 +3904,9 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
       "Write",
       "Glob",
       "Grep",
+      "MemorySearch",
+      "MemorySave",
+      "FindFiles",
       "asktool",
       "Skill",
       // Goal runs as a staged mode the user selects; EnterGoalMode is gone.
@@ -12716,7 +12719,7 @@ describe("DesktopAgentRuntime compaction request headers", () => {
     expect(calls[0]?.sessionId).toBe("session-1");
     expect(calls[0]?.headers).toMatchObject({
       "x-opencode-session": "session-1",
-      "x-opencode-client": "pi-desktop",
+      "x-opencode-client": "xueer",
       "X-Team": "platform",
     });
     await runtime.dispose();
@@ -14839,7 +14842,7 @@ describe("inline visualization directory (ADR gen-ui-inline-visualization)", () 
     const prompt = systemPrompt(runtime);
     expect(prompt).toContain("Visualization directory");
     expect(prompt).toContain("`/data/visualizations/session-1`");
-    expect(prompt).toContain("pi-desktop/visualize");
+    expect(prompt).toContain("xueer/visualize");
     await runtime.dispose();
   });
 
@@ -14912,7 +14915,7 @@ describe("isolated-session subagent worktrees (ADR 0329)", () => {
       call: vi.fn(async (method: string, _params?: unknown) => {
         if (method === "worktree.delegate.create") {
           if (createError) throw createError;
-          return { worktree: { branch: "pi-desktop/s-d", status: "active" } };
+          return { worktree: { branch: "xueer/s-d", status: "active" } };
         }
         if (method === "worktree.delegate.settle") return { settlement };
         if (method === "tools.execute") return { ok: true, content: {} };

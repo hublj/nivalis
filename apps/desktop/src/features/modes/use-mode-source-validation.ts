@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ModeDocumentValidation } from "@pi-desktop/shared";
+import type { ModeDocumentValidation } from "@xueer/shared";
 import { modesApi } from "./modes-api";
 
 export const MODE_VALIDATION_DELAY_MS = 400;

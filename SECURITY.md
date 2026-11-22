@@ -1,6 +1,6 @@
 # Security Policy
 
-PI-Desktop is an early-preview, local-first desktop application. We take
+Xueer is an early-preview, local-first desktop application. We take
 security reports seriously and appreciate responsible disclosure.
 
 ## Supported Versions
@@ -17,7 +17,7 @@ pull requests, or discussions.**
 Send a private report to **hhxk666@gmail.com** with the subject:
 
 ```text
-[PI-Desktop Security] <short description>
+[Xueer Security] <short description>
 ```
 
 If private vulnerability reporting is enabled for this repository, you may
@@ -28,7 +28,7 @@ also use GitHub's private security advisory form:
 Please include as much of the following information as you can:
 
 - A clear description of the vulnerability and its security impact.
-- The affected PI-Desktop version, operating system, and installation type.
+- The affected Xueer version, operating system, and installation type.
 - Reproduction steps or a minimal proof of concept.
 - The affected component, feature, configuration, or extension boundary.
 - Any relevant logs, screenshots, stack traces, or suggested remediation.
@@ -36,7 +36,7 @@ Please include as much of the following information as you can:
 Please remove API keys, access tokens, passwords, private source code, personal
 data, and other sensitive information before sending a report. Do not test
 against other users, access data that does not belong to you, or perform
-destructive actions. PI-Desktop does not currently operate a bug bounty
+destructive actions. Xueer does not currently operate a bug bounty
 program.
 
 ## Response and Disclosure
@@ -52,13 +52,13 @@ with their permission.
 
 ## Scope
 
-Reports are generally in scope when they affect the PI-Desktop application,
+Reports are generally in scope when they affect the Xueer application,
 official release artifacts, Electron main or preload boundaries, the Rust host
 core, the agent runtime, or the handling of credentials, permissions, local
 files, plugins, MCP servers, or IPC/RPC messages.
 
 Issues that affect only a third-party provider, model service, operating
 system, dependency, or user-installed extension should also be reported to the
-relevant maintainer. They are still in scope for PI-Desktop if the application
+relevant maintainer. They are still in scope for Xueer if the application
 introduces an exploitable integration, permission, sandbox, or credential
 handling weakness.

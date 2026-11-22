@@ -22,7 +22,7 @@ import {
   ErrorCodes,
   type RemoteHostBootstrapRequest,
   type RemoteHostSshMetadata,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   type PiHostBootstrapScriptInput,
   parseBootstrapOutput,

@@ -331,13 +331,13 @@ fn choices_for_platform(platform: ShellPlatform) -> Vec<ShellOption> {
 }
 
 fn find_bash() -> Result<PathBuf, String> {
-    if let Some(overridden) = env::var_os("PI_DESKTOP_BASH") {
+    if let Some(overridden) = env::var_os("XUEER_BASH") {
         let path = PathBuf::from(&overridden);
         if is_executable(&path) {
             return Ok(path);
         }
         return Err(format!(
-            "PI_DESKTOP_BASH points to '{}', which is not an executable file",
+            "XUEER_BASH points to '{}', which is not an executable file",
             path.display()
         ));
     }
@@ -717,11 +717,11 @@ mod tests {
 
     #[test]
     fn scratch_dir_uses_posix_separators_only_for_posix_shells() {
-        let scratch = PathBuf::from(r"C:\Users\Lan\AppData\Local\PI Desktop\scratch");
+        let scratch = PathBuf::from(r"C:\Users\Lan\AppData\Local\Xueer\scratch");
 
         assert_eq!(
             format_scratch_dir_for_shell(Some("posix"), &scratch).to_string_lossy(),
-            "C:/Users/Lan/AppData/Local/PI Desktop/scratch"
+            "C:/Users/Lan/AppData/Local/Xueer/scratch"
         );
         assert_eq!(
             format_scratch_dir_for_shell(Some("powershell"), &scratch).to_string_lossy(),

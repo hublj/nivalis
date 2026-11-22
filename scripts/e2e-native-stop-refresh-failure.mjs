@@ -19,12 +19,12 @@ try {
     format: 'iife', jsx: 'automatic', loader: { '.css': 'empty' },
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' },
     alias: {
-      '@pi-desktop/shared': join(root, 'packages/shared/src/index.ts'),
-      '@pi-desktop/i18n': join(root, 'packages/i18n/src/index.ts'),
-      ...(process.env.PI_DESKTOP_E2E_CJK_ROOT ? {
-        'remark-cjk-friendly/parseOnly': join(process.env.PI_DESKTOP_E2E_CJK_ROOT, 'package/dist/parseOnly.js'),
-        'micromark-extension-cjk-friendly': join(process.env.PI_DESKTOP_E2E_CJK_ROOT, 'micromark-extension-cjk-friendly/package/dist/index.js'),
-        'micromark-extension-cjk-friendly-util': join(process.env.PI_DESKTOP_E2E_CJK_ROOT, 'micromark-extension-cjk-friendly-util/package/dist/index.js'),
+      '@xueer/shared': join(root, 'packages/shared/src/index.ts'),
+      '@xueer/i18n': join(root, 'packages/i18n/src/index.ts'),
+      ...(process.env.XUEER_E2E_CJK_ROOT ? {
+        'remark-cjk-friendly/parseOnly': join(process.env.XUEER_E2E_CJK_ROOT, 'package/dist/parseOnly.js'),
+        'micromark-extension-cjk-friendly': join(process.env.XUEER_E2E_CJK_ROOT, 'micromark-extension-cjk-friendly/package/dist/index.js'),
+        'micromark-extension-cjk-friendly-util': join(process.env.XUEER_E2E_CJK_ROOT, 'micromark-extension-cjk-friendly-util/package/dist/index.js'),
       } : {}),
       react: join(root, 'apps/desktop/node_modules/react'),
       'react-dom': join(root, 'apps/desktop/node_modules/react-dom'),

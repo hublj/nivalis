@@ -62,7 +62,7 @@ it("drops an incomplete UTF-8 suffix at the truncation boundary", async () => {
 
 it("resolves a missing executable as a failed command with the spawn error", async () => {
   const owner = new AbortController();
-  const result = await managedExec("pi-desktop-missing-executable-e2e", [], tmpdir(), owner.signal);
+  const result = await managedExec("xueer-missing-executable-e2e", [], tmpdir(), owner.signal);
   expect(result.code).toBe(1);
   expect(result.truncated).toBe(false);
   expect(result.stderr).toContain("ENOENT");

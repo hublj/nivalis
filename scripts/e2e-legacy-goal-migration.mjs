@@ -34,7 +34,7 @@ for (const [version, constrained] of [[31, true], [32, false], [32, true]]) {
   const workspace = path.join(scenario, "workspace");
   const agents = path.join(scenario, "agents");
   for (const dir of [data, workspace, agents]) fs.mkdirSync(dir);
-  const host = new Host(resolveHostBinary(), data, { env: { PI_DESKTOP_AGENTS_DIR: agents }, quiet: true });
+  const host = new Host(resolveHostBinary(), data, { env: { XUEER_AGENTS_DIR: agents }, quiet: true });
   const file = path.join(data, "pi.sqlite");
   let db;
   try {

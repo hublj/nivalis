@@ -2,6 +2,45 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    date: "2026-11-23",
+    highlights: [
+      "修复：内置 MemorySave、MemorySearch、FindFiles 之前暴露的是通用 `command` 参数，而不是各自的真实字段，导致 MemorySave 一直报 `content required`。现在三个工具都声明了自己的参数。",
+    ],
+  },
+  {
+    version: "0.27.3",
+    date: "2026-11-23",
+    highlights: [
+      "修复：内置记忆工具（MemorySave/MemorySearch）和索引式 FindFiles 搜索之前只写进了运行时的允许名单，却没有真正注册成工具，导致模型看不到也调不到。现在它们已作为内置工具注册，不需要任何插件。",
+    ],
+  },
+  {
+    version: "0.27.2",
+    date: "2026-11-23",
+    highlights: [
+      "改名：数据目录现在是 ~/.xueer（开发版为 ~/.xueer-dev），Agent 配置目录是 ~/.xueer/agent；首次启动会自动迁移原有的 ~/.pi-desktop 目录。包名、环境变量、host-core 二进制、IPC 通道、远程路径等内部标识也不再带有旧产品名。",
+    ],
+  },
+  {
+    version: "0.27.1",
+    date: "2026-11-23",
+    highlights: [
+      "修复：内置记忆工具和快速文件检索此前被归为延迟工具，模型找不到它们，会误用插件记忆并要求开启增强；现在开局即声明，可直接写入和检索。同时修复：未挂载的记忆仍可被关键词检索命中，不再写进去就失效。应用标识同步统一为 com.xueer.pai，应用名统一为雪儿。",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-11-22",
+    highlights: [
+      "新增记忆功能：设置 → 智能体 → 记忆，支持全局、项目、会话三种作用域；每条记忆独立开关，只有挂载的才在每轮注入。",
+      "检索式记忆：每轮用你的输入对本地记忆做关键词匹配（中文按双字切分），命中的条目自动注入；不引入额外模型、向量库或网络调用。",
+      "智能体可以提议记忆（MemorySave）：写入后默认未挂载，必须你手动挂载才生效，随时可卸载或删除。",
+      "新增 FindFiles 工具：通过本地文件索引按文件名快速定位，不必每次扫描整个工作区。可在设置 → 智能体 → 执行中关闭，关闭后工具隐藏。",
+      "修复：各处版本号不一致（根包与工作区包、Cargo、APP_VERSION 落后于桌面端），现在统一为同一版本。",
+    ],
+  },
+  {
     version: "0.26.2",
     date: "2026-11-22",
     highlights: [
@@ -205,7 +244,7 @@ export const zhCNEntries: ChangelogEntry[] = [
       "计划任务新增按间隔执行的节奏：从启用时起算，最短 5 分钟、最长 24 小时。",
       "「计划任务」页面把任务列表与所选任务配对显示：最近结果、下次运行、指令与运行记录。",
       "每次运行所在会话带有返回其任务与运行的返回行，任务可自行决定每次运行是新建会话还是继续原会话。",
-      "在输入框粘贴 pi-desktop://session/<id> 链接，即可把一段会话交给另一轮对话。",
+      "在输入框粘贴 xueer://session/<id> 链接，即可把一段会话交给另一轮对话。",
       "聊天、工作面板与内置文件管理器都能打开 path:line 形式的文件引用，并直接跳到对应行。",
       "能解析为真实文件路径的行内代码现在可以点击打开，其余行内代码与代码块保持原样。",
       "每个 MCP 服务可单独设置连接超时（1-600 秒），清空后恢复默认值。",
@@ -777,7 +816,7 @@ export const zhCNEntries: ChangelogEntry[] = [
       "支持登录多个供应商账号，并为每个供应商选择实际使用的账号。",
       "根据模型能力决定是否支持图片附件。",
       "在输入框中直接选择支持该功能的模型的推理强度。",
-      "每个数据目录只运行一个 PI-Desktop 实例，避免会话冲突。",
+      "每个数据目录只运行一个 Xueer 实例，避免会话冲突。",
       "重新整理设置分组，简化供应商账号管理。",
       "让内置子代理遵循父级对话的权限模式。",
     ],
@@ -821,7 +860,7 @@ export const zhCNEntries: ChangelogEntry[] = [
       "在启动器中记住最近使用的插件，加快访问速度。",
       "为开发者模式添加复制会话路径的上下文菜单。",
       "修复字体选择器裁剪和系统默认重置问题。",
-      "关闭窗口后保持 macOS PI-Desktop 在 Dock 和 Cmd+Tab 中可见。",
+      "关闭窗口后保持 macOS Xueer 在 Dock 和 Cmd+Tab 中可见。",
       "发送消息后收起输入框时保持聊天记录停留在最新位置。",
       "为工作面板添加真实的空状态界面和更清晰的引导。",
     ],
@@ -861,7 +900,7 @@ export const zhCNEntries: ChangelogEntry[] = [
     date: "2026-08-12",
     highlights: [
       "修复 Windows 下的 Alt+Space 全局插件启动器，即使当前焦点在其他应用也能唤起。",
-      "最小化后可通过系统托盘访问 PI-Desktop，并支持 macOS、Windows 和 Linux。",
+      "最小化后可通过系统托盘访问 Xueer，并支持 macOS、Windows 和 Linux。",
       "优化浅色和深色主题下原生选择菜单的可读性。",
     ],
   },
@@ -937,8 +976,8 @@ export const zhCNEntries: ChangelogEntry[] = [
     version: "0.4.1",
     date: "2026-08-02",
     highlights: [
-      "将 GitHub Releases 与自动更新链接统一到正式的 PI-Desktop 仓库。",
-      "更新项目、插件和发布文档中的仓库名称，统一使用 PI-Desktop。",
+      "将 GitHub Releases 与自动更新链接统一到正式的 Xueer 仓库。",
+      "更新项目、插件和发布文档中的仓库名称，统一使用 Xueer。",
     ],
   },
   {

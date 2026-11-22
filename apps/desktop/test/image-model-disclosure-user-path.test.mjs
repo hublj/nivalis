@@ -23,7 +23,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { catalogs } from "@pi-desktop/i18n";
+import { catalogs } from "@xueer/i18n";
 import { ModelSelectionPanes } from "./apps/desktop/src/components/settings/ModelSelectionPanes";
 import { composerModelsForProvider } from "./apps/desktop/src/lib/composer-models";
 const i18n = createInstance();
@@ -59,7 +59,7 @@ window.probe = { ok: true, hint, selected };
 ` },
       outfile: join(temp, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic",
       define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" },
-      alias: { "@pi-desktop/i18n": join(root, "packages/i18n/src"), "@pi-desktop/shared": join(root, "packages/shared/src") },
+      alias: { "@xueer/i18n": join(root, "packages/i18n/src"), "@xueer/shared": join(root, "packages/shared/src") },
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
     await writeFile(join(temp, "index.html"), '<!doctype html><div id="root"></div><script type="module" src="renderer.js"></script>');

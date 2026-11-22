@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentEventEnvelope, ContextCompactionRecord, UiMessage } from "@pi-desktop/shared";
+import type { AgentEventEnvelope, ContextCompactionRecord, UiMessage } from "@xueer/shared";
 import { DesktopAgentRuntime } from "./runtime.js";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { captureAssistantProviderReplay } from "./assistant-provider-replay.js";

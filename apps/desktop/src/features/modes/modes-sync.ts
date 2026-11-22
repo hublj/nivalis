@@ -1,4 +1,4 @@
-import type { ModeRun } from "@pi-desktop/shared";
+import type { ModeRun } from "@xueer/shared";
 import { useAppStore } from "../../stores/app-store";
 import { modesApi } from "./modes-api";
 import { applyModeRun, loadModeCatalog, loadModeRun, setModeCatalog } from "./modes-store";

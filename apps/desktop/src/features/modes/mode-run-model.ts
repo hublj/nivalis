@@ -6,7 +6,7 @@ import type {
   ModeRun,
   ModeRunBudget,
   ModeUpdateRequest,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 
 /**
  * Presentation rules for an open mode run (ADR mode-definitions). host-core

@@ -1,7 +1,7 @@
 import { builtinModeRuns } from "./builtin-mode-runs.mjs";
 import assert from "node:assert/strict";
-import { IPC } from "@pi-desktop/shared";
-import { sessionWorkspaceIdentity } from "@pi-desktop/host-runtime";
+import { IPC } from "@xueer/shared";
+import { sessionWorkspaceIdentity } from "@xueer/host-runtime";
 
 export const WORK_SESSION_ID = "live-work-production-session";
 const projectId = "production-fixture-project";

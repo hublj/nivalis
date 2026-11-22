@@ -4,7 +4,7 @@ import { register } from "node:module";
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { createBackgroundContinuationCoordinator, backgroundContinuationRequest, backgroundContinuationOrigin, backgroundCompletionMessage } = await import("../electron/main/runtime/background-continuations.ts");
 const { registerAgentIpc } = await import("../electron/main/ipc/agent-ipc.ts");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(check) { for (let n = 0; n < 200; n++) { if (check()) return; await pause(10); } assert.fail("condition not reached"); }
 

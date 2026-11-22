@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { imageGenerationBindings, type ProviderPublic } from "@pi-desktop/shared";
+import { imageGenerationBindings, type ProviderPublic } from "@xueer/shared";
 import { useAppStore } from "../../stores/app-store";
 import { Button, Field } from "../ui";
 import { SubagentModelPicker } from "./SubagentModelPicker";

@@ -1,4 +1,4 @@
-import type { AgentEventEnvelope } from "@pi-desktop/shared";
+import type { AgentEventEnvelope } from "@xueer/shared";
 
 /** Display metadata only; execution authority remains with the Host claim. */
 export function withTranscriptTurnId(envelope: AgentEventEnvelope): AgentEventEnvelope {

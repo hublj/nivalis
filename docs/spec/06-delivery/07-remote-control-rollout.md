@@ -145,7 +145,7 @@ tested, and stay dead code until the full topology is ready:
   backends, every renderer call still hits the local handler byte-for-byte.
   Every subsystem has a `node --test` fixture that exercises it against a
   fake — or, for the RACP adapter, against the real in-memory harness in
-  `@pi-desktop/racp/test-harness`.
+  `@xueer/racp/test-harness`.
 - **R2b — Pairing, SSH bootstrap, terminal, and reverse tool relay.** The
   remaining bullets below. R2's exit criteria stay unchanged and land with
   R2b; R2a alone is not user-visible and does not attempt them.
@@ -487,7 +487,7 @@ Recorded on the `feat/remote-agent-host` branch, 2026-09-10:
   `ssh -N -L` forward per host, re-established on every launch and adopted
   from the bootstrap so pairing opens exactly one tunnel. Records carry
   `metadata.transport = "ssh"` plus an SSH descriptor instead of a URL, and
-  `pi-desktop/remoteHost/bootstrap` joins `list` / `pair` / `remove`. The
+  `xueer/remoteHost/bootstrap` joins `list` / `pair` / `remove`. The
   terminal work-panel client, the reverse tool relay, and provider-configuration
   propagation over the SSH channel are not in this slice.
 

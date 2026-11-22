@@ -1,4 +1,4 @@
-import type { MessageUsage, UiMessage } from "@pi-desktop/shared";
+import type { MessageUsage, UiMessage } from "@xueer/shared";
 import type { AssistantActivityItem, AssistantTurnEntry, AssistantTurnPart } from "./assistant-turns";
 import { projectAssistantCommentary } from "./assistant-commentary";
 

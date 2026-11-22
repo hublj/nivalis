@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, join } from "node:path";
-import { ErrorCodes, type ComposerPastedFile } from "@pi-desktop/shared";
+import { ErrorCodes, type ComposerPastedFile } from "@xueer/shared";
 import { mimeTypeForPath } from "./composer-paste.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

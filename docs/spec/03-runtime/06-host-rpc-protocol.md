@@ -1667,7 +1667,7 @@ ADR `mode-definitions` adds the following Host methods. Parameters use camelCase
 `session.configure` accepts an optional validated `modeSnapshot`. Custom mode
 ids require a snapshot. Agent and Plan retain their builtin policies. Host
 notifications use `modes.changed { sessionId, run }`. Renderer catalog editing
-uses the `pi-desktop/modes/*` IPC channels and never writes SQLite directly.
+uses the `xueer/modes/*` IPC channels and never writes SQLite directly.
 
 `tools.execute` accepts `modeGate { runId, gateIndex }` only for the exact
 pending Bash gate command. The Host records the exit code; a model-supplied

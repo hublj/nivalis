@@ -1,4 +1,4 @@
-<!-- Adapted from the ZCode visualize plugin (Apache-2.0); modified for PI-Desktop. See NOTICE.md. -->
+<!-- Adapted from the ZCode visualize plugin (Apache-2.0); modified for Xueer. See NOTICE.md. -->
 <!--__INLINE_VISUALIZATION_FRAGMENT__-->
 <script src="https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js"></script>
 <script src="https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js"></script>
@@ -10,7 +10,7 @@
   const { autoUpdate, computePosition, flip, offset, shift, size } =
     window.FloatingUIDOM;
   const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
-  const tooltipId = `pi-desktop-visualization-tooltip-${
+  const tooltipId = `xueer-visualization-tooltip-${
     window.crypto?.randomUUID?.() ?? Date.now().toString(36)
   }`;
   const tooltipGap = 5;
@@ -306,7 +306,7 @@
   window.addEventListener("pagehide", destroy, { once: true });
 })();
 </script>
-<script id="pi-desktop-visualization-tabs">
+<script id="xueer-visualization-tabs">
 (() => {
   const selector = '.nav[role="tablist"] [role="tab"]';
   const disabled = ':disabled,[aria-disabled="true"]';

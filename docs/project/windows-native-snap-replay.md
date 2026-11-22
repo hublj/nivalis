@@ -23,7 +23,7 @@ that product, not described as Windows 11 client qualification.
 Fetch the PR head into a separate worktree:
 
 ```powershell
-git fetch https://github.com/vastsa/PI-Desktop.git pull/2333/head
+git fetch https://github.com/hublj/nivalis.git pull/2333/head
 git worktree add --detach ../native-snap-review FETCH_HEAD
 Set-Location ../native-snap-review
 git rev-parse HEAD
@@ -36,7 +36,7 @@ a reviewer with an existing development environment reuses it per AGENTS.md.
 ```powershell
 cargo build -p host-core --locked
 pnpm build:js
-pnpm --filter @pi-desktop/desktop exec install-electron
+pnpm --filter @xueer/desktop exec install-electron
 $artifacts = Join-Path $env:TEMP ('native-snap-evidence-' + [Guid]::NewGuid())
 node scripts/e2e-window-snap.mjs --matrix --artifacts $artifacts
 Get-Content "$artifacts/summary.json"
@@ -46,8 +46,8 @@ For a Windows build machine without the JavaScript build toolchain, prepare
 the same portable job in a clean source worktree with compatible dependencies:
 
 ```sh
-PI_DESKTOP_HOST_BIN='C:\validation\pi-desktop-host-core.exe' \
-PI_DESKTOP_SNAP_ELECTRON='C:\validation\electron\electron.exe' \
+XUEER_HOST_BIN='C:\validation\xueer-host-core.exe' \
+XUEER_SNAP_ELECTRON='C:\validation\electron\electron.exe' \
 node scripts/e2e-window-snap.mjs --prepare /tmp/native-snap-job
 ```
 
@@ -130,9 +130,9 @@ captures; the matrix baseline failed precisely at Win+Left as required.
 
 Download [its manifest](windows-native-snap-evidence/2b52999879a6/manifest.json),
 [matrix summary](windows-native-snap-evidence/2b52999879a6/summary.json),
-[runner log](https://github.com/Linuxdazhao/PI-Desktop/blob/e45ac351547f3cb0c448435c69524bbe78a3ee2a/docs/project/windows-native-snap-evidence/2b52999879a6/runner.log),
+[runner log](https://github.com/Linuxdazhao/Xueer/blob/e45ac351547f3cb0c448435c69524bbe78a3ee2a/docs/project/windows-native-snap-evidence/2b52999879a6/runner.log),
 [candidate results](windows-native-snap-evidence/2b52999879a6/candidate/result.json),
-[native RPC replies](https://github.com/Linuxdazhao/PI-Desktop/blob/e45ac351547f3cb0c448435c69524bbe78a3ee2a/docs/project/windows-native-snap-evidence/2b52999879a6/candidate/native-rpc.jsonl),
+[native RPC replies](https://github.com/Linuxdazhao/Xueer/blob/e45ac351547f3cb0c448435c69524bbe78a3ee2a/docs/project/windows-native-snap-evidence/2b52999879a6/candidate/native-rpc.jsonl),
 [maximized pixels](windows-native-snap-evidence/2b52999879a6/candidate/maximized.png)
 and [restored maximized pixels](windows-native-snap-evidence/2b52999879a6/candidate/restoredMaximized.png).
 These are author replay records, distinct from an independent Actions run.

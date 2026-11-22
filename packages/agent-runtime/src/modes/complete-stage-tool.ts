@@ -16,7 +16,7 @@ import {
   type ModeCompletionReport,
   type ModeStageOutcome,
   type ModeTurnContext,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import type { RuntimeHost } from "../host-client.js";
 import { completionReportSchema, parseCompletionReport } from "./completion-report.js";
 

@@ -1,6 +1,6 @@
 # ADR 0278: Canonical Application ID `net.aiuo.pi-desktop`
 
-- Status: Accepted
+- Status: Superseded (2026-11-23) — the product identity is now **雪儿**, with `APP_ID = com.xueer.pai` and the development bundle `com.xueer.pai.dev`. The historical record below is kept for context.
 - Date: 2026-09-17
 - Amends: D141, D371, ADR 0204
 - Related: Issue #524 · E2E-196b

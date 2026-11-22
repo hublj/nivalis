@@ -54,7 +54,7 @@ function buildHarness({ hostCall, sidecarCall }) {
     electron: { shell: {} },
     "node:fs": fs,
     "node:path": path,
-    "@pi-desktop/shared": { ErrorCodes, IPC },
+    "@xueer/shared": { ErrorCodes, IPC },
     "../importers": {},
     "../services/session-collaboration": {},
     "../bootstrap/remote-hosts.js": { getActiveRemoteHostsBoot: () => null },

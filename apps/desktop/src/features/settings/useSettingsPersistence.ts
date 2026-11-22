@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AppSettings } from "@pi-desktop/shared";
+import type { AppSettings } from "@xueer/shared";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
 

@@ -20,13 +20,13 @@ const { createSessionCoordination } = await import("../apps/desktop/electron/mai
 const { createPlanRuntime } = await import("../apps/desktop/electron/main/runtime/plans.ts");
 const { createAgentHostBridge } = await import("../apps/desktop/electron/main/agent-host-bridge.ts");
 const { builtinModeDefinition } = await import("../packages/agent-runtime/dist/mode-definitions.js");
-const { IPC } = await import("@pi-desktop/shared");
+const { IPC } = await import("@xueer/shared");
 const scratch = process.env.PI_SCRATCH_DIR;
 assert.ok(scratch, "PI_SCRATCH_DIR is required");
 const root = await mkdtemp(join(scratch, "goal-completion-"));
 const agents = join(root, "agents");
 await mkdir(agents, { recursive: true });
-const entry = resolve(process.env.PI_DESKTOP_SIDECAR_ENTRY ?? fileURLToPath(new URL("../packages/agent-runtime/dist-bundle/sidecar.js", import.meta.url)));
+const entry = resolve(process.env.XUEER_SIDECAR_ENTRY ?? fileURLToPath(new URL("../packages/agent-runtime/dist-bundle/sidecar.js", import.meta.url)));
 const binary = resolveHostBinary();
 
 async function scenario(kind) {
@@ -34,7 +34,7 @@ async function scenario(kind) {
   const dataDir = join(dir, "data");
   const workspace = join(dir, "workspace");
   await Promise.all([mkdir(dataDir, { recursive: true }), mkdir(workspace, { recursive: true })]);
-  const env = { PI_DESKTOP_DATA_DIR: dataDir, PI_DESKTOP_AGENTS_DIR: agents, TMP: scratch, TEMP: scratch, TMPDIR: scratch };
+  const env = { XUEER_DATA_DIR: dataDir, XUEER_AGENTS_DIR: agents, TMP: scratch, TEMP: scratch, TMPDIR: scratch };
   let host;
   let sidecar;
   let pipeline;

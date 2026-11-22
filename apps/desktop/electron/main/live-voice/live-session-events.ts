@@ -1,4 +1,4 @@
-import { responsesAnswerText, type AgentEvent, type SessionSource } from "@pi-desktop/shared";
+import { responsesAnswerText, type AgentEvent, type SessionSource } from "@xueer/shared";
 import type { AgentSidecar } from "../agent-sidecar";
 import type { RemoteHostsBoot } from "../bootstrap/remote-hosts";
 

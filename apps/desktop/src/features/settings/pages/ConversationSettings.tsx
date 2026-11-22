@@ -6,7 +6,7 @@
  * permission mode and the command shell. Nothing here changes what the model
  * does — the Display card says so once, so no row has to repeat it.
  */
-import type { AppSettings } from "@pi-desktop/shared";
+import type { AppSettings } from "@xueer/shared";
 import { useTranslation } from "react-i18next";
 import { SettingsToggle } from "../../../components/ui";
 import { ShowThinkingRow } from "../../../components/settings/ShowThinkingRow";

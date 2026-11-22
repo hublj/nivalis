@@ -28,7 +28,7 @@ import {
   type LauncherMatchReason,
   type LauncherPluginEntry,
   type LauncherTriggerMeta,
-} from "@pi-desktop/shared";
+} from "@xueer/shared";
 import {
   launcherMonogram,
   launcherPinyinTokens,
