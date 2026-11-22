@@ -75,7 +75,7 @@ impl Denylist {
 
 /// Our own bundle identifiers. `own_pid` is the real check; these catch helper
 /// processes that run under a different pid but still draw our windows.
-const SELF_APP_KEYS: &[&str] = &["xueer", "pi desktop", "com.xueer", "xueer-host-core"];
+const SELF_APP_KEYS: &[&str] = &["xueer", "pai", "com.xueer", "xueer-host-core"];
 
 /// Why this window cannot be picked, or `None` when it can.
 ///
