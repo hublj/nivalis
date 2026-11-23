@@ -3643,18 +3643,19 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
      response exceeds the context window. Inspect the rendered assistant turn,
      then let the retry complete.
 - **Expected**: Automatic session compaction starts at
-   `floor(hardLimit * 0.9)` for prompt, approved-plan, and in-run turn
+   `floor(hardLimit * triggerRatio)` — 90% by default, 80%–95% allowed — for
+   prompt, approved-plan, and in-run turn
    preflights; the estimate includes serialized messages, the active system
    prompt, and tool schemas. A request is never issued at or above `hardLimit`.
    A failed soft-trigger summary may proceed only while below the hard budget,
-   and hard-limit failure remains fail-closed. A completed-turn checkpoint has
-   an empty retained tail; the next request contains its summary plus task C
-   and no bare A/B prompts. An approved-plan checkpoint uses active-turn
-   retention so the instruction survives before `continue()`. An active
-   checkpoint retains exactly the latest active user prompt, with no older
-   user prompts or pre-boundary assistant/tool messages. Restart honors
-   `retainedTailMode`, and legacy multi-user tails normalize to the latest user
-   message. During recoverable overflow compaction, the existing assistant
+   and hard-limit failure remains fail-closed. A completed-turn checkpoint keeps
+   the configured retained turns (0–3, default 3); the next request contains its
+   summary plus those turns and no bare A/B prompts. An approved-plan checkpoint
+   uses active-turn retention so the instruction survives before `continue()`.
+   An active checkpoint retains the same configured turns, with no older
+   user prompts or unretained assistant/tool messages. Restart replays the
+   stored turns, and legacy tails without the shape marker normalize to the
+   latest user message. During recoverable overflow compaction, the existing assistant
    bubble stays streaming without an error card; a successful retry completes
    that same bubble once. A failed retry surfaces its terminal error. If
    automatic summary generation fails at the hard boundary, the

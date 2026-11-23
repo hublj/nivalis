@@ -1050,8 +1050,9 @@ with only Host API controlled. Running-turn configuration remains queued.
 
 - **Preconditions**: Provider configured with known pi-ai context/output
   limits; a fixture can produce repeated tool turns and large capped tool
-  results without finishing the agent run. Automatic protection is always on
-  and has no settings.
+  results without finishing the agent run. Automatic protection is on by
+  default; Settings → Behavior → Context compaction exposes the enable switch,
+  the trigger ratio (80/85/90%), and the retained-turn count (0–3).
 - **Steps**:
   1. Start one agent task whose tool loop grows past the hard budget.
   2. Let at least three `turn_end` events occur before `agent_end`; observe the
@@ -1061,12 +1062,13 @@ with only Host API controlled. Running-turn configuration remains queued.
   5. Repeat the hard-boundary turn with multiple parallel capped tool results in
      the compacted range.
   6. Restart the app, reopen the session, and send a follow-up that depends on
-     summarized old work while verifying that completed prompts are not replayed
-     as naked historical user messages.
+     summarized old work while verifying that the configured retained turns
+     replay and older prompts are not replayed as naked historical messages.
   7. Repeat with a provider fixture that returns Bedrock's
      `prompt is too long: N tokens > M maximum` once.
   8. Run a turn where the model calls `new_context` well below the hard budget.
   9. Invoke `/compact` manually while idle.
+  10. Set Retained turns to 1, finish another task, and check the next request.
 - **Expected**:
   - The summary request of every checkpoint carries the session's own
     conversation identity: on the Responses-shaped providers
@@ -1108,17 +1110,18 @@ with only Host API controlled. Running-turn configuration remains queued.
   - At the hard boundary a durable checkpoint is created before the next model
     request. The complete visible transcript is unchanged, and the continued
     task stays below the model-aware safe budget.
-  - After a checkpoint the next provider request contains no assistant or tool
-    message from before the boundary — only the summary and, while an active
-    turn continues, its latest user message, which may carry the
-    checkpoint-truncation marker. A completed-turn checkpoint has an empty
-    retained tail. The request contains no tool call without its result, and
-    expanding the original transcript rows still shows their complete
-    persisted results.
-  - Restart restores the summary and the recorded active/completed retention
-    mode, and every earlier compaction row is still drawn. A regenerate/fork
-    before a checkpoint boundary drops that record specifically; records
-    anchored on surviving messages are preserved/remapped.
+  - After a checkpoint the next provider request contains the summary plus the
+    newest `Retained turns` turns verbatim (0–3, default 3), including their
+    assistant messages and tool results, and no message older than that window.
+    A retained message that crossed the retention limit carries the
+    checkpoint-truncation marker. The request contains no tool call without its
+    result, and expanding the original transcript rows still shows their
+    complete persisted results.
+  - Restart restores the summary and the stored turns; a checkpoint without the
+    shape marker normalizes conservatively, and every earlier compaction row is
+    still drawn. A regenerate/fork before a checkpoint boundary drops that
+    record specifically; records anchored on surviving messages are
+    preserved/remapped.
   - The exact provider overflow removes only the failed assistant from model
     context, keeps the visible assistant bubble in a running state while
     compaction/retry is pending, retries once after compaction, and does not

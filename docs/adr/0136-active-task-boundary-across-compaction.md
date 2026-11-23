@@ -1,6 +1,6 @@
 # ADR 0136: Preserve the active task boundary across context compaction
 
-- Status: Accepted
+- Status: Accepted (tail shape and completed-turn empty tail superseded by D686 / ADR 0064 amendment)
 - Date: 2026-08-31
 - Amends: ADR 0064 / D203
 

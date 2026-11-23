@@ -1,8 +1,8 @@
 # ADR 0064: Codex-parity context compaction
 
-- Status: Accepted (automatic trigger amended by D623 / issue #970)
+- Status: Accepted (automatic trigger amended by D623 / issue #970; retained turns amended by D686)
 - Date: 2026-08-06
-- Amends: ADR 0061 / ADR 0030 / D158 / D200; amended by ADR 0136
+- Amends: ADR 0061 / ADR 0030 / D158 / D200; amended by ADR 0136, D686
 - Related: [08-meta/decisions-log](../spec/08-meta/decisions-log.md) (D203)
 
 ## Context
@@ -60,8 +60,10 @@ controls.
 
 - **Summary position.** pi-agent-core emits the summary before the retained tail,
   and that order is not ours to choose.
-- **Task boundary.** ADR 0136 narrows the retained tail, so an active turn keeps
-  only its latest user message and a completed-turn checkpoint has an empty tail.
+- **Task boundary.** ADR 0136 narrowed the retained tail to the latest user
+  message in an active turn and nothing in a completed turn; the 2026-11-23
+  amendment below replaces that narrowing with the configured retained turns in
+  both modes.
 - **`hardLimit` derivation.** We keep ADR 0030's window-minus-reserve number,
   because we have no separate full-window guard and an oversized request is a hard
   provider error.
@@ -96,3 +98,29 @@ checks, leaving a deterministic margin for estimator drift during the preceding
 turn. A failed soft-trigger compaction may proceed only while the context stays
 below `hardLimit`, and no settings, background work, host protocol, or storage
 semantics are added.
+
+## Amendment (2026-11-23, D686): Retained turns are configurable
+
+Continuity beats the summary-only tail. A successful checkpoint now retains the
+newest `contextCompaction.retainedTurns` turns verbatim — from the Nth-newest
+user message through the end, including assistant messages and tool results —
+in both an active and a completed turn. The count is 0–3 with a runtime default
+of 3; 0 keeps only the summary. This replaces ADR 0136's narrowing and the
+completed-turn empty tail.
+
+The selection walks back N user messages, keeps the messages that belong to
+them, truncates a message that crosses the retained budget instead of dropping
+it, and prunes any tool result whose tool call is not retained so the provider
+still accepts the tail. Automatic and manual compaction share the same
+preparation. A checkpoint with a retained tail records
+`details.retainedTailShape`, so a restart replays it verbatim; older records
+without the marker keep the conservative normalization (the latest user message
+for an active turn, none for a completed turn).
+
+Settings → Behavior → Context compaction now exposes the enable switch, the
+80%/85%/90% trigger ratio, and the retained-turn count, and the persisted
+section travels to the runtime with every prompt. The runtime clamps both
+values; every budget input — headroom, cut point, and the 20,000-token
+retention limit — stays derived from the model window. Disabling automatic
+protection also withholds `new_context` and overflow recovery, while manual
+`/compact` remains available.

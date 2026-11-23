@@ -65,9 +65,10 @@
 > fallback for automatic compaction failures. D200 / ADR 0061 derives the
 > budgets from the model window instead of settings and removes the compaction
 > settings. D203 / ADR 0064 then rebuilds the mechanism to match Codex:
-> compaction is inline only, a checkpoint carries the summary plus the latest
-> active user message only while a turn continues; completed turns
-> carry no naked historical user messages. The model-facing `new_context` tool
+> compaction is inline only, and a checkpoint carries the summary plus the
+> newest retained turns verbatim (0–3, default 3, D686 / ADR 0064 amendment),
+> including their assistant messages and tool results, in both an active and a
+> completed turn. The model-facing `new_context` tool
 > and two budget reminders are
 > back, each compaction adds a transcript row and one warning, and a
 > no-summary rollover family exists behind an internal switch.
@@ -199,12 +200,14 @@
     while explicit absolute paths under registered group roots use host
     canonical containment**
 43. Context management: **pi-native checkpoint summaries in Codex's shape —
-     inline compaction at the deterministic pre-request hard guard, the summary
-     plus only the latest active user message while a turn continues (and no
-     naked historical user messages after a completed turn), durable host
+     inline compaction at the configured pre-request trigger, the summary plus
+     the newest retained turns verbatim (0–3, default 3) in both an active and
+     a completed turn, durable host
      checkpoints, and one overflow retry. The model can request a new window through
      `new_context`; every compaction adds a transcript row and one warning.
-     No user-facing settings**
+     Settings → Behavior → Context compaction exposes only the enable switch,
+     the trigger ratio, and the retained-turn count; every budget stays derived
+     from the model window.**
 44. Plan tools and policy: **Read / Glob / Grep / BrowserPreview / Bash plus
     `EnterPlanMode` and `SubmitPlan`; Write/Edit/plugin and
     unknown tools are denied. Bash follows `ask`, `accept-edits`, or `auto`, so

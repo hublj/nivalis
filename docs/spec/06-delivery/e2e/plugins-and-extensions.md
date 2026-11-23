@@ -1832,7 +1832,8 @@ window; opening a normal panel afterward must still work.
   after the crossing is below the hard limit and carries a summary plus the
   applicable retained tail; no request is sent above the window. A pending
   tool result retains as an active turn (latest user message only), a
-  completed turn retains none. A failed summary degrades to the original task
+  completed turn retains none; the session's retained-turn setting does not
+  apply to a delegate. A failed summary degrades to the original task
   brief plus the most recent message(s), the run still completes, and the
   report and lifecycle details say it was degraded rather than presenting a
   partial answer as complete. A thinking-only or whitespace-only summary also

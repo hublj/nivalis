@@ -759,6 +759,12 @@ export function createSessionLaunchRuntime({
         ...(overrides.turnId ? { turnId: overrides.turnId } : {}),
         thinkingLevel,
         infiniteProviderRetry: settings.infiniteProviderRetry === true,
+        // Settings -> Behavior -> Context compaction owns the enable switch,
+        // the trigger ratio, and the retained turn count. The runtime clamps
+        // every value and keeps its defaults when the section is absent.
+        ...(settings.contextCompaction && typeof settings.contextCompaction === "object"
+          ? { compactionSettings: settings.contextCompaction }
+          : {}),
         backgroundJobContinuationEnabled: settings.backgroundJobContinuationEnabled === true && mode === "agent",
         // The session `/fast` switch only reaches a model the user allowed it
         // for in model settings (ADR 0334).

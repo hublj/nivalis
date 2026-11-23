@@ -450,11 +450,13 @@ Rules:
   longer exists is dropped, per record, on read and on fork.
   `throughMessageId` is the durable transcript boundary;
   `firstKeptMessageId` and `retainedTail` reproduce the summary + applicable
-  context after restart. `retainedTail` holds at most the latest user message
-  for an active turn; a completed-turn checkpoint has an empty tail. The
+  context after restart. `retainedTail` holds the newest `retainedTurns` turns
+  (0–3, default 3) — user, assistant, and tool-result messages — for both an
+  active and a completed turn; a checkpoint with none stores an empty tail. The
   `details.retainedTailMode` value (`active_turn` or `completed_turn`) preserves
-  that boundary, while legacy records are normalized to their latest user
-  message. When the bound model requires DeepSeek-style reasoning replay,
+  the task boundary, `details.retainedTailShape` marks a stored tail that must be
+  replayed verbatim, and legacy records without the shape marker are normalized
+  to their latest user message. When the bound model requires DeepSeek-style reasoning replay,
   `details.retainedReasoning` may hold a bounded list of prior thinking turns
   (text + thinking only) so post-compaction Completions requests can echo
   usable reasoning without restoring tool-call pairs (ADR 0256 / #296). Only

@@ -515,9 +515,10 @@ preserve the existing session/checkpoint behavior while keeping the Rust host
 as the only durable session owner; OpenCode DCP remains an AGPL-3.0 behavioral
 reference only, not a linked or copied dependency.
 
-Compaction follows Codex's mechanism (ADR 0064, amended by D623): it remains
-inline at turn boundaries, and the model can request it through `new_context`.
-Automatic compaction starts at 90% of the derived `hardLimit`; there is no
+Compaction follows Codex's mechanism (ADR 0064, amended by D623 and D686): it
+remains inline at turn boundaries, and the model can request it through
+`new_context`. Automatic compaction starts at the configured trigger ratio —
+90% of the derived `hardLimit` by default, 80%–95% allowed — and there is no
 background pre-computation.
 
 pi 0.84.4+ invokes `prepareNextTurn` only when the loop will start another
@@ -532,9 +533,10 @@ For every pi loop turn:
    results for that turn are complete
 2. Xueer rebuilds the context from the full transcript plus the newest
    valid checkpoint and estimates the next request budget
-3. below 90% of `hardLimit`, and with no pending model request, the next turn
+3. below the configured trigger ratio of `hardLimit`, and with no pending model
+   request, the next turn
    proceeds unchanged (a budget reminder may be added to that request)
-4. at or above the 90% trigger, or when the model called `new_context`,
+4. at or above the configured trigger, or when the model called `new_context`,
    compaction runs synchronously before the next provider request. In the
    summary family, generation is mandatory; the runtime preflights the summary
    input against the model window, reduces it once, and then splits a range that
@@ -556,11 +558,16 @@ re-estimates, appends through host-core, updates the active checkpoint, and
 emits `compaction_end`. The blocking path composes the two back to back.
 
 **What survives a checkpoint.** A successful checkpoint leaves the model context
-as the summary plus, at most, one **user** message; assistant and tool messages
-are dropped from model context and remain in the visible transcript. The
-runtime-owned preparation chooses the cut point and preserves turn-boundary
-and split-turn handling, then folds the split-turn prefix and recent tail back
-into the summary input so the summary covers the whole compacted range.
+as the summary plus the newest retained turns, verbatim: from the Nth-newest
+user message through the end of the compacted range, including its assistant
+messages and tool results (`contextCompaction.retainedTurns`, 0–3, default 3;
+0 keeps only the summary). The runtime-owned preparation chooses the cut point
+and preserves turn-boundary and split-turn handling, then folds the split-turn
+prefix and pi's recent tail back into the summary input so the summary covers
+every message that is dropped. A message that crosses the retained-token budget
+is truncated rather than dropped, tool calls keep their results, and a tool
+result whose call is not retained is pruned so no orphaned result reaches a
+provider.
 
 A **retained-tail fallback** is the exception, because no summary covers its
 range: it keeps the real recent window — the newest contiguous messages of the
@@ -575,19 +582,18 @@ missing. An `active_turn` fallback also keeps the active task's user message
 ahead of the window when the window itself cannot hold it, so the continuation
 never loses its goal.
 
-The retention mode is selected from the lifecycle that requested compaction. It
-decides what a *successful* checkpoint leaves behind:
+The retention mode is selected from the lifecycle that requested compaction and
+is stored for the fallback and restart rules below; a *successful* checkpoint
+keeps the configured turns in both modes:
 
 - An `active_turn` checkpoint is created while the provider must continue the
   current task after a tool result, a `toolUse` turn, or overflow recovery. It
-  carries only the latest user message from the compacted range, up to the
-  retention limit below; if that message crosses the limit it is truncated
-  rather than dropped (`[checkpoint truncated: this message crossed the
-  retained context budget]`).
+  retains the configured turns so the continuation keeps the last instruction
+  and the exact step the work stopped at.
 - A `completed_turn` checkpoint is created at a terminal turn boundary, before
-  a new user prompt, or for manual compaction. It carries no naked historical
-  user messages. The summary is authoritative for completed work, and the next
-  user prompt is the only new task after the checkpoint.
+  a new user prompt, or for manual compaction. It retains the configured turns
+  too: a summary alone made the model re-read files to recover the step it had
+  just finished.
 - A retained-tail fallback carries its recent window in both modes, because the
   alternative is an empty context; the mode still decides whether it has to
   keep the active task's user message as well.
@@ -595,13 +601,14 @@ decides what a *successful* checkpoint leaves behind:
   ADR 0064 and always carries an empty tail.
 
 The retained-tail mode and shape are stored in the checkpoint's opaque `details`
-field, so a restart preserves the same task boundary and the same treatment of
-the tail. A checkpoint without the shape marker — every successful checkpoint,
-and every record written before the marker existed — is normalized to its latest
-user message only, so a restart cannot restore a sequence of
-executable-looking old requests. Dropping an assistant message also drops its
-tool calls, and the fallback drops the results of calls it did not keep, so no
-orphaned tool call or unmatched result can reach the provider. Assistant
+field, so a restart preserves the same task boundary and the same tail. A
+checkpoint that recorded `retainedTailShape` replays its stored turns verbatim.
+Records written before the marker existed — and any checkpoint whose tail is
+empty — are normalized conservatively: at most the latest user message for an
+active turn, none for a completed turn, so a restart cannot restore a sequence
+of executable-looking old requests. Dropping an assistant message also drops
+its tool calls, and the fallback drops the results of calls it did not keep, so
+no orphaned tool call or unmatched result can reach the provider. Assistant
 thinking shares the same character budget as text. Answer text is reserved
 first; a thinking block that has to be shortened drops its provider signature,
 so the replay is not a mutated signed trace. A block that still fits keeps its
@@ -640,18 +647,20 @@ message that is neither persisted nor carried into the next run. Neither
 reminder is shown in the transcript.
 
 The hard boundary is the model context window minus request headroom. Automatic
-compaction starts at 90% of `hardLimit`; this deterministic margin is not
-configurable. Headroom is the maximum of a 16,384-token reserve floor, model
+compaction starts at `contextCompaction.triggerRatio` of `hardLimit` — 90% by
+default, clamped to 80%–95% — and the trigger margin is the only tunable part of
+the budget. Headroom is the maximum of a 16,384-token reserve floor, model
 maximum output capped at 25% of the context window, and a 5% safety margin. The
 reserve floor is itself capped at half the window. The cut-point target used by
 the runtime-owned preparation is derived from the model window as 20% of the hard budget clamped to
 8,000–64,000 tokens, then capped at half the hard budget; it decides where the
 boundary falls, not what survives it. The active-user retention limit is
 20,000 tokens, capped at half the hard budget so retention alone cannot fill a
-small window and leave the summary no room. A fallback's window is capped by
-25% of the hard budget and by the room the carried-forward summary and the
-recovery notice leave, so recovery cannot install a checkpoint the guard
-rejects. None of these values are configurable.
+small window and leave the summary no room; the retained turns keep newest-first
+within that limit. A fallback's window is capped by 25% of the hard budget and
+by the room the carried-forward summary and the recovery notice leave, so
+recovery cannot install a checkpoint the guard rejects. None of these budget
+values are configurable.
 
 **Estimate calibration (D606).** Every threshold above is compared against one
 number, corrected against observed request usage. The runtime estimator anchors
@@ -753,12 +762,16 @@ provider such as DashScope/Qwen or z.ai is not recovered as an overflow and then
 reported as a generic `PROVIDER_ERROR`. Bedrock's
 `prompt is too long: N tokens > M maximum` form maps to this path.
 
-Automatic protection is always enabled and is not user-configurable. The
-runtime still accepts a construction-time override that disables it, used by
-tests; persisted `contextCompaction` settings are ignored so a session cannot
-be left with the guard off and no way to restore it. Manual `/compact` remains
-available while the session is idle. Checkpoint generation is abortable and
-counts as running state until durable persistence completes.
+Automatic protection is on by default and is configurable in Settings →
+Behavior → Context compaction. The persisted `contextCompaction` section
+travels to the runtime with every prompt: `enabled` turns the automatic
+trigger, overflow recovery, and the `new_context` tool on or off, and the
+runtime clamps `triggerRatio` and `retainedTurns` to their supported ranges.
+With automatic protection off, a request that would cross `hardLimit` fails
+with `CONTEXT_TOO_LARGE` instead of compacting. Manual `/compact` remains
+available while the session is idle, including when automatic protection is
+off, and still reclaims room. Checkpoint generation is abortable and counts as
+running state until durable persistence completes.
 
 The file list a checkpoint carries is read out of the summarized range by pi's
 own collector, which recognizes the lowercase spellings `read` / `write` /
@@ -1326,7 +1339,9 @@ budget. At a delegate turn boundary the run re-estimates its own context and
 starts compaction at `floor(hardLimit * 0.9)`, before the next provider
 request. A compaction result must still fit below `hardLimit`; that remains
 the non-negotiable provider-request guard. The retention mode follows the
-same lifecycle rule as the session, and there is no pre-computation.
+same lifecycle rule as the session, but a delegate keeps only its latest task
+brief in an active turn and nothing in a completed turn; the session's
+retained-turn count does not apply to it. There is no pre-computation.
 
 When a summary cannot be generated or installed below the hard limit, the run
 degrades: it keeps the original task brief plus the most recent message(s),
