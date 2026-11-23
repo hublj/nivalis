@@ -21,6 +21,7 @@ mod context;
 mod context_tests;
 pub(crate) mod file_actions;
 pub(crate) mod query;
+pub(crate) mod retention;
 #[cfg(test)]
 mod trim_tests;
 

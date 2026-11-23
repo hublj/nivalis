@@ -2457,7 +2457,8 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 - **Steps**: 1) Open the composer-docked rollback entry. 2) Confirm with the
   default conversation-only mode. 3) Inspect the transcript, workspace, and
   sidebar. 4) Repeat on a fresh turn with “also restore this turn's files”
-  ticked. 5) Edit one of those files by hand and repeat.
+  ticked. 5) Edit one of those files by hand and repeat. 6) Turn **File
+  backups** off in the panel, run another turn, and reopen the entry.
 - **Expected**: The entry hides while an agent is running. No mode creates a
   session, a restore-point branch, or a rollback history. Conversation-only
   removes the last user message and its answers while workspace files keep
@@ -2466,6 +2467,10 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   modified without naming the rollback. With the checkbox ticked, every file
   the turn changed is restored in one
   host transaction before the messages are dropped, and no state note is added.
+  Turning File backups off hides the restore checkbox and later rollbacks only
+  remove the conversation; the Recent turns picker keeps the newest 1/2/3
+  rounds restorable, older rounds lose only their restore bytes while their
+  review diffs stay visible.
   A file changed on disk
   after the turn stops the whole commit: every other file keeps the bytes the
   turn left behind, the conflict is reported, and the conversation is not

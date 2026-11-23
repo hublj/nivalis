@@ -2739,12 +2739,23 @@ async fn handle_request(
             {
                 gate_default_command_shell_setting(&st)?;
             }
+            let previous_backups = stored
+                .as_ref()
+                .and_then(|value| value.get("rollbackFileBackups"))
+                .cloned();
             let mut settings = normalize_settings_value(merge_settings_value(stored, params));
             prune_unresolvable_image_bindings(&st.db, &mut settings)
                 .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
             st.db
                 .set_setting("app", &settings)
                 .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+            // Changing the backup policy must free (or stop freeing) old bytes
+            // immediately instead of waiting for each session's next turn.
+            if settings.get("rollbackFileBackups") != previous_backups.as_ref() {
+                if let Err(error) = crate::review::retention::sweep_all(&st.db) {
+                    tracing::warn!(%error, "rollback backup policy cleanup failed");
+                }
+            }
             if settings
                 .get("backgroundJobContinuationEnabled")
                 .and_then(Value::as_bool)
@@ -3793,6 +3804,18 @@ async fn handle_request(
             }
             if let Some(recovered) = result.recovered {
                 response["recovered"] = json!(recovered);
+            }
+            // A finished turn is the natural boundary for rollback backup
+            // retention: older rounds stop being restorable without touching
+            // their review diffs.
+            if let Ok(session_id) = st.db.conn().query_row(
+                "SELECT session_id FROM turns WHERE id=?1",
+                rusqlite::params![turn_id],
+                |row| row.get::<_, String>(0),
+            ) {
+                if let Err(error) = crate::review::retention::prune_session(&st.db, &session_id) {
+                    tracing::warn!(session = %session_id, %error, "rollback backup cleanup failed");
+                }
             }
             Ok(response)
         }

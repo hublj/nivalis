@@ -2145,7 +2145,13 @@ Single message render — either user (plaintext) or assistant (markdown streami
   one host transaction. The host preflights every chain and current content
   first, so a conflict or a failed write leaves the whole workspace exactly as
   it was instead of halfway restored; a temporary pre-commit backup is what
-  undoes an applied write when a later one fails. A conversation-only rollback
+  undoes an applied write when a later one fails. The same panel owns the
+  backup policy: **File backups** off stops keeping old bytes,
+  so rollback removes only the conversation, and **Recent turns** keeps the
+  newest 1/2/3 rounds restorable. The policy is app-wide; the 200 MB cap is
+  per project, and the oldest
+  bytes are dropped first. Dropping an old round's bytes never
+  changes its review diff, its context hunks, or the transcript. A conversation-only rollback
   that leaves changed files behind ends the transcript with one system note
   describing the current workspace state — it never says the turn was rolled
   back — so the next request cannot treat those files as untouched. Restoring

@@ -6,9 +6,10 @@ import {
   activeRollbackFiles,
   planLastTurnRollback,
 } from "../lib/turn-rollback";
+import { useSettingsPersistence } from "../features/settings/useSettingsPersistence";
 import { useAppStore } from "../stores/app-store";
 import { IconChevronDown, IconUndo2 } from "./icons";
-import { Button, Checkbox } from "./ui";
+import { Button, Checkbox, SegmentedControl, SettingsToggle } from "./ui";
 import "../styles/turn-rollback.css";
 
 /**
@@ -26,9 +27,12 @@ export function TurnRollbackBar({ sessionId }: { sessionId: string }) {
     state.sessions.find((item) => item.id === sessionId),
   );
   const rollbackLastTurn = useAppStore((state) => state.rollbackLastTurn);
+  const { settings, saveSettings } = useSettingsPersistence();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [includeFiles, setIncludeFiles] = useState(false);
+  const backupEnabled = settings?.rollbackFileBackups?.enabled !== false;
+  const retainedTurns = settings?.rollbackFileBackups?.retainedTurns ?? 3;
 
   const plan = useMemo(
     () => (isRunning ? null : planLastTurnRollback(messages)),
@@ -48,6 +52,10 @@ export function TurnRollbackBar({ sessionId }: { sessionId: string }) {
     setOpen(false);
     setIncludeFiles(false);
   }, [sessionId, anchorId]);
+  // Backups off means there is nothing to restore, even if the box was ticked.
+  useEffect(() => {
+    if (!backupEnabled) setIncludeFiles(false);
+  }, [backupEnabled]);
   if (!plan || isRunning || !editable) return null;
 
   const hasFiles = files.length > 0;
@@ -56,12 +64,17 @@ export function TurnRollbackBar({ sessionId }: { sessionId: string }) {
     setBusy(true);
     try {
       const done = await rollbackLastTurn(
-        hasFiles && includeFiles ? "both" : "conversation",
+        hasFiles && includeFiles && backupEnabled ? "both" : "conversation",
       );
       if (done) setOpen(false);
     } finally {
       setBusy(false);
     }
+  };
+  const updateBackups = (enabled: boolean, turns: number) => {
+    void saveSettings({
+      rollbackFileBackups: { enabled, retainedTurns: turns },
+    });
   };
 
   return (
@@ -88,6 +101,28 @@ export function TurnRollbackBar({ sessionId }: { sessionId: string }) {
             <strong>{t("chat.rollbackTitle")}</strong>
             <span>{t("chat.rollbackHint")}</span>
           </div>
+          <div className="turn-rollback-backups">
+            <div className="turn-rollback-backup-row">
+              <span>{t("chat.rollbackBackupTitle")}</span>
+              <SettingsToggle
+                checked={backupEnabled}
+                label={t("chat.rollbackBackupTitle")}
+                onChange={() => updateBackups(!backupEnabled, retainedTurns)}
+              />
+            </div>
+            <SegmentedControl
+              disabled={!backupEnabled || busy}
+              value={String(retainedTurns)}
+              label={t("chat.rollbackBackupTurns")}
+              onChange={(value) => updateBackups(true, Number(value))}
+              options={[
+                { value: "1", label: "1" },
+                { value: "2", label: "2" },
+                { value: "3", label: "3" },
+              ]}
+              role="radiogroup"
+            />
+          </div>
           {hasFiles ? (
             <>
               <div className="turn-rollback-files">
@@ -105,17 +140,25 @@ export function TurnRollbackBar({ sessionId }: { sessionId: string }) {
                   ) : null}
                 </ul>
               </div>
-              <Checkbox
-                checked={includeFiles}
-                disabled={busy}
-                onChange={(event) => setIncludeFiles(event.target.checked)}
-                label={t("chat.rollbackIncludeFiles")}
-              />
-              {!includeFiles ? (
+              {backupEnabled ? (
+                <>
+                  <Checkbox
+                    checked={includeFiles}
+                    disabled={busy}
+                    onChange={(event) => setIncludeFiles(event.target.checked)}
+                    label={t("chat.rollbackIncludeFiles")}
+                  />
+                  {!includeFiles ? (
+                    <span className="turn-rollback-empty">
+                      {t("chat.rollbackFilesStay")}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
                 <span className="turn-rollback-empty">
-                  {t("chat.rollbackFilesStay")}
+                  {t("chat.rollbackBackupOff")}
                 </span>
-              ) : null}
+              )}
             </>
           ) : (
             <span className="turn-rollback-empty">

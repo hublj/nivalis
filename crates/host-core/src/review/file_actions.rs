@@ -204,6 +204,10 @@ fn plan_file(
     snapshot: &str,
     root: Option<&Path>,
 ) -> Result<PlanOutcome> {
+    // The backup policy owns whether file restoration is available at all.
+    if !retention::settings(db).enabled {
+        return Ok(PlanOutcome::Unavailable);
+    }
     let evidence = query::file_evidence(db, session, snapshot, root)?;
     if evidence.is_empty() || evidence.len() > 1000 {
         return Ok(PlanOutcome::Unavailable);

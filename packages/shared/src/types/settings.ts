@@ -58,6 +58,14 @@ export type StartupAnimationSettings = {
   skipWhenReady?: boolean;
 };
 
+/** App-wide file-backup policy for turn rollback; the size cap is per project. */
+export type RollbackFileBackupSettings = {
+  /** `false` stops keeping old file content; rollback then only removes the turn. */
+  enabled?: boolean;
+  /** Recent turns whose files stay restorable; 1-3, absent means 3. */
+  retainedTurns?: number;
+};
+
 export type AppSettings = {
   imageGeneration?: import("../image-generation.js").ImageGenerationBinding | null;
   /** All models marked for image generation; absent falls back to imageGeneration. */
@@ -198,6 +206,12 @@ export type AppSettings = {
   largePasteThreshold?: number;
   /** Context compaction: auto-compaction toggle and trigger threshold. */
   contextCompaction?: ContextCompactionSettings;
+  /**
+   * Turn-rollback file backups: whether old file content is kept so a turn's
+   * files can be restored, and how many recent turns stay restorable. Absent
+   * means enabled with three turns.
+   */
+  rollbackFileBackups?: RollbackFileBackupSettings;
   /** User overrides for the shared application shortcut map. */
   keybindings?: KeybindingOverrides;
   /** Unlocks the devtools console (settings button, F12, macOS View menu). */

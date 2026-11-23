@@ -77,6 +77,24 @@
   color: var(--ds-text-muted);
 }
 
+/* Backup policy: a project-scoped switch and the retained-turn picker. */
+.turn-rollback-backups {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.turn-rollback-backup-row {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .turn-rollback-scope {
   align-self: flex-start;
   max-width: 100%;
