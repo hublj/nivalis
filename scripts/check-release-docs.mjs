@@ -105,7 +105,8 @@ try {
   fail(operationMetadataPath, `could not parse settings metadata: ${error.message}`);
 }
 
-// 4. Shipped-locale in-app changelog. Compile the source catalog in a temporary
+// 4. In-app changelog is Chinese only and keeps the current release line.
+// Compile the source catalog in a temporary
 // directory so this preflight does not depend on a prior workspace build or on
 // Node's experimental TypeScript module resolution.
 async function loadChangelogCatalog() {
@@ -149,45 +150,25 @@ try {
 }
 
 if (catalogs) {
-  const enEntries = catalogs.en;
-  const expectedVersions = enEntries?.map((entry) => entry.version) ?? [];
-  const requiredLocales = ["en", "zh-CN", "zh-TW", "tr", "de", "es", "fr", "ko", "pt-BR"];
-  for (const locale of requiredLocales) {
-    if (!catalogs[locale]) {
-      fail("packages/shared/src/changelog.ts", `missing shipped locale catalog: ${locale}`);
-    }
-  }
-  for (const [locale, entries] of Object.entries(catalogs)) {
-    if (!entries?.length) {
-      fail("packages/shared/src/changelog.ts", `the ${locale} catalog is empty`);
-      continue;
-    }
+  const entries = catalogs["zh-CN"];
+  if (!entries?.length) {
+    fail("packages/shared/src/changelog.ts", "the zh-CN catalog is empty");
+  } else {
     if (!entries.some((entry) => entry.version === documentVersion)) {
-      fail("packages/shared/src/changelog.ts", `${locale} has no entry for ${documentVersion}`);
-      continue;
+      fail("packages/shared/src/changelog.ts", `zh-CN has no entry for ${documentVersion}`);
     }
     if (entries[0].version !== documentVersion) {
       fail(
         "packages/shared/src/changelog.ts",
-        `${locale} lists ${entries[0].version} first; ${documentVersion} must be newest-first`,
+        `zh-CN lists ${entries[0].version} first; ${documentVersion} must be newest-first`,
       );
     }
-    if (entries.map((entry) => entry.version).join("\u0000") !== expectedVersions.join("\u0000")) {
-      fail(
-        "packages/shared/src/changelog.ts",
-        `${locale} does not match the English release version set`,
-      );
+    const versions = entries.map((entry) => entry.version);
+    if (new Set(versions).size !== versions.length) {
+      fail("packages/shared/src/changelog.ts", "zh-CN repeats a version");
     }
-    if (enEntries) {
-      for (let index = 0; index < enEntries.length; index += 1) {
-        if (entries[index]?.highlights.length !== enEntries[index]?.highlights.length) {
-          fail(
-            "packages/shared/src/changelog.ts",
-            `${locale} highlight count differs from English at ${entries[index]?.version ?? "unknown"}`,
-          );
-          break;
-        }
-      }
+    if (versions.some((version) => version.includes("-"))) {
+      fail("packages/shared/src/changelog.ts", "zh-CN lists a pre-release version");
     }
   }
 }

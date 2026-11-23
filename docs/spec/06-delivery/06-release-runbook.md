@@ -109,8 +109,7 @@ Surfaces in scope:
 | Surface | Requirement |
 |---|---|
 | `apps/desktop/resources/models.dev/api.json` | Refreshed from https://models.dev/api.json before tagging; the release workflow packages this snapshot unchanged |
-| `packages/shared/src/changelog-en.ts` | Newest-first English entries (source of truth, ADR 0009) |
-| `packages/shared/src/changelog-zh-CN.ts`, `changelog-zh-TW.ts`, `changelog-tr.ts`, `changelog-de.ts`, `changelog-es.ts`, `changelog-fr.ts`, `changelog-ko.ts`, `changelog-pt-BR.ts` | Same version set and highlight counts as English; a newly shipped locale is also registered in `packages/shared/src/changelog.ts` |
+| `packages/shared/src/changelog-zh-CN.ts` | Chinese-only in-app notes for the **current release line**, newest first. Older lines stay in Git history; crossing into a new line starts a new catalog file |
 | `packages/shared/src/changelog.test.ts` | Version added at the top of the newest-first list |
 | `package.json`, `apps/*/package.json`, `packages/*/package.json`, `docs/package.json` | Same version (`docs` is a third workspace root, not under `apps`/`packages`) |
 | `Cargo.toml` `[workspace.package]`, `Cargo.lock` `host-core` | Same version |
@@ -129,16 +128,18 @@ Blocking steps:
    checks that the snapshot is a valid provider catalog, and the tagged tree
    determines what artifacts ship. A no-op refresh (already current) still
    counts. Do not treat a minified one-line JSON diff as absent.
-2. Edit `packages/shared/src/changelog-en.ts` **before**
-   `node scripts/release.mjs <version>` / `git tag`:
-   - Add a **newest-first** entry under `en` and every shipped product locale
-     (`zh-CN` / `zh-TW` in `changelog-zh-CN.ts` / `changelog-zh-TW.ts`; the
-     remaining catalogs are the sibling `packages/shared/src/changelog-*.ts` files).
+2. Edit `packages/shared/src/changelog-zh-CN.ts` **after** the feature work
+   is finished and **before** `node scripts/release.mjs <version>` /
+   `git tag`:
+   - Add a **newest-first** Chinese entry. This build ships one Chinese
+     catalog; no translation into other locales is required.
+   - Keep only the **current release line** in the file. When the next line
+     starts (for example `1.3` or `2.0`), move the old line out or drop it —
+     Git history is the archive.
    - Same `version` string (semver **without** a leading `v`, matching
      `apps/desktop` / `APP_VERSION` for a stable cut).
    - Optional ISO `date` (`YYYY-MM-DD`).
-   - Matching highlight counts; English is the source of truth (ADR 0009).
-   - Each bullet is one short user-facing idea (not raw PR titles).
+   - Each bullet is one short, plain-language idea.
 3. Do **not** catalog the prerelease identifier (`x.y.z-rc.*`,
    `x.y.z-beta.*`) as its own in-app changelog version. When the prerelease
    is a preview of the next stable line, add that **stable** version's
@@ -147,8 +148,8 @@ Blocking steps:
    this cut.
 4. Sync the newest-first version list in
    `packages/shared/src/changelog.test.ts` (add the new stable version at the
-   top), then run `pnpm --filter @xueer/shared test` and confirm catalog
-   alignment (version sets + highlight counts) still passes.
+   top), then run `pnpm --filter @xueer/shared test` and confirm the catalog
+   still passes.
 5. Update `README.md` and `README.zh-CN.md` when the release line changes
    (`0.10.x` → `0.11.x`) and whenever the release ships user-visible behavior
    the Highlights, Download, Getting started, Status, or Development sections
@@ -173,11 +174,8 @@ Pre-tag checklist:
 
 - [ ] `apps/desktop/resources/models.dev/api.json` is refreshed or confirmed
       current in the tagged tree
-- [ ] `packages/shared/src/changelog-en.ts` and every shipped locale catalog
-      carry entries for the stable version being shipped or previewed
-- [ ] `packages/shared/src/changelog-de.ts` and the other locale catalogs
-      match the English version set and highlight counts
-- [ ] Highlight counts match across locales
+- [ ] `packages/shared/src/changelog-zh-CN.ts` carries the stable version
+      being shipped or previewed and stays within the current release line
 - [ ] Shared changelog tests pass
 - [ ] `README.md` and `README.zh-CN.md` state the current release line and
       contain no claims the release invalidates

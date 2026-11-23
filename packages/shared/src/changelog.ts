@@ -1,29 +1,18 @@
-import { deEntries } from "./changelog-de.js";
-import { enEntries } from "./changelog-en.js";
-import { esEntries } from "./changelog-es.js";
-import { frEntries } from "./changelog-fr.js";
 import { zhCNEntries } from "./changelog-zh-CN.js";
-import { zhTWEntries } from "./changelog-zh-TW.js";
-import { koEntries } from "./changelog-ko.js";
-import { ptBREntries } from "./changelog-pt-BR.js";
-import { trEntries } from "./changelog-tr.js";
 import { normalizeChangelogVersion, resolveChangelogLocale } from "./changelog-runtime.js";
 
 export { normalizeChangelogVersion, resolveChangelogLocale } from "./changelog-runtime.js";
 
 /**
- * Shipped-locale product changelog for Xueer app releases.
+ * In-app product changelog for Xueer releases.
  *
- * English is the source of truth (ADR 0009). The translated catalogs mirror
- * the same versions and bullet counts so in-app "what's new" can follow the
- * active UI locale without a network fetch or renderer-supplied feed URL.
- *
- * Update this file before cutting a release tag. GitHub release bodies may
- * still be auto-generated for the web; they are not the in-app source.
- * Stable product versions only — omit pre-releases.
+ * Chinese only: this is a personal build, so translating the release notes
+ * into every UI locale bought nothing. Only the current release line is kept
+ * in the shipped catalog; older versions live in Git history, and a new line
+ * starts a new catalog file.
  */
 
-export type ChangelogLocale = "en" | "zh-CN" | "zh-TW" | "tr" | "de" | "es" | "fr" | "ko" | "pt-BR";
+export type ChangelogLocale = "zh-CN";
 
 export type ChangelogEntry = {
   /** Semver without a leading `v`, matching apps/desktop package version. */
@@ -36,24 +25,16 @@ export type ChangelogEntry = {
 
 /** Locale → newest-first product notes. */
 export const CHANGELOG: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
-  en: enEntries,
   "zh-CN": zhCNEntries,
-  "zh-TW": zhTWEntries,
-  tr: trEntries,
-  de: deEntries,
-  es: esEntries,
-  fr: frEntries,
-  ko: koEntries,
-  "pt-BR": ptBREntries,
 };
 
 export function getChangelogEntry(
   version: string | null | undefined,
-  locale: ChangelogLocale = "en",
+  locale: ChangelogLocale = "zh-CN",
 ): ChangelogEntry | undefined {
   const key = normalizeChangelogVersion(version);
   if (!key) return undefined;
-  const catalog = CHANGELOG[locale] ?? CHANGELOG.en;
+  const catalog = CHANGELOG[locale] ?? CHANGELOG["zh-CN"];
   return catalog.find((entry) => entry.version === key);
 }
 
@@ -66,9 +47,7 @@ export function formatChangelogNotes(
   localeInput?: string | null,
 ): string | undefined {
   const locale = resolveChangelogLocale(localeInput);
-  const entry =
-    getChangelogEntry(version, locale) ??
-    (locale === "en" ? undefined : getChangelogEntry(version, "en"));
+  const entry = getChangelogEntry(version, locale);
   if (!entry?.highlights.length) return undefined;
   return entry.highlights.map((line) => `• ${line}`).join("\n");
 }
