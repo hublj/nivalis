@@ -2462,10 +2462,11 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   session, a restore-point branch, or a rollback history. Conversation-only
   removes the last user message and its answers while workspace files keep
   their modified state; the panel names how many files the turn changed.
-  With the checkbox ticked, every file the turn changed is restored before
-  the messages are dropped. A file changed on disk after the turn stops the
-  sequence with a conflict report and the conversation is not dropped. The
-  success toast reports the restored file count, and there is no
+  With the checkbox ticked, every file the turn changed is restored in one
+  host transaction before the messages are dropped. A file changed on disk
+  after the turn stops the whole commit: every other file keeps the bytes the
+  turn left behind, the conflict is reported, and the conversation is not
+  dropped. The success toast reports the restored file count, and there is no
   undo-rollback entry.
 - **Specs linked**: `04-ux/08-component-spec.md`,
   `03-runtime/04-data-storage.md`, `03-runtime/01-ipc-protocol.md`

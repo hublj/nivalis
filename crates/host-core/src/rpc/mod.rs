@@ -2578,6 +2578,73 @@ async fn handle_request(
         "review.fileTarget" | "review.rollbackFile" => {
             review_actions_rpc::handle(&state, method, params).await
         }
+        "review.rollbackTurn" => {
+            let session_id = params
+                .get("sessionId")
+                .and_then(|value| value.as_str())
+                .filter(|id| !id.is_empty())
+                .ok_or_else(|| rpc_err(1002, "sessionId required", "INVALID_PARAMS"))?;
+            let snapshot_ids: Vec<String> = params
+                .get("snapshotIds")
+                .and_then(|value| value.as_array())
+                .ok_or_else(|| rpc_err(1002, "snapshotIds required", "INVALID_PARAMS"))?
+                .iter()
+                .map(|value| {
+                    value
+                        .as_str()
+                        .filter(|id| !id.is_empty())
+                        .map(str::to_string)
+                })
+                .collect::<Option<Vec<_>>>()
+                .ok_or_else(|| rpc_err(1002, "invalid snapshotIds", "INVALID_PARAMS"))?;
+            if snapshot_ids.is_empty() || snapshot_ids.len() > 1000 {
+                return Err(rpc_err(
+                    1002,
+                    "snapshotIds must hold 1 to 1000 entries",
+                    "INVALID_PARAMS",
+                ));
+            }
+            let _rollback_lease = review_actions_rpc::rollback_permit(&state, session_id).await?;
+            let st = state.lock().await;
+            if remote_tools::session_remote_workspace(&st, session_id)?.is_some() {
+                return Err(rpc_err(
+                    1002,
+                    "remote workspace rollback is unavailable",
+                    "CAPABILITY_UNAVAILABLE",
+                ));
+            }
+            let workspace_root = resolve_tool_workspace(&st, session_id)?;
+            let outcome = review::file_actions::rollback_turn(
+                &st.db,
+                session_id,
+                &snapshot_ids,
+                workspace_root.as_deref().map(Path::new),
+            )
+            .map_err(|error| rpc_err(1000, error.to_string(), "INTERNAL"))?;
+            if outcome.status == "rolledBack" {
+                if let Some(root) = workspace_root.as_deref() {
+                    for change in &outcome.changes {
+                        let resolved = std::path::Path::new(root).join(&change.path);
+                        st.hashline.invalidate_path(
+                            session_id,
+                            &crate::tools::hashline::canonical_key(&resolved),
+                        );
+                    }
+                }
+                for change in &outcome.changes {
+                    sessions::update_tool_review_state(
+                        &st.db,
+                        session_id,
+                        &change.message_id,
+                        &change.snapshot_id,
+                        "rolledBack",
+                    )
+                    .map_err(|error| rpc_err(1000, error.to_string(), "INTERNAL"))?;
+                }
+            }
+            Ok(serde_json::to_value(outcome)
+                .map_err(|error| rpc_err(1000, error.to_string(), "INTERNAL"))?)
+        }
         "review.rollback" => {
             let session_id = params
                 .get("sessionId")

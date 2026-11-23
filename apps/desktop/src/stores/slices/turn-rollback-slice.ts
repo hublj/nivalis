@@ -22,8 +22,9 @@ export type TurnRollbackSliceDependencies = StoreAccess;
  * of the conversation keeps its provider cache.
  *
  * File restoration runs before the messages are deleted because the host
- * resolves a file's snapshot chain from the transcript. A conflict stops the
- * sequence before the conversation is touched.
+ * resolves a file's snapshot chain from the transcript. The whole turn commits
+ * in one host transaction, so a conflict or a write failure leaves every file
+ * exactly as it was.
  */
 export function createTurnRollbackSlice({
   get,
@@ -33,30 +34,36 @@ export function createTurnRollbackSlice({
     sessionId: string,
     files: readonly TurnRollbackFile[],
   ): Promise<number | null> => {
-    let restored = 0;
-    for (const file of [...files].reverse()) {
-      const snapshotId = rollbackAnchorId(file);
-      if (!snapshotId) continue;
-      try {
-        const result = await api.workspaceReviewRollbackFile({
-          sessionId,
-          snapshotId,
-        });
-        if (
-          result.status !== "rolledBack" &&
-          result.status !== "alreadyRolledBack"
-        ) {
-          get().showToast(
-            i18n.t(
-              result.status === "conflict"
-                ? "panel.review.rollbackConflict"
-                : "panel.review.rollbackUnavailable",
-            ),
-            { variant: "warning" },
-          );
-          return null;
-        }
-        const marked = new Set(file.messageIds);
+    const anchors = files
+      .map(rollbackAnchorId)
+      .filter((id): id is string => id !== null);
+    if (anchors.length === 0) return 0;
+    try {
+      const result = await api.workspaceReviewRollbackTurn({
+        sessionId,
+        snapshotIds: anchors,
+      });
+      if (
+        result.status !== "rolledBack" &&
+        result.status !== "alreadyRolledBack"
+      ) {
+        get().showToast(
+          i18n.t(
+            result.status === "conflict"
+              ? "panel.review.rollbackConflict"
+              : "panel.review.rollbackUnavailable",
+          ),
+          { variant: "warning" },
+        );
+        return null;
+      }
+      const rolled = new Set(result.changes.map((change) => change.snapshotId));
+      const restored = files.filter((file) => {
+        const anchor = rollbackAnchorId(file);
+        return anchor !== null && rolled.has(anchor);
+      });
+      if (restored.length > 0) {
+        const marked = new Set(restored.flatMap((file) => file.messageIds));
         set((current) =>
           current.activeSessionId === sessionId
             ? {
@@ -68,15 +75,14 @@ export function createTurnRollbackSlice({
               }
             : {},
         );
-        restored += 1;
-      } catch {
-        get().showToast(i18n.t("panel.review.rollbackError"), {
-          variant: "error",
-        });
-        return null;
       }
+      return restored.length;
+    } catch {
+      get().showToast(i18n.t("panel.review.rollbackError"), {
+        variant: "error",
+      });
+      return null;
     }
-    return restored;
   };
 
   return {

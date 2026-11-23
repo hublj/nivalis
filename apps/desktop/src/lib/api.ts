@@ -1747,6 +1747,8 @@ export const api = {
     invoke(IPC.invoke.workspaceReviewOpenFile, input),
   workspaceReviewRollbackFile: (input: { sessionId: string; snapshotId: string }) =>
     invoke<import("@xueer/shared").ReviewFileRollbackResult>(IPC.invoke.workspaceReviewRollbackFile, input),
+  workspaceReviewRollbackTurn: (input: { sessionId: string; snapshotIds: string[] }) =>
+    invoke<import("@xueer/shared").ReviewFileRollbackResult>(IPC.invoke.workspaceReviewRollbackTurn, input),
   workspaceReviewRollback: (input: {
     sessionId: string;
     snapshotId: string;

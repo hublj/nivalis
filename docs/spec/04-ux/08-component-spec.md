@@ -2140,10 +2140,13 @@ Single message render — either user (plaintext) or assistant (markdown streami
   messages are dropped and workspace files keep their modified state, which the
   panel states together with the number of files the turn changed. Restoring
   those files is an explicit “also restore this turn's files” checkbox; when it
-  is ticked, files are restored before the messages are deleted (the host
-  resolves a file's snapshot chain from the transcript), newest first, and a
-  conflict stops the sequence instead of continuing with a partially rewritten
-  workspace. There is no undo-rollback. A session that cannot edit messages and
+  is ticked, every file the turn changed is restored before the messages are
+  deleted (the host resolves each file's snapshot chain from the transcript) in
+  one host transaction. The host preflights every chain and current content
+  first, so a conflict or a failed write leaves the whole workspace exactly as
+  it was instead of halfway restored; a temporary pre-commit backup is what
+  undoes an applied write when a later one fails. There is no undo-rollback. A
+  session that cannot edit messages and
   any turn without a preceding user message hide the entry entirely.
 - Tool-mediated assistant output uses one visual turn from the preceding user
   message to the next user message. Intermediate provider message boundaries

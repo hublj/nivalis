@@ -1603,9 +1603,16 @@ Main's explicit reviewed-file open/reveal action; it is not a directory grant.
 snapshot chain in the anchor's round, returning `{status, changes}`. All active
 links and the current file are checked before one restoration; conflicts leave
 both content and states untouched. Success persists each affected review state.
-The old `review.rollback` contract remains unchanged. Both rollback methods
+`review.rollbackTurn({sessionId, snapshotIds})` applies the same preflight to
+every listed file (1 to 1000 unique anchors) and commits them as one workspace
+change: all chains, current hashes and restoration sources are validated before
+the first write, the current bytes are copied to a temporary backup, and a
+write that fails restores the targets already written and removes files the
+commit created. It returns the same `{status, changes}` shape; `conflict`,
+`unavailable` or an I/O failure (reported as an error) leave every file as it
+was. The old `review.rollback` contract remains unchanged. All rollback methods
 participate in Host file-resource exclusion and re-resolve the session root after
-admission. Both new operations reject remote workspaces. See [ADR 0341](../../adr/0341-explicit-reviewed-file-actions.md).
+admission. The newer operations reject remote workspaces. See [ADR 0341](../../adr/0341-explicit-reviewed-file-actions.md).
 
 
 ### Session-scoped background job RPC

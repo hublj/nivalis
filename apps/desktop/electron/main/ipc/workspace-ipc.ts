@@ -726,6 +726,10 @@ handleWithEvent(
     if (!host) throw new Error("host unavailable");
     return host.call("review.rollbackFile", input);
   });
+  handle(IPC.invoke.workspaceReviewRollbackTurn, async (input: unknown) => {
+    if (!host) throw new Error("host unavailable");
+    return host.call("review.rollbackTurn", input);
+  });
   handleWithEvent(IPC.invoke.workspaceReviewOpenFile, async (event, input: unknown) => {
     assertMainWindowSender(event);
     const owner = getHost();

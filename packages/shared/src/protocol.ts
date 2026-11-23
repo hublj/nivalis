@@ -475,6 +475,7 @@ export const IPC = {
     workspaceReviewContext: "xueer/workspace/review/context",
     workspaceReviewOpenFile: "xueer/workspace/review/openFile",
     workspaceReviewRollbackFile: "xueer/workspace/review/rollbackFile",
+    workspaceReviewRollbackTurn: "xueer/workspace/review/rollbackTurn",
     browserNavigate: "xueer/browser/navigate",
     browserAction: "xueer/browser/action",
     browserSetBounds: "xueer/browser/setBounds",

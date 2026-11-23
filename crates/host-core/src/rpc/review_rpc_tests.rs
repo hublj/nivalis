@@ -67,7 +67,11 @@ impl Fixture {
     }
 
     fn capture(&self, root: &Path, id: &str, text: &str) -> ReviewChange {
-        let target = root.join("file.txt");
+        self.capture_path(root, "file.txt", id, text)
+    }
+
+    fn capture_path(&self, root: &Path, file: &str, id: &str, text: &str) -> ReviewChange {
+        let target = root.join(file);
         let pending = prepare_change(
             self.data.path(),
             &self.session,
@@ -75,7 +79,7 @@ impl Fixture {
             Some(root),
             &ContainedRoots::new(),
             "Write",
-            &json!({"path":"file.txt"}),
+            &json!({"path":file}),
             false,
         )
         .unwrap()
@@ -544,6 +548,90 @@ async fn review_file_rollback_preflights_chain_and_restores_once() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn review_turn_rollback_is_all_or_nothing_across_files() {
+    for conflict in [false, true] {
+        let f = Fixture::new().await;
+        f.user("turn", None).await;
+        std::fs::write(f.root.path().join("a.txt"), "a0\n").unwrap();
+        std::fs::write(f.root.path().join("b.txt"), "b0\n").unwrap();
+        let first = f.capture_path(f.root.path(), "a.txt", "turn-a", "a1\n");
+        f.tool("turn-a", json!(first), None, None).await;
+        let second = f.capture_path(f.root.path(), "b.txt", "turn-b", "b1\n");
+        f.tool("turn-b", json!(second), None, None).await;
+        if conflict {
+            // A later edit of the second file must stop the whole round, so
+            // the first file keeps the bytes the turn left behind.
+            std::fs::write(f.root.path().join("b.txt"), "b-user\n").unwrap();
+        }
+        let result = f
+            .call(
+                "review.rollbackTurn",
+                json!({"snapshotIds":[first.snapshot_id, second.snapshot_id]}),
+            )
+            .await;
+        assert_eq!(
+            result["status"],
+            if conflict { "conflict" } else { "rolledBack" }
+        );
+        assert_eq!(
+            std::fs::read_to_string(f.root.path().join("a.txt")).unwrap(),
+            if conflict { "a1\n" } else { "a0\n" }
+        );
+        assert_eq!(
+            std::fs::read_to_string(f.root.path().join("b.txt")).unwrap(),
+            if conflict { "b-user\n" } else { "b0\n" }
+        );
+        let changes = f.call("review.changes", json!({})).await;
+        for row in changes["changes"].as_array().unwrap() {
+            assert_eq!(
+                row["message"]["toolResult"]["details"]["review"]["state"],
+                if conflict { "active" } else { "rolledBack" }
+            );
+        }
+        if !conflict {
+            assert_eq!(result["changes"].as_array().unwrap().len(), 2);
+        }
+    }
+}
+
+#[tokio::test]
+async fn review_turn_rollback_restores_created_and_deleted_files_together() {
+    let f = Fixture::new().await;
+    f.user("turn", None).await;
+    std::fs::write(f.root.path().join("gone.txt"), "keep me\n").unwrap();
+    let pending = prepare_change(
+        f.data.path(),
+        &f.session,
+        "turn-removed",
+        Some(f.root.path()),
+        &ContainedRoots::new(),
+        "Write",
+        &json!({"path":"gone.txt"}),
+        false,
+    )
+    .unwrap()
+    .unwrap();
+    std::fs::remove_file(f.root.path().join("gone.txt")).unwrap();
+    let removed = finalize_change(&pending).unwrap();
+    f.tool("turn-removed", json!(removed), None, None).await;
+    let created = f.capture_path(f.root.path(), "new.txt", "turn-created", "new\n");
+    f.tool("turn-created", json!(created), None, None).await;
+
+    let result = f
+        .call(
+            "review.rollbackTurn",
+            json!({"snapshotIds":[removed.snapshot_id, created.snapshot_id]}),
+        )
+        .await;
+    assert_eq!(result["status"], "rolledBack");
+    assert_eq!(
+        std::fs::read_to_string(f.root.path().join("gone.txt")).unwrap(),
+        "keep me\n"
+    );
+    assert!(!f.root.path().join("new.txt").exists());
 }
 
 #[tokio::test]
