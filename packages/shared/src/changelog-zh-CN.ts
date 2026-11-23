@@ -2,6 +2,18 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "【新增·语义桥接（SEMANTIC_BRIDGES）】query 里只要出现桥接表 key（动物/宠物/猫咪/小猫/狗/音乐/部署/发布/喜欢），自动注入相关词（例如 query「动物」→ 扩展出 猫/猫咪/小猫/宠物/pet/animal），让记忆里的「猫咪年糕」被「你喜欢什么动物」命中，**不需要用户手动填 keywords**。桥接表宿主本地，无外部模型调用、无额外延迟。",
+      "【新增·记忆 keywords 字段（可选手动同义词）】MemoryEntry 加 keywords 字段（Space/Comma 分隔），MemorySettings 页有输入框，MemorySave tool schema 也接受 keywords。权重：title=3.0 / keywords=2.0 / content=1.0。自动语义桥接覆盖常用场景，keywords 用于小众/领域特定词汇。",
+      "【新增·上下文压缩阈值可配置】Settings → Behavior → Context Compaction，可选 80%/85%/90% 触发阈值；Composer 旁边 ContextUsageInspector 加「立即压缩」按钮手动触发。",
+      "【新增·记忆检索测试覆盖】新增两个测试：semantic_bridge_extends_query_tokens_for_lexical_gap（双向：动物→猫咪 / 猫→动物群）、keywords_bridge_lexical_gaps_between_query_and_content；修复 memory::tests::save() 辅助函数因新增 keywords 字段而编译失败。",
+      "【修复·记忆检索 BM25 IDF 公式】短 token（中文 bigram 全是 2 字）的 IDF 在记忆库少于 3 条时为负数 ln(0.5)=-0.693，导致所有字面完全匹配的条目被 `score > 0.0` 过滤掉——存了「年糕」问「猫叫什么名字」零命中。现在 IDF 永远非负：`1.0 + ln((N+1)/(N+2))`，corpus 越大越接近 1.0。",
+      "【调整】memory.search limit 从 5 提到 15，每轮可注入更多检索结果。",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-11-23",
     highlights: [
