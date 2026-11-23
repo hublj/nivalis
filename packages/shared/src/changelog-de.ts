@@ -2,6 +2,51 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "Verdichtung behält die neuesten Durchläufe wörtlich hinter der Zusammenfassung, inklusive Assistentenmeldungen und Werkzeugeergebnissen, automatisch wie manuell. Eine Meldung über dem Budget wird gekürzt, Aufruf und Ergebnis bleiben gepaart. Einstellungen → Verhalten → Kontextverdichtung bietet „Behaltene Durchläufe“ 0/1/2/3.",
+      "Rollback geschieht jetzt an Ort und Stelle: kein neues Gespräch, kein Wiederherstellungszweig; der letzte Durchlauf wird entfernt, die ältere Historie bleibt byte-identisch.",
+      "Standardmäßig nur das Gespräch. Dateien bleiben geändert, die Bestätigung nennt die Anzahl, und der Verlauf endet mit einer schlichten Aussage zum aktuellen Arbeitsbereich.",
+      "„Dateien dieses Durchlaufs ebenfalls wiederherstellen“ stellt alle Dateien in einer Transaktion wieder her und entfernt dann das Gespräch; ein Konflikt oder Schreibfehler lässt alles unverändert. Sicherungen lassen sich im selben Panel abschalten oder auf die letzten 1–3 Durchläufe begrenzen; ein Projekt behält höchstens 200 MB.",
+      "Kein Rückgängigmachen und keine Rollback-Historie; mehrere Schritte liegen bei Ihnen, begrenzt durch die behaltenen Sicherungen.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "Neu: letzten Durchlauf aus dem Composer zurückrollen. Gespräch und Dateien, nur Gespräch oder nur Dateien; vorher wird ein Wiederherstellungszweig gespeichert, ein Dateikonflikt stoppt.",
+      "Behoben: Gedächtnissuche nutzt echte IDF, Stoppwörter, Relevanzschwelle und echte Feldlängen; generische Wörter ziehen nicht mehr die halbe Ablage ein.",
+      "Neu: MemorySave deklariert ein keywords-Argument und bittet das Modell, beim Speichern Synonyme zu füllen — im selben Durchlauf, ohne zusätzlichen Modellaufruf.",
+      "Verbessert: gemountete und gefundene Erinnerungen werden nur injiziert, wenn der sichtbare Verlauf sie nicht schon enthält, und nach einer Verdichtung erneut.",
+      "Architektur: stabiler Präfix plus dynamischer Anhang — Skills mit heißem Index und kaltem Text, MCP nur als Namen, Erinnerungen am Ende. Details in 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "Neu: semantische Brücken erweitern eine Anfrage um verwandte Wörter ohne Embedding-Modell; Erinnerungen haben ein optionales keywords-Feld mit doppeltem Gewicht.",
+      "Neu: die Verdichtungsschwelle ist auf 80/85/90 % einstellbar, mit manueller Aktion neben der Kontextanzeige.",
+      "Behoben: die BM25-IDF konnte bei sehr kleinen Ablagen negativ werden und wörtliche Treffer ausfiltern; sie ist jetzt nie negativ.",
+      "Angepasst: memory.search liefert bis zu 15 Einträge pro Durchlauf statt 5.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — erste eigenständige Veröffentlichung, abgezweigt von pi-desktop 0.27.4.",
+      "Engine: pi-agent-core, pi-ai, pi-coding-agent und pi-mcp in 1.5.2, synchron zum Upstream.",
+      "Einheitliche Marke: Pakete @xueer/*, Datenverzeichnis ~/.xueer, Umgebungsvariablen XUEER_*, IPC-Präfix xueer/, host-core-Binärdatei xueer-host-core.",
+      "Automatische Übernahme alter Daten entfernt; nur ~/.xueer wird erkannt.",
+      "Gebündelte Plugins heißen xueer.browser, xueer.file-manager, xueer.official-enhancements.",
+      "Plugin-Marktplatz bleibt erhalten; Standard ist AIUO-Net, umschaltbar über XUEER_PLUGIN_MARKET_URL.",
+      "FindFiles, MemorySave/MemorySearch, eigener Hintergrund und weitere Funktionen bleiben erhalten.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

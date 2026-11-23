@@ -2,6 +2,51 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const ptBREntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "A compactação agora mantém literalmente os turnos mais recentes atrás do resumo, incluindo mensagens do assistente e resultados de ferramentas, automática e manual. Uma mensagem acima do orçamento é truncada e chamadas e resultados continuam pareados. Configurações → Comportamento → Compactação de contexto ganhou «Turnos retidos» 0/1/2/3.",
+      "A reversão acontece no lugar: não cria sessão nem ramo de restauração; remove o último turno e o histórico anterior continua idêntico byte a byte.",
+      "Somente conversa por padrão. Os arquivos ficam modificados, a confirmação informa quantos mudaram e a transcrição termina com uma frase sobre o estado atual do espaço de trabalho.",
+      "Marcar «Restaurar também os arquivos deste turno» restaura todos em uma transação e depois remove a conversa; conflito ou falha de escrita não altera nada. Os backups podem ser desligados ou limitados aos últimos 1–3 turnos no mesmo painel; um projeto mantém no máximo 200 MB.",
+      "Não há desfazer nem histórico de reversões; voltar vários turnos é sua escolha, limitada pelos backups retidos.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "Novo: reverter o último turno pelo compositor. Conversa e arquivos, só conversa ou só arquivos; antes é salvo um ramo de restauração e um conflito de arquivo interrompe.",
+      "Corrigido: a busca de memória usa IDF real, palavras vazias, piso de relevância e comprimentos reais; palavras genéricas não puxam metade do armazenamento.",
+      "Novo: MemorySave declara o argumento keywords e pede sinônimos ao salvar, no mesmo turno e sem chamada extra.",
+      "Melhorado: memórias montadas e recuperadas só são injetadas quando o histórico visível não as contém, e novamente após uma compactação.",
+      "Arquitetura: prefixo estável e cauda dinâmica — skills com índice quente e corpo frio, MCP só nomes e memória no fim. Detalhes em 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "Novo: pontes semânticas ampliam a consulta com palavras relacionadas sem modelo de embeddings; memórias ganharam keywords opcionais com peso duplo.",
+      "Novo: o limite de compactação é configurável em 80/85/90%, com ação manual ao lado do inspetor de contexto.",
+      "Corrigido: o IDF do BM25 podia ficar negativo em acervos pequenos e anular correspondências literais; agora nunca é negativo.",
+      "Ajustado: memory.search retorna até 15 entradas por turno em vez de 5.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — primeira versão independente, derivada do pi-desktop 0.27.4.",
+      "Motor: pi-agent-core, pi-ai, pi-coding-agent e pi-mcp em 1.5.2, sincronizados com o upstream.",
+      "Marca unificada: pacotes @xueer/*, dados em ~/.xueer, variáveis XUEER_*, prefixo IPC xueer/, binário xueer-host-core.",
+      "Migração automática de dados antigos removida; apenas ~/.xueer é reconhecido.",
+      "Plugins incluídos passam a xueer.browser, xueer.file-manager e xueer.official-enhancements.",
+      "O marketplace de plugins permanece; catálogo padrão AIUO-Net, alterável por XUEER_PLUGIN_MARKET_URL.",
+      "FindFiles, MemorySave/MemorySearch, fundo personalizado e outros recursos continuam.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

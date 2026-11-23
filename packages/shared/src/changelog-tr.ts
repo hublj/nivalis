@@ -2,6 +2,51 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "Sıkıştırma artık özetin arkasında en yeni turları birebir koruyor; asistan mesajları ve araç sonuçları dahil, otomatik ve manuel. Bütçeyi aşan mesaj kısaltılır, çağrı ve sonuç eşleşmesi korunur. Ayarlar → Davranış → Bağlam sıkıştırma bölümüne «Saklanan turlar» 0/1/2/3 eklendi.",
+      "Geri alma artık yerinde: yeni oturum veya geri yükleme dalı oluşturmaz; son turu kaldırır, önceki geçmiş bayt bayt aynı kalır.",
+      "Varsayılan yalnızca konuşma. Dosyalar değişmiş kalır, onay kaç dosyanın değiştiğini söyler ve transkript çalışma alanının güncel durumunu belirten bir cümleyle biter.",
+      "«Bu turun dosyalarını da geri yükle» işaretlenirse tüm dosyalar tek işlemde geri yüklenir, sonra konuşma kaldırılır; çakışma veya yazma hatası hiçbir dosyayı değiştirmez. Aynı panelden yedekler kapatılabilir veya son 1–3 turla sınırlanabilir; bir proje en fazla 200 MB tutar.",
+      "Geri almayı geri alma ve geri alma geçmişi yoktur; birkaç tur geri gitmek sizin seçiminizdir ve saklanan yedeklerle sınırlıdır.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "Yeni: son turu yazma alanından geri alın. Konuşma ve dosyalar, yalnız konuşma veya yalnız dosyalar; önce geri yükleme dalı kaydedilir, dosya çakışması işlemi durdurur.",
+      "Düzeltme: bellek araması gerçek IDF, etkisiz kelimeler, alaka eşiği ve gerçek uzunluklar kullanır; genel kelimeler artık deponun yarısını çekmez.",
+      "Yeni: MemorySave keywords argümanını bildirir ve kaydederken eşanlamlıları doldurmasını ister; aynı turda, ek model çağrısı olmadan.",
+      "İyileştirme: takılı ve bulunan anılar yalnızca görünür geçmişte yoksa enjekte edilir ve sıkıştırmadan sonra bir kez yeniden eklenir.",
+      "Mimari: sabit önek ve dinamik kuyruk — beceriler sıcak dizin/soğuk gövde, MCP yalnız ad, bellek sonda. Ayrıntılar 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "Yeni: anlamsal köprüler, gömme modeli olmadan sorguyu ilgili kelimelerle genişletir; bellek girdilerine isteğe bağlı keywords alanı (iki kat ağırlık) eklendi.",
+      "Yeni: sıkıştırma eşiği %80/85/90 olarak ayarlanabilir; bağlam göstergesi yanında elle sıkıştırma düğmesi var.",
+      "Düzeltme: küçük depolarda BM25 IDF negatif olup birebir eşleşmeleri sıfırlıyordu; artık her zaman negatif değil.",
+      "Ayar: memory.search tur başına 5 yerine en fazla 15 girdi döndürür.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — pi-desktop 0.27.4'ten çatallanan ilk bağımsız sürüm.",
+      "Motor: pi-agent-core, pi-ai, pi-coding-agent ve pi-mcp 1.5.2, üst kaynakla eşitlenmiş.",
+      "Birleşik marka: @xueer/* paketleri, ~/.xueer veri dizini, XUEER_* ortam değişkenleri, xueer/ IPC öneki, xueer-host-core ikilisi.",
+      "Eski verilerin otomatik taşınması kaldırıldı; yalnızca ~/.xueer tanınır.",
+      "Paketli eklentiler xueer.browser, xueer.file-manager, xueer.official-enhancements oldu.",
+      "Eklenti mağazası korunur; varsayılan AIUO-Net, XUEER_PLUGIN_MARKET_URL ile değiştirilebilir.",
+      "FindFiles, MemorySave/MemorySearch, özel arka plan ve diğer özellikler korunur.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

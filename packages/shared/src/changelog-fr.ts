@@ -2,6 +2,51 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const frEntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "La compaction conserve désormais mot pour mot les tours les plus récents derrière le résumé, messages de l’assistant et résultats d’outils compris, en automatique comme en manuel. Un message au-delà du budget est tronqué et les appels restent appairés. Réglages → Comportement → Compactage du contexte ajoute « Tours conservés » 0/1/2/3.",
+      "L’annulation se fait sur place : plus de session ni de branche de restauration ; le dernier tour est retiré et l’historique antérieur reste identique à l’octet près.",
+      "Conversation seule par défaut. Les fichiers restent modifiés, la confirmation indique combien ont changé et la transcription se termine par une phrase sur l’état actuel de l’espace de travail.",
+      "Cocher « Restaurer aussi les fichiers de ce tour » restaure tous les fichiers en une transaction, puis retire la conversation ; un conflit ou un échec d’écriture ne touche à rien. Les sauvegardes peuvent être désactivées ou limitées aux 1–3 derniers tours depuis le même panneau ; un projet garde au plus 200 Mo.",
+      "Pas d’annulation ni d’historique ; reculer de plusieurs tours reste votre choix, borné par les sauvegardes conservées.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "Nouveau : annuler le dernier tour depuis le composeur. Conversation et fichiers, conversation seule ou fichiers seuls ; une branche de restauration est d’abord enregistrée et un conflit de fichier arrête l’opération.",
+      "Corrigé : la recherche mémoire utilise un vrai IDF, des mots vides, un seuil de pertinence et des longueurs réelles ; les mots génériques n’aspirent plus la moitié du stock.",
+      "Nouveau : MemorySave déclare un argument keywords et demande au modèle de remplir des synonymes à l’enregistrement, dans le même tour et sans appel supplémentaire.",
+      "Amélioré : les mémoires montées ou retrouvées ne sont injectées que si l’historique visible ne les contient pas, et réinjectées après une compaction.",
+      "Architecture : préfixe stable et queue dynamique — skills à index chaud et corps froid, MCP en noms seuls, mémoire en fin de contexte. Détails dans 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "Nouveau : des ponts sémantiques élargissent la requête avec des mots liés sans modèle d’embedding ; les mémoires gagnent un champ keywords optionnel de poids double.",
+      "Nouveau : le seuil de compaction est réglable à 80/85/90 %, avec une action manuelle près de l’inspecteur de contexte.",
+      "Corrigé : l’IDF BM25 pouvait être négatif sur de petits stocks et annuler les correspondances littérales ; il n’est plus jamais négatif.",
+      "Ajusté : memory.search renvoie jusqu’à 15 entrées par tour au lieu de 5.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — première version autonome, issue d’un fork de pi-desktop 0.27.4.",
+      "Moteur : pi-agent-core, pi-ai, pi-coding-agent et pi-mcp en 1.5.2, synchronisés avec l’amont.",
+      "Marque unifiée : paquets @xueer/*, données ~/.xueer, variables XUEER_*, préfixe IPC xueer/, binaire xueer-host-core.",
+      "Migration automatique des anciennes données supprimée ; seul ~/.xueer est reconnu.",
+      "Les plugins fournis deviennent xueer.browser, xueer.file-manager, xueer.official-enhancements.",
+      "La place de marché des plugins est conservée ; catalogue AIUO-Net par défaut, modifiable via XUEER_PLUGIN_MARKET_URL.",
+      "FindFiles, MemorySave/MemorySearch, fond personnalisé et les autres fonctions restent disponibles.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

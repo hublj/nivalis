@@ -2,6 +2,51 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "La compactación conserva literalmente los turnos más recientes tras el resumen, con mensajes del asistente y resultados de herramientas, tanto automática como manual. Un mensaje que supera el presupuesto se trunca y las llamadas siguen emparejadas. Ajustes → Comportamiento → Compactación de contexto añade «Turnos conservados» 0/1/2/3.",
+      "La reversión ahora ocurre en el sitio: no crea sesión ni rama de restauración; elimina el último turno y el historial anterior queda idéntico byte a byte.",
+      "Solo conversación por defecto. Los archivos conservan su estado modificado, la confirmación indica cuántos cambiaron y la transcripción termina con una frase sobre el estado actual del espacio de trabajo.",
+      "«Restaurar también los archivos de este turno» restaura todos en una transacción y luego elimina la conversación; un conflicto o fallo de escritura deja todo intacto. Las copias se pueden desactivar o limitar a los últimos 1–3 turnos desde el mismo panel; un proyecto conserva como máximo 200 MB.",
+      "No hay deshacer ni historial de reversiones; retroceder varios turnos es decisión suya, limitada por las copias conservadas.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "Nuevo: revertir el último turno desde el compositor. Conversación y archivos, solo conversación o solo archivos; antes se guarda una rama de restauración y un conflicto de archivo detiene la operación.",
+      "Corregido: la búsqueda de memoria usa IDF real, palabras vacías, umbral de relevancia y longitudes reales; las palabras genéricas ya no arrastran medio almacén.",
+      "Nuevo: MemorySave declara un argumento keywords y pide al modelo rellenar sinónimos al guardar, en el mismo turno y sin llamada extra.",
+      "Mejorado: las memorias montadas y recuperadas solo se inyectan si el historial visible no las contiene, y se repiten tras una compactación.",
+      "Arquitectura: prefijo estable más cola dinámica: skills con índice caliente y cuerpo frío, MCP solo nombres y memoria al final. Detalles en 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "Nuevo: puentes semánticos amplían la consulta con palabras relacionadas sin modelo de embeddings; las memorias tienen un campo opcional keywords con doble peso.",
+      "Nuevo: el umbral de compactación es configurable en 80/85/90 %, con acción manual junto al inspector de contexto.",
+      "Corregido: el IDF de BM25 podía ser negativo en almacenes pequeños y anular coincidencias literales; ahora nunca es negativo.",
+      "Ajustado: memory.search devuelve hasta 15 entradas por turno en vez de 5.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — primera versión independiente, bifurcada de pi-desktop 0.27.4.",
+      "Motor: pi-agent-core, pi-ai, pi-coding-agent y pi-mcp en 1.5.2, sincronizados con el upstream.",
+      "Marca unificada: paquetes @xueer/*, directorio de datos ~/.xueer, variables XUEER_*, prefijo IPC xueer/, binario xueer-host-core.",
+      "Se elimina la migración automática de datos antiguos; solo se reconoce ~/.xueer.",
+      "Los plugins incluidos pasan a xueer.browser, xueer.file-manager y xueer.official-enhancements.",
+      "El mercado de plugins se conserva; catálogo predeterminado AIUO-Net, cambiable con XUEER_PLUGIN_MARKET_URL.",
+      "Se mantienen FindFiles, MemorySave/MemorySearch, fondo personalizado y demás funciones.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [
