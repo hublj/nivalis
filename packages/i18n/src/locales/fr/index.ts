@@ -510,6 +510,7 @@ export const fr = {
     "rollbackHint": "Conversation uniquement par défaut ; cochez pour restaurer aussi les fichiers de ce tour.",
     "rollbackIncludeFiles": "Restaurer aussi les fichiers de ce tour",
     "rollbackFilesStay": "Les fichiers resteront tels quels.",
+    "rollbackWorkspaceNote": "État de l’espace de travail : les fichiers modifiés par un travail antérieur le restent sur le disque ; l’arbre de travail n’est pas propre. Lis un fichier avant de supposer son contenu.",
     "rollbackFilesCount": "{{count}} fichier modifié pendant ce tour",
     "rollbackFilesMore": "… et {{count}} de plus",
     "rollbackNoFiles": "Ce tour n'a modifié aucun fichier de l'espace de travail.",

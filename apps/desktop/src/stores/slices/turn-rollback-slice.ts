@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 import { sessionAllows } from "../../lib/remote-session-safety";
 import {
   activeRollbackFiles,
+  needsWorkspaceNote,
   planLastTurnRollback,
   rollbackAnchorId,
   type TurnRollbackFile,
@@ -114,6 +115,25 @@ export function createTurnRollbackSlice({
       if (get().messages.some((message) => message.id === plan.userMessageId)) {
         get().showToast(i18n.t("chat.rollbackFailed"), { variant: "error" });
         return false;
+      }
+
+      // A conversation-only rollback leaves the turn's file writes on disk.
+      // End the transcript with what the workspace actually looks like now, so
+      // the next request cannot treat those files as untouched.
+      if (needsWorkspaceNote(scope, files)) {
+        try {
+          const note = await api.sessionAppendSystemNote({
+            sessionId,
+            content: i18n.t("chat.rollbackWorkspaceNote"),
+          });
+          set((current) =>
+            current.activeSessionId === sessionId
+              ? { messages: [...current.messages, note] }
+              : {},
+          );
+        } catch {
+          // The rollback already landed; a missing note must not fail it.
+        }
       }
 
       get().showToast(

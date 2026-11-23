@@ -108,3 +108,18 @@ export function activeRollbackFiles(
 ): TurnRollbackFile[] {
   return plan.files.filter((file) => file.active);
 }
+
+/**
+ * Whether a conversation-only rollback must end with a workspace state note.
+ *
+ * The removed turn took its tool calls out of model context while its file
+ * writes stay on disk. Without a note the next request looks like a clean
+ * workspace, so the model may assume a file it never wrote. Restoring the
+ * files instead needs no note: the workspace matches the remaining history.
+ */
+export function needsWorkspaceNote(
+  scope: TurnRollbackScope,
+  files: readonly TurnRollbackFile[],
+): boolean {
+  return scope === "conversation" && files.length > 0;
+}

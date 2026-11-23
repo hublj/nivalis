@@ -510,6 +510,7 @@ export const es = {
     "rollbackHint": "Solo la conversación de forma predeterminada; marca la casilla para restaurar también los archivos de este turno.",
     "rollbackIncludeFiles": "Restaurar también los archivos de este turno",
     "rollbackFilesStay": "Los archivos permanecerán como están.",
+    "rollbackWorkspaceNote": "Estado del espacio de trabajo: los archivos modificados por trabajo anterior siguen modificados en disco; el árbol de trabajo no está limpio. Lee un archivo antes de asumir su contenido.",
     "rollbackFilesCount": "{{count}} archivo modificado en este turno",
     "rollbackFilesMore": "… y {{count}} más",
     "rollbackNoFiles": "Este turno no modificó archivos del espacio de trabajo.",

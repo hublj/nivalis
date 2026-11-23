@@ -1,5 +1,6 @@
 import { shell } from "electron";
 import type { ModeCatalogService } from "../runtime/mode-catalog";
+import { randomUUID } from "node:crypto";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import {
@@ -581,6 +582,25 @@ export function registerSessionIpc({
         }),
         { strictDrain: true, didRewrite: (result) => result.deleted },
       );
+    },
+  );
+  handle(
+    IPC.invoke.sessionAppendSystemNote,
+    async (input: { sessionId: string; content: string }) => {
+      if (!host) throw new Error("host unavailable");
+      const sessionId = String(input?.sessionId || "");
+      const content = String(input?.content || "").trim();
+      if (!sessionId) throw new Error("sessionId required");
+      if (!content) throw new Error("content required");
+      const message = {
+        id: randomUUID(),
+        role: "system" as const,
+        content,
+        status: "complete" as const,
+        createdAt: new Date().toISOString(),
+      };
+      await host.call("session.appendMessage", { sessionId, message });
+      return message;
     },
   );
   handle(

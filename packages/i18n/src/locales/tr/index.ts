@@ -522,6 +522,7 @@ export const tr = {
     rollbackHint: "Varsayılan olarak yalnızca konuşma; bu turun dosyalarını da geri yüklemek için işaretleyin.",
     rollbackIncludeFiles: "Bu turun dosyalarını da geri yükle",
     rollbackFilesStay: "Dosyalar olduğu gibi kalır.",
+    rollbackWorkspaceNote: "Çalışma alanı durumu: önceki çalışmanın değiştirdiği dosyalar diskte değişmiş olarak duruyor; çalışma ağacı temiz değil. Bir dosyanın içeriğini varsaymadan önce okuyun.",
     rollbackFilesCount: "Bu turda {{count}} dosya değişti",
     rollbackFilesMore: "… ve {{count}} tane daha",
     rollbackNoFiles: "Bu tur çalışma alanındaki hiçbir dosyayı değiştirmedi.",

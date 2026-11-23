@@ -510,6 +510,7 @@ export const de = {
     "rollbackHint": "Standardmäßig nur das Gespräch; mit Häkchen werden auch die Dateien dieses Durchlaufs wiederhergestellt.",
     "rollbackIncludeFiles": "Dateien dieses Durchlaufs ebenfalls wiederherstellen",
     "rollbackFilesStay": "Dateien bleiben unverändert.",
+    "rollbackWorkspaceNote": "Arbeitsbereich: Von früherer Arbeit geänderte Dateien liegen weiterhin geändert auf der Festplatte; der Arbeitsbaum ist nicht sauber. Lies eine Datei, bevor du ihren Inhalt annimmst.",
     "rollbackFilesCount": "{{count}} Datei in diesem Durchlauf geändert",
     "rollbackFilesMore": "… und {{count}} weitere",
     "rollbackNoFiles": "Dieser Durchlauf hat keine Dateien im Arbeitsbereich geändert.",

@@ -2461,9 +2461,12 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 - **Expected**: The entry hides while an agent is running. No mode creates a
   session, a restore-point branch, or a rollback history. Conversation-only
   removes the last user message and its answers while workspace files keep
-  their modified state; the panel names how many files the turn changed.
-  With the checkbox ticked, every file the turn changed is restored in one
-  host transaction before the messages are dropped. A file changed on disk
+  their modified state; the panel names how many files the turn changed, and
+  one system note at the transcript ends states that those files are still
+  modified without naming the rollback. With the checkbox ticked, every file
+  the turn changed is restored in one
+  host transaction before the messages are dropped, and no state note is added.
+  A file changed on disk
   after the turn stops the whole commit: every other file keeps the bytes the
   turn left behind, the conflict is reported, and the conversation is not
   dropped. The success toast reports the restored file count, and there is no

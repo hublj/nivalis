@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   activeRollbackFiles,
+  needsWorkspaceNote,
   planLastTurnRollback,
   rollbackAnchorId,
 } from "../src/lib/turn-rollback.ts";
@@ -129,4 +130,14 @@ test("a file created and then edited in the same turn reports as added", () => {
     tool("t2", { status: "modified" }),
   ]);
   assert.equal(plan?.files[0].status, "added");
+});
+
+test("only a conversation-only rollback with file changes needs a state note", () => {
+  const plan = planLastTurnRollback([user("u1"), tool("t1")]);
+  const files = activeRollbackFiles(plan);
+  assert.equal(files.length, 1);
+  assert.equal(needsWorkspaceNote("conversation", files), true);
+  assert.equal(needsWorkspaceNote("both", files), false);
+  assert.equal(needsWorkspaceNote("files", files), false);
+  assert.equal(needsWorkspaceNote("conversation", []), false);
 });

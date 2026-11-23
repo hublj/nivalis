@@ -512,6 +512,7 @@ export const ptBR = {
     rollbackHint: "Somente a conversa por padrão; marque a caixa para restaurar também os arquivos deste turno.",
     rollbackIncludeFiles: "Restaurar também os arquivos deste turno",
     rollbackFilesStay: "Os arquivos permanecerão como estão.",
+    rollbackWorkspaceNote: "Estado do espaço de trabalho: arquivos alterados por trabalho anterior continuam modificados no disco; a árvore de trabalho não está limpa. Leia um arquivo antes de presumir seu conteúdo.",
     rollbackFilesCount: "{{count}} arquivo alterado neste turno",
     rollbackFilesMore: "… e mais {{count}}",
     rollbackNoFiles: "Este turno não alterou arquivos do espaço de trabalho.",

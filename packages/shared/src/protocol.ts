@@ -197,6 +197,7 @@ export const IPC = {
     modelConfigImportScan: "xueer/modelConfig/importScan",
     modelConfigImportRun: "xueer/modelConfig/importRun",
     sessionDeleteMessage: "xueer/session/deleteMessage",
+    sessionAppendSystemNote: "xueer/session/appendSystemNote",
     sessionRetractPendingPrompt: "xueer/session/retractPendingPrompt",
     sessionReplaceMessages: "xueer/session/replaceMessages",
     sessionSaveRevision: "xueer/session/saveRevision",

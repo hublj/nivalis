@@ -7,7 +7,7 @@ export const enEntries: ChangelogEntry[] = [
     highlights: [
       "Compaction now keeps the newest turns verbatim behind the summary, including assistant messages and tool results, for both automatic and manual compaction. A message that crosses the retained budget is truncated while tool calls and results stay paired. Settings → Behavior → Context compaction gained a Retained turns choice: 0/1/2/3, where 0 keeps only the summary.",
       "Rollback now happens in place: it no longer creates a session or a restore-point branch. The last turn is removed from the current session and the older history stays byte-identical, so its provider cache still hits.",
-      "Conversation only by default. Files keep their modified state and the confirmation names how many files the turn changed.",
+      "Conversation only by default. Files keep their modified state, the confirmation names how many files the turn changed, and the transcript ends with a plain statement of the workspace's current state.",
       "Ticking “Also restore this turn's files” restores every file the turn changed in one transaction, then removes the conversation. A file conflict or a write failure leaves them all untouched instead of halfway restored.",
       "There is no undo-rollback and no rollback history; stepping back several turns is your choice, bounded by the retained snapshots.",
     ],

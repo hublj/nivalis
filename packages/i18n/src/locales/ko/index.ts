@@ -522,6 +522,7 @@ export const ko = {
     rollbackHint: "기본은 대화만 되돌립니다. 체크하면 이번 턴의 파일도 함께 복원합니다.",
     rollbackIncludeFiles: "이번 턴의 파일도 함께 복원",
     rollbackFilesStay: "파일은 수정된 상태로 유지됩니다.",
+    rollbackWorkspaceNote: "작업 공간 상태: 이전 작업에서 바뀐 파일이 수정된 상태로 디스크에 남아 있으며 작업 트리는 깨끗하지 않습니다. 파일 내용을 가정하기 전에 먼저 읽으세요.",
     rollbackFilesCount: "이번 턴에서 파일 {{count}}개 변경됨",
     rollbackFilesMore: "…외 {{count}}개",
     rollbackNoFiles: "이번 턴에는 작업 공간 파일을 변경하지 않았습니다.",

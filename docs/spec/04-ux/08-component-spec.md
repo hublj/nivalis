@@ -2145,7 +2145,11 @@ Single message render — either user (plaintext) or assistant (markdown streami
   one host transaction. The host preflights every chain and current content
   first, so a conflict or a failed write leaves the whole workspace exactly as
   it was instead of halfway restored; a temporary pre-commit backup is what
-  undoes an applied write when a later one fails. There is no undo-rollback. A
+  undoes an applied write when a later one fails. A conversation-only rollback
+  that leaves changed files behind ends the transcript with one system note
+  describing the current workspace state — it never says the turn was rolled
+  back — so the next request cannot treat those files as untouched. Restoring
+  the files instead stays silent. There is no undo-rollback. A
   session that cannot edit messages and
   any turn without a preceding user message hide the entry entirely.
 - Tool-mediated assistant output uses one visual turn from the preceding user
