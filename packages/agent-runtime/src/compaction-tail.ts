@@ -195,15 +195,17 @@ export function replayRetainedTail(value: unknown): AgentMessage[] | undefined {
 export function selectRetainedLastTurn(
   messages: readonly AgentMessage[],
   maxTokens: number,
+  turns = 1,
 ): AgentMessage[] {
-  let start = -1;
+  const wanted = Number.isFinite(turns) ? Math.max(0, Math.floor(turns)) : 1;
+  if (wanted === 0 || maxTokens <= 0) return [];
+  const userIndices: number[] = [];
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index]?.role === "user") {
-      start = index;
-      break;
-    }
+    if (messages[index]?.role === "user") userIndices.push(index);
   }
-  if (start < 0 || maxTokens <= 0) return [];
+  if (!userIndices.length) return [];
+  // userIndices is newest-first: index 0 is the last turn, 1 the one before.
+  const start = userIndices[Math.min(wanted - 1, userIndices.length - 1)];
   const valid = messages
     .slice(start)
     .filter(isRetainedTailMessage)

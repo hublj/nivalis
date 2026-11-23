@@ -1793,6 +1793,8 @@ sklm: {
     autoCompaction: "自动压缩",
     autoCompactionDesc: "上下文达到下方触发阈值后，自动总结较早的对话历史。",
     compactionTriggerRatio: "触发阈值",
+    compactionRetainedTurns: "保留轮数",
+    compactionRetainedTurnsDesc: "压缩后原样保留最近几轮对话；0 表示只留摘要。",
     compactionTriggerRatioDesc: "模型上下文使用到多少时触发自动压缩。阈值越低，摘要越及时；阈值越高，保留的原始对话越多。",
     compactionRatio80: "80%",
     compactionRatio85: "85%",

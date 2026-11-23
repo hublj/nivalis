@@ -1793,6 +1793,8 @@ sklm: {
     autoCompaction: "Auto-compact",
     autoCompactionDesc: "Summarise earlier conversation history once the context reaches the trigger threshold below.",
     compactionTriggerRatio: "Trigger threshold",
+    compactionRetainedTurns: "保留輪數",
+    compactionRetainedTurnsDesc: "壓縮後原樣保留最近幾輪對話；0 表示只留摘要。",
     compactionTriggerRatioDesc: "How full the model context must be before auto-compaction starts. A lower threshold keeps summaries fresher; a higher one preserves more of the original conversation.",
     compactionRatio80: "80%",
     compactionRatio85: "85%",

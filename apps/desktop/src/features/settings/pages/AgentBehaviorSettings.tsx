@@ -127,6 +127,7 @@ export function AgentBehaviorSettings({
                   reserveTokens: settings.contextCompaction?.reserveTokens ?? 16384,
                   keepRecentTokens: settings.contextCompaction?.keepRecentTokens ?? 16000,
                   triggerRatio: settings.contextCompaction?.triggerRatio ?? 0.9,
+                  retainedTurns: settings.contextCompaction?.retainedTurns ?? 3,
                 },
               })
             }
@@ -153,6 +154,7 @@ export function AgentBehaviorSettings({
                   reserveTokens: settings.contextCompaction?.reserveTokens ?? 16384,
                   keepRecentTokens: settings.contextCompaction?.keepRecentTokens ?? 16000,
                   triggerRatio: Number(value),
+                  retainedTurns: settings.contextCompaction?.retainedTurns ?? 3,
                 },
               })
             }
@@ -160,6 +162,34 @@ export function AgentBehaviorSettings({
               { value: "0.8", label: t("settings.compactionRatio80") },
               { value: "0.85", label: t("settings.compactionRatio85") },
               { value: "0.9", label: t("settings.compactionRatio90") },
+            ]}
+            role="radiogroup"
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={t("settings.compactionRetainedTurns")}
+          description={t("settings.compactionRetainedTurnsDesc")}
+        >
+          <SegmentedControl
+            disabled={settings.contextCompaction?.enabled === false}
+            value={String(settings.contextCompaction?.retainedTurns ?? 3)}
+            label={t("settings.compactionRetainedTurns")}
+            onChange={(value) =>
+              void saveSettings({
+                contextCompaction: {
+                  enabled: settings.contextCompaction?.enabled !== false,
+                  reserveTokens: settings.contextCompaction?.reserveTokens ?? 16384,
+                  keepRecentTokens: settings.contextCompaction?.keepRecentTokens ?? 16000,
+                  triggerRatio: settings.contextCompaction?.triggerRatio ?? 0.9,
+                  retainedTurns: Number(value),
+                },
+              })
+            }
+            options={[
+              { value: "0", label: "0" },
+              { value: "1", label: "1" },
+              { value: "2", label: "2" },
+              { value: "3", label: "3" },
             ]}
             role="radiogroup"
           />

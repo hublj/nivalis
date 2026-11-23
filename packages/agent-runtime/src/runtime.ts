@@ -959,6 +959,14 @@ function compactionEnabled(value?: Partial<ContextCompactionSettings>): boolean 
   return value?.enabled !== false;
 }
 
+/** Default recent turns kept verbatim; the UI offers 0-3. */
+const DEFAULT_COMPACTION_RETAINED_TURNS = 3;
+
+function clampRetainedTurns(value?: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_COMPACTION_RETAINED_TURNS;
+  return Math.min(3, Math.max(0, Math.floor(value as number)));
+}
+
 /**
  * The two compaction families Codex has. `summary` spends a model request on a
  * structured summary of the boundary range; `fresh_window` rolls the context
@@ -2094,6 +2102,7 @@ export class DesktopAgentRuntime {
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
   private compactionTriggerRatio: number;
+  private compactionRetainedTurns: number;
   private readonly compactionStrategy: CompactionStrategy;
   private pendingUserMessageId?: string;
   private acceptingSteering = false;
@@ -2187,6 +2196,7 @@ export class DesktopAgentRuntime {
     this.projectMemory = opts.projectMemory?.trim() || undefined;
     this.compactionEnabled = compactionEnabled(opts.compactionSettings);
     this.compactionTriggerRatio = clampAutoCompactionTriggerRatio(opts.compactionSettings?.triggerRatio);
+    this.compactionRetainedTurns = clampRetainedTurns(opts.compactionSettings?.retainedTurns);
     this.compactionStrategy = resolveCompactionStrategy(opts.compactionStrategy);
 
     this.rebuildToolCatalog();
@@ -7341,6 +7351,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   setCompactionSettings(settings?: ContextCompactionSettings): void {
     this.compactionEnabled = compactionEnabled(settings);
     this.compactionTriggerRatio = clampAutoCompactionTriggerRatio(settings?.triggerRatio);
+    this.compactionRetainedTurns = clampRetainedTurns(settings?.retainedTurns);
     this.pendingModelCompaction = false;
     this.rebuildToolCatalog();
     this.setAgentTools(this.activeTools());
@@ -7550,7 +7561,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       messagesToSummarize,
       turnPrefixMessages: [],
       isSplitTurn: false,
-      retainedTail: selectRetainedLastTurn(messagesToSummarize, retainedUserTokens),
+      retainedTail: selectRetainedLastTurn(
+        messagesToSummarize,
+        retainedUserTokens,
+        this.compactionRetainedTurns,
+      ),
       fileOps,
     };
   }

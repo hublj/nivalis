@@ -5,7 +5,7 @@ export const enEntries: ChangelogEntry[] = [
     version: "1.2.1",
     date: "2026-11-23",
     highlights: [
-      "Compaction now keeps the newest turn verbatim behind the summary — from the last user message through the end, including assistant messages and tool results — for both automatic and manual compaction. A message that crosses the retained budget is truncated while tool calls and results stay paired, so coding can continue from the exact last step.",
+      "Compaction now keeps the newest turns verbatim behind the summary, including assistant messages and tool results, for both automatic and manual compaction. A message that crosses the retained budget is truncated while tool calls and results stay paired. Settings → Behavior → Context compaction gained a Retained turns choice: 0/1/2/3, where 0 keeps only the summary.",
       "Rollback now happens in place: it no longer creates a session or a restore-point branch. The last turn is removed from the current session and the older history stays byte-identical, so its provider cache still hits.",
       "Conversation only by default. Files keep their modified state and the confirmation names how many files the turn changed.",
       "Ticking “Also restore this turn's files” restores the turn's files first, then removes the conversation. A file conflict stops the sequence instead of overwriting.",

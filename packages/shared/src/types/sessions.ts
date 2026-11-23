@@ -116,6 +116,12 @@ export type ContextCompactionSettings = {
   keepRecentTokens: number;
   /** Auto-compaction trigger ratio of the hard limit budget (0.8-0.95). */
   triggerRatio?: number;
+  /**
+   * How many recent turns stay verbatim behind a checkpoint summary.
+   * One turn only lets the model repeat the last step; two or three let it
+   * see why an earlier attempt failed. Absent means the runtime default.
+   */
+  retainedTurns?: number;
 };
 
 export type ContextCompactionRecord = {

@@ -71,6 +71,25 @@ describe("selectRetainedLastTurn", () => {
     expect(kept.map((message) => message.role)).toEqual(["user", "assistant"]);
   });
 
+  it("keeps several turns when the setting asks for them", () => {
+    const messages = [
+      user("first"),
+      assistant("first answer"),
+      user("second"),
+      assistant("second answer"),
+      user("third"),
+      assistant("third answer"),
+    ];
+    const kept = selectRetainedLastTurn(messages, 10_000, 2);
+    expect(kept[0]).toEqual(messages[2]);
+    expect(kept).toHaveLength(4);
+  });
+
+  it("keeps only the summary when the setting is zero", () => {
+    const messages = [user("task"), assistant("answer")];
+    expect(selectRetainedLastTurn(messages, 10_000, 0)).toEqual([]);
+  });
+
   it("returns nothing when the history has no user message", () => {
     expect(
       selectRetainedLastTurn([assistant("orphan answer")], 10_000),
