@@ -2132,6 +2132,19 @@ Single message render — either user (plaintext) or assistant (markdown streami
   even when the text is unchanged, so the replaced prompt and its whole
   answer tail are archived as a D109 revision and the pager walks back to
   the original exchange (D274).
+- Turn rollback entry: a quiet ghost control docked with the composer, above
+  the prompt shell and unavailable while the agent is working. It removes the
+  most recent turn **in place** — it never creates a session, a backup branch,
+  or a rollback history, so the older conversation stays byte-identical and its
+  provider cache still hits. The default is conversation only: the turn's
+  messages are dropped and workspace files keep their modified state, which the
+  panel states together with the number of files the turn changed. Restoring
+  those files is an explicit “also restore this turn's files” checkbox; when it
+  is ticked, files are restored before the messages are deleted (the host
+  resolves a file's snapshot chain from the transcript), newest first, and a
+  conflict stops the sequence instead of continuing with a partially rewritten
+  workspace. There is no undo-rollback. A session that cannot edit messages and
+  any turn without a preceding user message hide the entry entirely.
 - Tool-mediated assistant output uses one visual turn from the preceding user
   message to the next user message. Intermediate provider message boundaries
   remain visible as ordered markdown fragments around activity disclosures but

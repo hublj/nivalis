@@ -2,6 +2,38 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-11-23",
+    highlights: [
+      "Compaction now keeps the newest turn verbatim behind the summary — from the last user message through the end, including assistant messages and tool results — for both automatic and manual compaction. A message that crosses the retained budget is truncated while tool calls and results stay paired, so coding can continue from the exact last step.",
+      "Rollback now happens in place: it no longer creates a session or a restore-point branch. The last turn is removed from the current session and the older history stays byte-identical, so its provider cache still hits.",
+      "Conversation only by default. Files keep their modified state and the confirmation names how many files the turn changed.",
+      "Ticking “Also restore this turn's files” restores the turn's files first, then removes the conversation. A file conflict stops the sequence instead of overwriting.",
+      "There is no undo-rollback and no rollback history; stepping back several turns is your choice, bounded by the retained snapshots.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-23",
+    highlights: [
+      "New: roll back the last turn from the composer. Choose conversation and files, conversation only, or files only. A restore-point branch is saved first, and a file conflict stops the rollback instead of overwriting.",
+      "Fixed: memory retrieval now uses real document-frequency IDF, stopword filtering, a relative relevance floor, and real average field lengths. Generic words no longer pull in half the store, and rare terms decide the ranking; synonym recall still depends on saved keywords.",
+      "New: MemorySave declares a keywords argument and asks the model to fill near-synonyms while saving. It happens in the same turn, so it costs no extra model call.",
+      "Improved: mounted memories and retrieved entries are injected only when the visible history does not already contain them, and are re-injected after a compaction summary replaces them. A long conversation no longer re-sends the same memory every turn.",
+      "Architecture: the context uses a stable prefix plus a dynamic tail — skills keep a hot index and a cold body, MCP tools stay name-only until ToolSearch activates them, and memory or large bodies are appended at the end. The full trade-off is recorded in 架构说明-上下文与缓存.md.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-23",
+    highlights: [
+      "New: semantic bridges extend a query with related words (for example 动物 reaches 猫咪) without an embedding model, and memory entries gained an optional keywords field matched at twice the body weight.",
+      "New: the compaction threshold is configurable at 80/85/90%, with a manual compact action next to the context usage inspector.",
+      "Fixed: the BM25 IDF could be negative for very small stores, which zeroed out literal matches; it is now always non-negative.",
+      "Adjusted: memory.search returns up to 15 entries per turn instead of 5.",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-11-23",
     highlights: [

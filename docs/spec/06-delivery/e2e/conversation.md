@@ -2450,6 +2450,29 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 - **Milestone**: M5
 - **Status**: Unit-covered (store/main truncate wiring tests); full scenario Draft
 
+## E2E-061b: Bottom rollback restores the most recent turn
+
+- **Preconditions**: An idle session whose last turn wrote at least one
+  workspace file through `Edit` or `Write`.
+- **Steps**: 1) Open the composer-docked rollback entry. 2) Confirm with the
+  default conversation-only mode. 3) Inspect the transcript, workspace, and
+  sidebar. 4) Repeat on a fresh turn with “also restore this turn's files”
+  ticked. 5) Edit one of those files by hand and repeat.
+- **Expected**: The entry hides while an agent is running. No mode creates a
+  session, a restore-point branch, or a rollback history. Conversation-only
+  removes the last user message and its answers while workspace files keep
+  their modified state; the panel names how many files the turn changed.
+  With the checkbox ticked, every file the turn changed is restored before
+  the messages are dropped. A file changed on disk after the turn stops the
+  sequence with a conflict report and the conversation is not dropped. The
+  success toast reports the restored file count, and there is no
+  undo-rollback entry.
+- **Specs linked**: `04-ux/08-component-spec.md`,
+  `03-runtime/04-data-storage.md`, `03-runtime/01-ipc-protocol.md`
+- **Acceptance**: C (chat stream), F (persistence)
+- **Milestone**: M5
+- **Status**: Unit-covered (`turn-rollback.test.mjs`); full scenario Draft
+
 ## E2E-062: Regenerate history pager restores prior variants
 
 - **Preconditions**: A session where an assistant answer was regenerated at least once.

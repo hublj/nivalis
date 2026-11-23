@@ -183,6 +183,49 @@ export function replayRetainedTail(value: unknown): AgentMessage[] | undefined {
   return pruneOrphanToolResults(messages.filter(isReplayableAssistant));
 }
 
+/**
+ * The newest turn, kept verbatim behind the checkpoint summary.
+ *
+ * Continuity needs more than a summary: the model must see the last user
+ * message, the assistant messages it produced, and their tool results to know
+ * where the work stopped. The window is bounded by `maxTokens`; the message
+ * that crosses the budget is truncated rather than dropped, and tool results
+ * without a retained call are pruned so the provider still accepts the tail.
+ */
+export function selectRetainedLastTurn(
+  messages: readonly AgentMessage[],
+  maxTokens: number,
+): AgentMessage[] {
+  let start = -1;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === "user") {
+      start = index;
+      break;
+    }
+  }
+  if (start < 0 || maxTokens <= 0) return [];
+  const valid = messages
+    .slice(start)
+    .filter(isRetainedTailMessage)
+    .filter(isReplayableAssistant);
+  const owned = pruneOrphanToolResults(valid);
+  if (!owned.length) return [];
+  const selected: AgentMessage[] = [];
+  let remaining = maxTokens;
+  for (let index = owned.length - 1; index >= 0 && remaining > 0; index -= 1) {
+    const message = owned[index];
+    const tokens = messageTokens(message);
+    if (tokens <= remaining) {
+      selected.push(message);
+      remaining -= tokens;
+      continue;
+    }
+    selected.push(truncateMessageToTail(message, remaining));
+    remaining = 0;
+  }
+  return selected.reverse();
+}
+
 function findLatestUserIndex(messages: AgentMessage[]): number {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];

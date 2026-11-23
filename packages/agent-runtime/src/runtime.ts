@@ -280,6 +280,7 @@ import type { CustomSystemPrompt } from "./custom-system-prompt.js";
 import { projectMemoryPrompt } from "./project-memory-prompt.js";
 import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
+import { selectUnseenMemoryLines } from "./memory-injection.js";
 import {
   pluginSkillsPrompt,
   pluginSkillsPromptSections,
@@ -311,6 +312,7 @@ import {
   COMPACTION_RETAINED_TAIL_SHAPE,
   replayRetainedTail,
   selectRecentTail,
+  selectRetainedLastTurn,
 } from "./compaction-tail.js";
 import {
   mergeProviderHeaders,
@@ -409,6 +411,20 @@ function promptImages(input: RuntimePrompt): RuntimePromptAttachment[] {
       typeof attachment.data === "string" &&
       attachment.data.length > 0,
   );
+}
+
+/** Visible text of one agent message, used to detect an already-injected memory. */
+function agentMessageText(message: AgentMessage): string {
+  const content = (message as { content?: unknown }).content;
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  let text = "";
+  for (const block of content) {
+    if (!isRecord(block)) continue;
+    if (typeof block.text === "string") text += block.text;
+    else if (typeof block.thinking === "string") text += block.thinking;
+  }
+  return text;
 }
 
 /**
@@ -3552,9 +3568,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         case "PluginPack":
           return "Package a Xueer plugin directory into an installable dist/<id>-<version>.piplug. `directory` is workspace-relative. Runs the same validation as PluginCheck first and refuses to package a plugin with errors. Never build a .piplug with shell tools — the installer only accepts uncompressed archives.";
         case "MemorySearch":
-          return "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session.";
+          return "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session. Start with the user's own wording; if that returns nothing relevant, retry once with the everyday synonyms a person would use for the same idea.";
         case "MemorySave":
-          return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints.";
+          return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
         case "FindFiles":
           return "Fast indexed lookup of files by name or path fragment inside the workspace. Use this before Glob or a shell find when locating a file by name. Results are workspace-relative; matches in the file name rank above matches in the directory path. The index refreshes itself every few minutes.";
         default:
@@ -3690,6 +3706,12 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       MemorySave: {
         title: Type.Optional(Type.String({ description: "Short label" })),
         content: Type.String({ description: "The memory itself" }),
+        keywords: Type.Optional(
+          Type.String({
+            description:
+              "Space-separated alternative words and near-synonyms a future question might use for this subject, for example the everyday term for a technical one. Retrieval matches them with a lower weight than the user's own words.",
+          }),
+        ),
         scope: Type.Optional(
           Type.Union([Type.Literal("global"), Type.Literal("project"), Type.Literal("session")], {
             description: "Defaults to project when the session belongs to one, otherwise global",
@@ -7474,12 +7496,13 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    *   three are contiguous and ordered, so concatenating them loses nothing —
    *   and it is what makes dropping the tail safe: no message leaves the model
    *   context without the summary covering it.
-   * - The retained tail is rebuilt from the latest user message only when the
-   *   turn is still active. Completed turns retain no user messages: their
-   *   summary is authoritative, and the next prompt becomes the sole new
-   *   instruction after the checkpoint. Dropping assistant messages also drops
-   *   their `toolCall` blocks, and their results go with them in the same pass,
-   *   so no orphaned tool call can reach a provider.
+   * - The newest turn is retained verbatim behind the summary — the last user
+   *   message through the end, including assistant messages and tool results —
+   *   in both an active and a completed turn. A summary alone loses the exact
+   *   step the work stopped at, and the model then re-reads files to recover it.
+   *   The window is bounded by the retained-token budget; a message crossing it
+   *   is truncated, and tool results without a retained call are pruned so no
+   *   orphaned tool result can reach a provider.
    * - `firstKeptEntryId` points at the anchor the checkpoint is filed against.
    *   It is ours, not pi's (see `ShapedPreparation`): pi 0.84 takes its own
    *   boundary from the compaction entry, so this only feeds the persisted
@@ -7488,7 +7511,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   private codexShapedPreparation(
     preparation: CompactionPreparation,
     retainedUserTokens: number,
-    retentionMode: CompactionRetentionMode,
+    _retentionMode: CompactionRetentionMode,
   ): ShapedPreparation {
     // pi 0.84 replays a previous checkpoint's `retainedTail` as virtual entries
     // at the head of the compactable range, so those messages already arrive in
@@ -7517,18 +7540,17 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     for (const message of preparation.retainedTail) {
       collectMessageFileOperations(message, fileOps, executedCallIds);
     }
-    const latestUser = messagesToSummarize
-      .filter((message): message is UserMessage => message.role === "user")
-      .at(-1);
-    const candidates =
-      retentionMode === "active_turn" && latestUser ? [latestUser] : [];
+    // Continuity beats the summary-only shape: the newest turn survives whole
+    // so the next request can see the last user instruction, the assistant
+    // messages, and the tool results the work stopped at, in both auto and
+    // manual compaction.
     return {
       ...preparation,
       firstKeptEntryId: this.fullEntries.at(-1)?.id,
       messagesToSummarize,
       turnPrefixMessages: [],
       isSplitTurn: false,
-      retainedTail: selectRetainedUserMessages(candidates, retainedUserTokens),
+      retainedTail: selectRetainedLastTurn(messagesToSummarize, retainedUserTokens),
       fileOps,
     };
   }
@@ -7891,7 +7913,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       tokensBefore: preparation.tokensBefore,
       ...(usage ? { usage } : {}),
       retainedTail: preparation.retainedTail,
-      details: this.checkpointDetailsWithGeneration(details),
+      details: this.checkpointDetailsWithGeneration(
+        details,
+        preparation.retainedTail.length > 0,
+      ),
       providerId: this.provider.id,
       modelId: this.provider.modelId,
       createdAt: nowIso(),
@@ -7903,7 +7928,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * how many times a session has been compacted. A non-object `details` value
    * is nested rather than dropped: it belongs to whoever produced it.
    */
-  private checkpointDetailsWithGeneration(details: unknown): unknown {
+  private checkpointDetailsWithGeneration(
+    details: unknown,
+    hasRetainedTail = false,
+  ): unknown {
     const base =
       details && typeof details === "object" && !Array.isArray(details)
         ? (details as Record<string, unknown>)
@@ -7911,6 +7939,12 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           ? {}
           : { value: details };
     return {
+      // A successful checkpoint now carries a whole turn, not one user
+      // message. The shape marker is what tells a restart to replay it
+      // verbatim instead of narrowing it back.
+      ...(hasRetainedTail
+        ? { retainedTailShape: COMPACTION_RETAINED_TAIL_SHAPE }
+        : {}),
       ...base,
       generation: this.activeCompaction
         ? checkpointGeneration(this.activeCompaction.details) + 1
@@ -9691,9 +9725,20 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           : Promise.resolve([]),
       ]);
       const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));
-      const extra = retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id));
+      // Both blocks are injected at the tail so the stable prefix survives.
+      // They also stay in the transcript, so re-sending an unchanged line would
+      // only pay for a second copy of the same tokens; skip what history holds.
+      const historyText = this.agent.state.messages
+        .filter((message) => message.role === "user")
+        .map(agentMessageText)
+        .join("\n");
+      const freshMounted = selectUnseenMemoryLines(mounted, historyText);
+      const extra = selectUnseenMemoryLines(
+        retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id)),
+        historyText,
+      );
       const memoryText = [
-        this.memoryBlock(durableMemoryPrompt, mounted),
+        this.memoryBlock(durableMemoryPrompt, freshMounted),
         this.memoryBlock(retrievalMemoryPrompt, extra),
       ].filter(Boolean).join("\n\n");
       const rawContent = promptContent(modelInput);

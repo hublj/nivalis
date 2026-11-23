@@ -14,6 +14,7 @@
 use crate::db::{anyhow, canonical_project_path, now_ms, Database, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 
 const MEMORY_NAMESPACE: &str = "memory";
 const MEMORY_KEY: &str = "entries-v1";
@@ -25,6 +26,125 @@ const SEARCH_DEFAULT_LIMIT: usize = 8;
 const SEARCH_MAX_LIMIT: usize = 50;
 /// Bigrams make a Chinese query produce many tokens; cap the work per turn.
 const SEARCH_MAX_TOKENS: usize = 64;
+/// Keep only results close to the best hit. A single generic token must not
+/// pull half the store into the prompt.
+const SEARCH_RELATIVE_FLOOR: f64 = 0.45;
+/// A result must carry at least this much evidence even when it is the best
+/// one; guards against a lone common token scoring near zero.
+const SEARCH_MIN_SCORE: f64 = 0.05;
+
+/// Tokens that carry no retrieval signal. Chinese has no stopword segmenter,
+/// so these are the high-frequency words and character pairs a natural
+/// question produces ("什么", "可以", "我的").
+const STOP_TOKENS: &[&str] = &[
+    "的",
+    "了",
+    "是",
+    "我",
+    "你",
+    "他",
+    "她",
+    "它",
+    "们",
+    "在",
+    "有",
+    "和",
+    "就",
+    "都",
+    "也",
+    "不",
+    "吗",
+    "呢",
+    "啊",
+    "吧",
+    "呀",
+    "这",
+    "那",
+    "个",
+    "什么",
+    "怎么",
+    "怎样",
+    "如何",
+    "为什么",
+    "可以",
+    "能否",
+    "是否",
+    "我的",
+    "你的",
+    "他的",
+    "我们",
+    "你们",
+    "他们",
+    "这个",
+    "那个",
+    "这些",
+    "那些",
+    "一个",
+    "一下",
+    "还有",
+    "以及",
+    "但是",
+    "因为",
+    "所以",
+    "如果",
+    "没有",
+    "已经",
+    "现在",
+    "今天",
+    "明天",
+    "昨天",
+    "时候",
+    "东西",
+    "事情",
+    "问题",
+    "帮我",
+    "请问",
+    "告诉",
+    "知道",
+    "记得",
+    "觉得",
+    "需要",
+    "应该",
+    "the",
+    "a",
+    "an",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "to",
+    "of",
+    "and",
+    "or",
+    "in",
+    "on",
+    "for",
+    "with",
+    "do",
+    "does",
+    "did",
+    "what",
+    "how",
+    "why",
+    "can",
+    "could",
+    "would",
+    "should",
+    "my",
+    "your",
+    "you",
+    "i",
+    "me",
+    "we",
+    "it",
+    "this",
+    "that",
+];
+
+fn is_stop_token(token: &str) -> bool {
+    STOP_TOKENS.contains(&token)
+}
 
 fn is_cjk(character: char) -> bool {
     matches!(
@@ -33,14 +153,19 @@ fn is_cjk(character: char) -> bool {
     )
 }
 
-fn add_token(tokens: &mut Vec<String>, token: &str) {
-    if token.is_empty() || tokens.len() >= SEARCH_MAX_TOKENS {
+/// Add one weighted token. A token that already arrived with a stronger
+/// source (the user's own words) keeps that weight.
+fn add_token(tokens: &mut Vec<(String, f64)>, token: &str, weight: f64) {
+    if token.is_empty() || tokens.len() >= SEARCH_MAX_TOKENS || is_stop_token(token) {
         return;
     }
-    if tokens.iter().any(|existing| existing == token) {
+    if let Some(existing) = tokens.iter_mut().find(|(text, _)| text == token) {
+        if weight > existing.1 {
+            existing.1 = weight;
+        }
         return;
     }
-    tokens.push(token.to_string());
+    tokens.push((token.to_string(), weight));
 }
 
 /// Lightweight semantic bridge — maps each key to a set of related words.
@@ -53,7 +178,10 @@ fn add_token(tokens: &mut Vec<String>, token: &str) {
 /// no runtime dependency, and no latency hit.
 const SEMANTIC_BRIDGES: &[(&str, &[&str])] = &[
     // Animal cluster
-    ("动物", &["动物", "猫", "狗", "宠物", "兽", "禽", "pet", "animal"]),
+    (
+        "动物",
+        &["动物", "猫", "狗", "宠物", "兽", "禽", "pet", "animal"],
+    ),
     ("宠物", &["宠物", "动物", "猫", "狗", "pet"]),
     ("猫咪", &["猫咪", "猫", "小猫", "cat"]),
     ("小猫", &["小猫", "猫", "猫咪", "cat"]),
@@ -62,11 +190,17 @@ const SEMANTIC_BRIDGES: &[(&str, &[&str])] = &[
     ("猫", &["猫", "猫咪", "小猫", "动物", "宠物", "cat"]),
     ("狗", &["狗", "小狗", "狗狗", "动物", "宠物", "dog"]),
     // Music cluster
-    ("音乐", &["音乐", "歌", "歌曲", "曲", "melody", "song", "music"]),
+    (
+        "音乐",
+        &["音乐", "歌", "歌曲", "曲", "melody", "song", "music"],
+    ),
     ("听歌", &["听歌", "音乐", "歌", "song", "music"]),
     // Work / time cluster
     ("部署", &["部署", "发布", "上线", "deploy", "release"]),
-    ("发布", &["发布", "部署", "上线", "deploy", "release", "publish"]),
+    (
+        "发布",
+        &["发布", "部署", "上线", "deploy", "release", "publish"],
+    ),
     // Preference cluster
     ("喜欢", &["喜欢", "爱", "偏好", "prefer", "like", "love"]),
     ("偏好", &["偏好", "喜欢", "preference", "prefer"]),
@@ -317,14 +451,16 @@ pub(crate) fn set_memory_enabled(
     Ok(record)
 }
 
-fn search_tokens(query: &str) -> Vec<String> {
+fn search_tokens(query: &str) -> Vec<(String, f64)> {
     let lowered = query.to_lowercase();
-    let mut tokens: Vec<String> = Vec::new();
+    let mut tokens: Vec<(String, f64)> = Vec::new();
     for raw in lowered.split(|character: char| !character.is_alphanumeric()) {
-        if raw.is_empty() {
+        // A whole stopword carries no signal, and its internal bigrams ("为什"
+        // from "为什么") are fragments of the same noise, not new evidence.
+        if raw.is_empty() || is_stop_token(raw) {
             continue;
         }
-        add_token(&mut tokens, raw);
+        add_token(&mut tokens, raw, 1.0);
         // Chinese has no word boundaries and no spaces, so a short related
         // phrase would never match a memory that states the same words in a
         // different sentence. Character bigrams bridge that gap without any
@@ -333,20 +469,21 @@ fn search_tokens(query: &str) -> Vec<String> {
         for window in characters.windows(2) {
             if window.iter().any(|character| is_cjk(*character)) {
                 let bigram: String = window.iter().collect();
-                add_token(&mut tokens, &bigram);
+                add_token(&mut tokens, &bigram, 0.8);
             }
         }
     }
     // Semantic bridge — if any original token hits a bridge key, inject all
     // related words as extra tokens. This lets query "动物" reach memories
     // written as "猫咪" without requiring the user to manually fill in
-    // keywords every time.
-    let original = tokens.clone();
+    // keywords every time. A bridged word is weaker evidence than the user's
+    // own wording, so it never outranks a literal match on its own.
+    let original: Vec<String> = tokens.iter().map(|(text, _)| text.clone()).collect();
     for bridge_key in &original {
         for (key, related) in SEMANTIC_BRIDGES {
             if bridge_key.contains(*key) || key.contains(bridge_key.as_str()) {
                 for word in *related {
-                    add_token(&mut tokens, word);
+                    add_token(&mut tokens, word, 0.5);
                 }
             }
         }
@@ -354,57 +491,98 @@ fn search_tokens(query: &str) -> Vec<String> {
     tokens
 }
 
-/// Simplified BM25-like scoring.
-/// - title hits are worth 3x a content hit
-/// - IDF: rare tokens score higher than common ones
-/// - term frequency caps at 3 per field per token (saturation)
-/// - length normalization: longer entries don't out-score short ones
-fn score_entry(entry: &MemoryEntryRecord, tokens: &[String], corpus_size: usize) -> f64 {
+/// Corpus-wide facts one query needs: document frequency per query token and
+/// the real average field lengths. Both are recomputed per search because the
+/// store is small and a stale index would be worse than the scan.
+struct CorpusStats {
+    documents: f64,
+    avg_title_len: f64,
+    avg_content_len: f64,
+    avg_keyword_len: f64,
+    document_frequency: HashMap<String, f64>,
+}
+
+fn corpus_stats(entries: &[MemoryEntryRecord], tokens: &[(String, f64)]) -> CorpusStats {
+    let documents = entries.len().max(1) as f64;
+    let mut title_total = 0.0;
+    let mut content_total = 0.0;
+    let mut keyword_total = 0.0;
+    let mut document_frequency: HashMap<String, f64> = HashMap::new();
+    for entry in entries {
+        let title = entry.title.to_lowercase();
+        let content = entry.content.to_lowercase();
+        let keywords = entry
+            .keywords
+            .as_deref()
+            .map(str::to_lowercase)
+            .unwrap_or_default();
+        title_total += title.chars().count().max(1) as f64;
+        content_total += content.chars().count().max(1) as f64;
+        keyword_total += keywords.chars().count().max(1) as f64;
+        for (token, _) in tokens {
+            if title.contains(token.as_str())
+                || content.contains(token.as_str())
+                || keywords.contains(token.as_str())
+            {
+                *document_frequency.entry(token.clone()).or_insert(0.0) += 1.0;
+            }
+        }
+    }
+    let count = entries.len().max(1) as f64;
+    CorpusStats {
+        documents,
+        avg_title_len: (title_total / count).max(1.0),
+        avg_content_len: (content_total / count).max(1.0),
+        avg_keyword_len: (keyword_total / count).max(1.0),
+        document_frequency,
+    }
+}
+
+/// BM25 scoring over the memory store.
+/// - title hits are worth 3x a content hit, keywords 2x
+/// - IDF uses the token's real document frequency, so a store-wide word such
+///   as "喜欢" cannot outrank a specific one such as "国债"
+/// - term frequency saturates at the BM25 `k1` curve
+/// - length normalization uses the store's real average field lengths
+/// - bridged synonyms carry half the weight of the user's own words
+fn score_entry(entry: &MemoryEntryRecord, tokens: &[(String, f64)], stats: &CorpusStats) -> f64 {
     let title = entry.title.to_lowercase();
     let content = entry.content.to_lowercase();
-    let keywords = entry.keywords.as_deref().map(|k| k.to_lowercase()).unwrap_or_default();
+    let keywords = entry
+        .keywords
+        .as_deref()
+        .map(|k| k.to_lowercase())
+        .unwrap_or_default();
 
-    // Precompute document lengths for normalization
     let title_len = title.chars().count().max(1) as f64;
     let content_len = content.chars().count().max(1) as f64;
     let keyword_len = keywords.chars().count().max(1) as f64;
 
-    let avg_title_len = 10.0;      // reasonable average title char count
-    let avg_content_len = 200.0;   // reasonable average content char count
-    let avg_keyword_len = 50.0;    // reasonable average keyword char count
-    let k1 = 1.2;                 // term frequency saturation
-    let b = 0.75;                 // length normalization strength
+    let k1 = 1.2;
+    let b = 0.75;
 
     let mut score: f64 = 0.0;
-    let corpus = corpus_size.max(1) as f64;
-
-    for token in tokens {
-        // Count occurrences per field (capped at 3 for saturation)
-        let title_tf = title.matches(token).count().min(3) as f64;
-        let content_tf = content.matches(token).count().min(3) as f64;
-        let keyword_tf = keywords.matches(token).count().min(3) as f64;
-
+    for (token, weight) in tokens {
+        let title_tf = title.matches(token.as_str()).count().min(3) as f64;
+        let content_tf = content.matches(token.as_str()).count().min(3) as f64;
+        let keyword_tf = keywords.matches(token.as_str()).count().min(3) as f64;
         if title_tf == 0.0 && content_tf == 0.0 && keyword_tf == 0.0 {
             continue;
         }
 
-        // IDF: how rare is this token across the whole memory store?
-        // Simplified — we don't track per-token document frequency, so we
-        // approximate rarity purely from corpus size. The formula must never
-        // go negative, otherwise literal bigram matches get zeroed out.
-        let idf = 1.0 + ((corpus + 1.0) / (corpus + 2.0)).ln();
+        let df = stats.document_frequency.get(token).copied().unwrap_or(0.0);
+        // Standard BM25 IDF. A token present in every entry converges to ~0,
+        // so generic words stop contributing while rare ones dominate.
+        let idf = (1.0 + (stats.documents - df + 0.5) / (df + 0.5)).ln();
 
-        // BM25 term frequency with length normalization per field
         let title_norm = title_tf * (k1 + 1.0)
-            / (title_tf + k1 * (1.0 - b + b * title_len / avg_title_len));
+            / (title_tf + k1 * (1.0 - b + b * title_len / stats.avg_title_len));
         let content_norm = content_tf * (k1 + 1.0)
-            / (content_tf + k1 * (1.0 - b + b * content_len / avg_content_len));
+            / (content_tf + k1 * (1.0 - b + b * content_len / stats.avg_content_len));
         let keyword_norm = keyword_tf * (k1 + 1.0)
-            / (keyword_tf + k1 * (1.0 - b + b * keyword_len / avg_keyword_len));
+            / (keyword_tf + k1 * (1.0 - b + b * keyword_len / stats.avg_keyword_len));
 
-        // Field weights: title 3.0, keywords 2.0, content 1.0
-        // Keywords bridge the lexical gap — "猫咪" in keywords lets "动物" queries hit
-        score += idf * (3.0 * title_norm + 2.0 * keyword_norm + content_norm);
+        score += weight * idf * (3.0 * title_norm + 2.0 * keyword_norm + content_norm);
     }
 
     score
@@ -431,15 +609,14 @@ pub(crate) fn search_memories(
     // turn, but it stays available when the turn actually asks about it. The
     // mount switch only controls always-on injection.
     let all_visible = list_memories(db, project_path, session_id, true)?;
-    let corpus_size = all_visible.len();
-    let mut scored: Vec<(f64, MemoryEntryRecord)> =
-        all_visible
-            .into_iter()
-            .filter_map(|entry| {
-                let score = score_entry(&entry, &tokens, corpus_size);
-                (score > 0.0).then_some((score, entry))
-            })
-            .collect();
+    let stats = corpus_stats(&all_visible, &tokens);
+    let mut scored: Vec<(f64, MemoryEntryRecord)> = all_visible
+        .into_iter()
+        .filter_map(|entry| {
+            let score = score_entry(&entry, &tokens, &stats);
+            (score > 0.0).then_some((score, entry))
+        })
+        .collect();
     scored.sort_by(|left, right| {
         right
             .0
@@ -447,6 +624,12 @@ pub(crate) fn search_memories(
             .unwrap_or(std::cmp::Ordering::Equal)
             .then_with(|| right.1.updated_at.cmp(&left.1.updated_at))
     });
+    // A weak hit on one common token must not crowd the prompt. Keep only
+    // results that are near the best one and clear the absolute minimum.
+    if let Some((best, _)) = scored.first() {
+        let floor = (best * SEARCH_RELATIVE_FLOOR).max(SEARCH_MIN_SCORE);
+        scored.retain(|(score, _)| *score >= floor);
+    }
     Ok(scored
         .into_iter()
         .take(limit)
@@ -691,7 +874,11 @@ mod tests {
 
         // Query "你喜欢什么动物" has bigrams 喜欢/什么/动物 — "动物" is in keywords.
         let hits = search_memories(&db, "你喜欢什么动物", None, None, None).unwrap();
-        assert_eq!(hits.len(), 1, "keywords bigram '动物' must bridge to the content");
+        assert_eq!(
+            hits.len(),
+            1,
+            "keywords bigram '动物' must bridge to the content"
+        );
         assert_eq!(hits[0].title, "宠物与生活");
     }
 
@@ -717,12 +904,56 @@ mod tests {
         .unwrap();
 
         let hits = search_memories(&db, "你喜欢什么动物", None, None, None).unwrap();
-        assert_eq!(hits.len(), 1, "semantic bridge must reach '猫咪' from query '动物'");
+        assert_eq!(
+            hits.len(),
+            1,
+            "semantic bridge must reach '猫咪' from query '动物'"
+        );
         assert_eq!(hits[0].title, "宠物与生活");
 
         // And query from the other direction also works.
         let reverse = search_memories(&db, "你的猫叫什么名字", None, None, None).unwrap();
-        assert_eq!(reverse.len(), 1, "semantic bridge must reach '动物' family from query '猫'");
+        assert_eq!(
+            reverse.len(),
+            1,
+            "semantic bridge must reach '动物' family from query '猫'"
+        );
+    }
+
+    #[test]
+    fn stopword_only_queries_return_nothing() {
+        let db = test_db();
+        save(&db, "闲聊", "你为什么喜欢这个？", "global");
+        assert!(search_memories(&db, "什么", None, None, None)
+            .unwrap()
+            .is_empty());
+        assert!(search_memories(&db, "为什么", None, None, None)
+            .unwrap()
+            .is_empty());
+        assert!(search_memories(&db, "怎么办", None, None, None)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn rare_tokens_outrank_store_wide_words() {
+        let db = test_db();
+        for index in 0..9 {
+            save(
+                &db,
+                &format!("日常 {index}"),
+                "主人喜欢记录每天的事情。",
+                "global",
+            );
+        }
+        save(&db, "常见", "主人今天也在。", "global");
+        let rare = save(&db, "研究", "量子纠缠实验。", "global");
+
+        // "主人" appears in ten entries, "量子" in one. A constant IDF would
+        // rank by raw frequency; real IDF must let the rare token decide.
+        let hits = search_memories(&db, "主人 量子", None, None, None).unwrap();
+        assert_eq!(hits.len(), 1, "weak common-token hits are cut by the floor");
+        assert_eq!(hits[0].id, rare.id);
     }
 
     #[test]

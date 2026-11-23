@@ -31,6 +31,7 @@ import type {
   UiMessage,
 } from "@xueer/shared";
 import type { SettingsTabId } from "../lib/settings-search";
+import type { TurnRollbackScope } from "../lib/turn-rollback";
 import type { TranscriptSearchTarget, TranscriptView } from "../lib/transcript-reading";
 import type { TranscriptReadingPosition } from "../lib/transcript-reading-position";
 import type {
@@ -286,6 +287,8 @@ export type AppState = {
     messageId: string,
     snapshotId: string,
   ) => Promise<ReviewRollbackResult | null>;
+  /** Undo the most recent turn: its conversation, its files, or both. */
+  rollbackLastTurn: (scope: TurnRollbackScope) => Promise<boolean>;
   abort: () => Promise<void>;
   openProject: (options?: { remoteHostKey?: string }) => Promise<void>;
   closeProjectDialog: () => void;
