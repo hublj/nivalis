@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -25,7 +25,7 @@ function harness() {
   const elements = new Map();
   const root = { dataset: {} };
   const callbacks = new Map();
-  const html = readFileSync(new URL("../resources/plugins/pi.browser/views/browser.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../resources/plugins/xueer.browser/views/browser.html", import.meta.url), "utf8");
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
     document: { documentElement: root, getElementById(id) {
       if (!elements.has(id)) elements.set(id, { addEventListener() {}, setAttribute() {}, getBoundingClientRect: () => ({ x: 0, y: 36, width: 400, height: 300 }) });

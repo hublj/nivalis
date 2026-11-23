@@ -1,4 +1,4 @@
-import {
+﻿import {
   readFileSync,
   existsSync,
   mkdirSync,
@@ -5008,7 +5008,7 @@ export class PluginRuntime {
     payload?: Record<string, unknown>,
   ): Promise<unknown> {
     this.assertPermission(loaded, "browser.cdp");
-    const context = loaded.manifest.id === "pi.browser" && typeof payload?.sessionId === "string" && typeof payload?.tabId === "string"
+    const context = loaded.manifest.id === "xueer.browser" && typeof payload?.sessionId === "string" && typeof payload?.tabId === "string"
       ? { sessionId: payload.sessionId, tabId: payload.tabId } : undefined;
     const api = this.hostApi(loaded, context).browser;
     switch (method) {

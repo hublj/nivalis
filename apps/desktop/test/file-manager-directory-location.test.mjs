@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -20,7 +20,7 @@ import test from "node:test";
  * files are untouched.
  */
 
-const FILE_MANAGER = resolve("resources/plugins/pi.file-manager");
+const FILE_MANAGER = resolve("resources/plugins/xueer.file-manager");
 
 function tempWorkspace(name) {
   const root = mkdtempSync(join(tmpdir(), `pi-fm-dir-${name}-`));
@@ -149,7 +149,7 @@ test("the main.js identity the boundary tests exercise is the vendored one", () 
   const require = createRequire(import.meta.url);
   const mainPath = join(FILE_MANAGER, "main.js");
   assert.ok(
-    require.resolve(mainPath).includes(join("resources", "plugins", "pi.file-manager")),
+    require.resolve(mainPath).includes(join("resources", "plugins", "xueer.file-manager")),
   );
   assert.equal(dirname(mainPath), FILE_MANAGER);
 });

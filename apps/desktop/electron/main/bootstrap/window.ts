@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, screen, type Tray } from "electron";
+﻿import { app, BrowserWindow, nativeTheme, screen, type Tray } from "electron";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -1613,7 +1613,7 @@ export async function createWindow({
             await setTheme("light");
             await new Promise((r) => setTimeout(r, 250));
             await windowState.mainWindow!.webContents.executeJavaScript(`
-              document.querySelector('[data-work-panel-launcher-item="pi.browser/browser"]')?.dispatchEvent(
+              document.querySelector('[data-work-panel-launcher-item="xueer.browser/browser"]')?.dispatchEvent(
                 new MouseEvent('click', { bubbles: true }),
               )
             `);

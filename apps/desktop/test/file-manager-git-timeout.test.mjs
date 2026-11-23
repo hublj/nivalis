@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
@@ -13,7 +13,7 @@ test("Git timeout releases file listing and preview even when child pipes never 
   const processModule = require("node:child_process");
   const originalSpawn = processModule.spawn;
   const previousPi = globalThis.pi;
-  const entry = require.resolve("../resources/plugins/pi.file-manager/main.js");
+  const entry = require.resolve("../resources/plugins/xueer.file-manager/main.js");
   let spawned;
   const ready = new Promise(resolve => { spawned = resolve; });
   let killed = false;

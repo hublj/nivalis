@@ -1,4 +1,4 @@
-/**
+﻿/**
  * A file the conversation already recognised is a file the user can act on.
  *
  * HTML references have explicit open destinations in their context menu. Each
@@ -61,8 +61,8 @@ const state = {
   workspace: { path: "C:/project" },
   activeSessionId: "session-1",
   pluginViews: [
-    { pluginId: "pi.file-manager", viewId: "manager" },
-    { pluginId: "pi.browser", viewId: "browser" },
+    { pluginId: "xueer.file-manager", viewId: "manager" },
+    { pluginId: "xueer.browser", viewId: "browser" },
   ],
   openFileInWorkPanel: (...args) => calls.files.push(args),
   openUrlInWorkPanel: (...args) => calls.urls.push(args),
@@ -514,9 +514,9 @@ test("a directory reference browses the file manager instead of the file view (i
   });
   await openWithDestination("examples", undefined);
   assert.deepEqual(calls.tabs, [{
-    id: "plugin:pi.file-manager/manager",
+    id: "plugin:xueer.file-manager/manager",
     kind: "plugin",
-    resource: "pi.file-manager/manager",
+    resource: "xueer.file-manager/manager",
     location: "examples",
   }]);
   assert.deepEqual(calls.files, []);

@@ -17,6 +17,17 @@ import { SettingsCard, SettingsRow } from "../primitives";
 
 type EditableScope = "global" | "project";
 
+function formatLastHit(ts: number | undefined): string {
+  if (!ts) return "";
+  const now = Date.now();
+  const delta = now - ts;
+  if (delta < 60_000) return "刚刚";
+  if (delta < 3_600_000) return `${Math.round(delta / 60_000)} 分钟前`;
+  if (delta < 86_400_000) return `${Math.round(delta / 3_600_000)} 小时前`;
+  if (delta < 604_800_000) return `${Math.round(delta / 86_400_000)} 天前`;
+  return new Date(ts).toLocaleDateString();
+}
+
 export function MemorySettings() {
   const { t } = useTranslation();
   const showToast = useAppStore((state) => state.showToast);
@@ -27,6 +38,7 @@ export function MemorySettings() {
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [keywords, setKeywords] = useState("");
   const [scope, setScope] = useState<EditableScope>("global");
 
   const refresh = useCallback(async () => {
@@ -60,12 +72,14 @@ export function MemorySettings() {
       await api.saveMemory({
         title: title.trim(),
         content: trimmed,
+        keywords: keywords.trim() || undefined,
         scope,
         ...(scope === "project" && projectPath ? { projectPath } : {}),
         source: "user",
       });
       setTitle("");
       setContent("");
+      setKeywords("");
       await refresh();
       showToast(t("project.memorySaved"), { variant: "success" });
     } catch (error) {
@@ -119,6 +133,17 @@ export function MemorySettings() {
           />
         </SettingsRow>
         <SettingsRow
+          title={t("project.memoryEntryKeywords")}
+          description={t("project.memoryEntryKeywordsDescription")}
+        >
+          <Input
+            value={keywords}
+            onChange={(event) => setKeywords(event.target.value)}
+            placeholder={t("project.memoryEntryKeywordsPlaceholder")}
+            maxLength={200}
+          />
+        </SettingsRow>
+        <SettingsRow
           title={t("settings.memory")}
           description={t("settings.memoryDescription")}
         >
@@ -168,7 +193,13 @@ export function MemorySettings() {
                   {entry.source === "agent"
                     ? t("settings.memorySourceAgent")
                     : t("settings.memorySourceUser")}
-                  {entry.content ? ` · ${entry.content.slice(0, 120)}` : ""}
+                  {entry.useCount > 0
+                    ? ` · ${t("settings.memoryHits", { count: entry.useCount })}`
+                    : ""}
+                  {entry.lastUsedAt
+                    ? ` · ${t("settings.memoryLastHit")} ${formatLastHit(entry.lastUsedAt)}`
+                    : ""}
+                  {entry.content ? ` · ${entry.content.slice(0, 80)}` : ""}
                 </span>
               }
             >

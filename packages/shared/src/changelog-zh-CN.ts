@@ -2,6 +2,19 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "雪儿 1.0.0 — 第一个独立发布版本。基于上游 pi-desktop 0.27.4 fork 并确立独立品牌。",
+      "底层引擎：@earendil-works/pi-agent-core 1.5.2、pi-ai 1.5.2、pi-coding-agent 1.5.2、pi-mcp 1.5.2（保持与上游同步，不做修改）。",
+      "桌面端品牌统一：包名 @xueer/*、数据目录 ~/.xueer、环境变量 XUEER_*、IPC 前缀 xueer/、host-core 二进制 xueer-host-core，旧标识全部清除。",
+      "移除旧用户数据自动迁移逻辑（legacy 目录检测与 move），从本版本起只认 ~/.xueer。",
+      "bundled plugins 目录名统一为 xueer.browser / xueer.file-manager / xueer.official-enhancements，plugin id 同步更新。",
+      "插件市场保留完整功能，默认 catalog 为上游 AIUO-Net 中文市场（plugins.aiuo.net），可通过 XUEER_PLUGIN_MARKET_URL 环境变量切换到任意 DSH 风格市场。",
+      "内置 FindFiles（文件名检索）、MemorySave / MemorySearch（记忆）、自定义背景图等功能均保留。",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

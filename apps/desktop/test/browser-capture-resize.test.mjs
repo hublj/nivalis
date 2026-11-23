@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { once } from "node:events";
 import { register, registerHooks } from "node:module";
 import test from "node:test";
@@ -109,9 +109,9 @@ async function harness(t) {
     addChildView(view) { children.push(view); },
     removeChildView(view) { children.splice(children.indexOf(view), 1); },
   } });
-  host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true,
+  host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true,
     bounds: { x: 0, y: 0, width: 1200, height: 900 } });
-  const resize = (width, height) => host.setGuestHole("pi.browser", { x: 0, y: 0, width, height });
+  const resize = (width, height) => host.setGuestHole("xueer.browser", { x: 0, y: 0, width, height });
   resize(800, 500);
   host.setChromeSession("session", "first");
   await host.navigate({ url: "https://fixture.invalid/first" }, "session", "first");
@@ -163,8 +163,8 @@ for (const raw of [false, true]) {
     // A maximize/restore can move the panel while the tool's screenshot is
     // still pending. The content must never remain above the conversation.
     const relocated = { x: 1100, y: 42, width: 620, height: 430 };
-    host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true, bounds: relocated });
-    host.setGuestHole("pi.browser", { x: 0, y: 0, width: 620, height: 430 });
+    host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true, bounds: relocated });
+    host.setGuestHole("xueer.browser", { x: 0, y: 0, width: 620, height: 430 });
     const during = paintedBounds(view);
     assert.deepEqual(wc.viewport, { width: 800, height: 500 }, "capture viewport remains stable");
     wc.captures[0].resolve();
@@ -299,8 +299,8 @@ test("hiding and restoring a captured page keeps its presentation isolated from 
   assert(!children.includes(surface));
   assert.equal(surface.parent.visible, true, "the page stays rendered in the hidden backing host");
   const relocated = { x: 960, y: 70, width: 530, height: 400 };
-  host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true, bounds: relocated });
-  host.setGuestHole("pi.browser", { x: 0, y: 0, width: 530, height: 400 });
+  host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true, bounds: relocated });
+  host.setGuestHole("xueer.browser", { x: 0, y: 0, width: 530, height: 400 });
   host.setChromeSession("session", "first");
   assert.deepEqual(paintedBounds(view), relocated);
   assert.equal(surface.visible, true);
@@ -369,7 +369,7 @@ test("page-local viewport work restores throttling and resizing on failure", asy
   await failed;
   assert.equal(wc.getBackgroundThrottling(), true);
   assert.equal(paneSurface.parent.children.includes(paneSurface), true);
-  host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true,
+  host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true,
     bounds: { x: 0, y: 0, width: 1200, height: 900 } });
   resize(920, 610);
   assert.deepEqual(wc.viewport, { width: 920, height: 610 });

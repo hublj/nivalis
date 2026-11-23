@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /** Actual plugin/view + Desktop broker + loopback RACP + Host filesystem. No model or user profile. */
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { resolveElectronBinary } from "./e2e/boot.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const pluginDir = resolve(process.argv[2] || join(root, "apps/desktop/resources/plugins/pi.file-manager"));
+const pluginDir = resolve(process.argv[2] || join(root, "apps/desktop/resources/plugins/xueer.file-manager"));
 console.log("REMOTE_FILE_MANAGER_PLUGIN " + JSON.stringify({ pluginDir }));
 const qa = createRequire(join(process.env.PI_FILE_MANAGER_QA_DIR || join(pluginDir, "tests/electron"), "package.json"));
 const { _electron } = qa("playwright");
@@ -108,7 +108,7 @@ try {
       let body = ""; for await (const chunk of request) body += chunk;
       const { channel, payload } = JSON.parse(body);
       invocations.push({ workspace, channel, payload });
-      const value = await runtime.invokePanelBridge("pi.file-manager", channel, payload);
+      const value = await runtime.invokePanelBridge("xueer.file-manager", channel, payload);
       response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ value }));
     } catch (error) {
       response.statusCode = 500; response.end(JSON.stringify({ error: error.message }));
@@ -218,7 +218,7 @@ app.whenReady().then(async()=>{
 } finally {
   held?.resolve();
   await application?.close();
-  if (runtime) await runtime.unload("pi.file-manager");
+  if (runtime) await runtime.unload("xueer.file-manager");
   if (bridge) await new Promise(done => bridge.close(done));
   await adapter?.close(); protocol?.server.close(); await binding?.close();
   await rm(temp, { recursive: true, force: true });

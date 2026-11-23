@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The public review drawer: a read-only list of what the plugin centre shows,
  * opened from the detail sheet's ratings summary.
  *

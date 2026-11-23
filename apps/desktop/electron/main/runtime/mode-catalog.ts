@@ -204,7 +204,7 @@ export function createModeCatalogService(options: {
 
   return {
     directory: dir,
-    /** Rescans `~/.pi/modes`, so edits made outside the app show up. */
+    /** Rescans `~/.xueer/modes`, so edits made outside the app show up. */
     catalog: (): Promise<ModeCatalog> => refresh(),
     refresh,
     /** Parsed definition, or undefined for an unknown or unavailable id. */

@@ -9,7 +9,7 @@ import { APP_NAME } from "@xueer/shared";
  * A packaged 雪儿 and a `pnpm dev` host used to share both: the
  * name-derived `userData` — where Electron keeps the single-instance lock,
  * renderer `localStorage`, and the plugin panel partitions — and
- * `~/.xueer`, where host-core keeps `pi.sqlite` beside the persistence
+ * `~/.xueer`, where host-core keeps `xueer.sqlite` beside the persistence
  * outbox and the log tree. Sharing them meant a shipped app that was already
  * running held the lock, so the development launch quit on arrival; a
  * development host that won the race instead put a second host-core over the
@@ -19,8 +19,7 @@ import { APP_NAME } from "@xueer/shared";
  * Only the development side moves, and only these two names differ. A shipped
  * installation keeps `雪儿` and `~/.xueer`, so no upgrade relocates
  * a user's database, secrets, plugins, or renderer-local state, and
- * `XUEER_DATA_DIR` (or the legacy `PI_DESKTOP_DATA_DIR`) still overrides
- * either profile outright.
+ * `XUEER_DATA_DIR` still overrides either profile outright.
  */
 
 /** `userData` directory of a development installation, beside the shipped one. */
@@ -31,12 +30,6 @@ export const INSTALLATION_DATA_DIR_NAME = ".xueer";
 
 /** Data directory of a development installation, below the user's home. */
 export const DEVELOPMENT_DATA_DIR_NAME = ".xueer-dev";
-
-/** Shipped data directory this build inherited from the pre-rename era. */
-export const LEGACY_INSTALLATION_DATA_DIR_NAME = ".pi-desktop";
-
-/** Development data directory this build inherited from the pre-rename era. */
-export const LEGACY_DEVELOPMENT_DATA_DIR_NAME = ".pi-desktop-dev";
 
 export type DataDirInput = {
   /** `XUEER_DATA_DIR`; an explicit directory wins over either profile. */
@@ -86,32 +79,13 @@ export function resolveDataDir({
  * packaged profile.
  */
 export function desktopDataDir(
-  development: boolean =
-    process.env.XUEER_DEV === "1" || process.env.PI_DESKTOP_DEV === "1",
+  development: boolean = process.env.XUEER_DEV === "1",
 ): string {
   return resolveDataDir({
-    override: process.env.XUEER_DATA_DIR ?? process.env.PI_DESKTOP_DATA_DIR,
+    override: process.env.XUEER_DATA_DIR,
     development,
     home: homedir(),
   });
-}
-
-/**
- * The directory the same profile used before the rename. It is only read to
- * move a user's existing database into `.xueer`; nothing writes there anymore.
- */
-export function legacyDataDir(
-  development: boolean,
-  home: string = homedir(),
-): string {
-  return resolve(
-    join(
-      home,
-      development
-        ? LEGACY_DEVELOPMENT_DATA_DIR_NAME
-        : LEGACY_INSTALLATION_DATA_DIR_NAME,
-    ),
-  );
 }
 
 /** The Electron `app` surface this helper needs; kept structural so tests need no Electron. */

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 // Real transcript clicks, Rust storage, preload IPC and native HTML guests.
 // Only the loopback model fixture receives requests; all session data is synthetic.
 import assert from "node:assert/strict";
@@ -257,7 +257,7 @@ try {
   }
   await page.evaluate(id => window.__XUEER__.selectSession(id), cases[0].sessionId);
   await page.evaluate(async () => {
-    const result = await window.piDesktop.invoke("xueer/plugin/disable", "pi.browser");
+    const result = await window.piDesktop.invoke("xueer/plugin/disable", "xueer.browser");
     if (!result.ok) throw new Error(result.error.message);
   });
   await page.getByRole("link", { name: cases[0].label, exact: true }).click();

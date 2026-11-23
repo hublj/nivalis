@@ -196,11 +196,7 @@ export type AppSettings = {
   enterToSend: boolean;
   /** Text length above which a plain-text paste becomes a session file reference. */
   largePasteThreshold?: number;
-  /**
-   * @deprecated No longer read. Compaction derives its budgets from the model
-   * window instead of exposing knobs; persisted values are ignored so a
-   * session disabled long ago is not stuck without a switch to re-enable it.
-   */
+  /** Context compaction: auto-compaction toggle and trigger threshold. */
   contextCompaction?: ContextCompactionSettings;
   /** User overrides for the shared application shortcut map. */
   keybindings?: KeybindingOverrides;

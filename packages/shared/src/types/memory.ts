@@ -13,6 +13,8 @@ export type MemoryEntry = {
   id: string;
   title: string;
   content: string;
+  /** Optional synonyms/aliases that bridge lexical gaps in retrieval. */
+  keywords?: string;
   scope: MemoryScope;
   projectPath?: string;
   sessionId?: string;
@@ -29,6 +31,7 @@ export type MemorySaveInput = {
   id?: string;
   title?: string;
   content: string;
+  keywords?: string;
   scope: MemoryScope;
   projectPath?: string;
   sessionId?: string;

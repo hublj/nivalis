@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ test("bundled file manager creates, renames and moves real entries with valid na
   const previous = globalThis.pi;
   globalThis.pi = { workspace: { get: async () => ({ path: root }) }, plugin: { getDataPath: async () => null, getSettings: async () => ({}) } };
   const require = createRequire(import.meta.url);
-  const entry = require.resolve("../resources/plugins/pi.file-manager/main.js");
+  const entry = require.resolve("../resources/plugins/xueer.file-manager/main.js");
   delete require.cache[entry];
   const plugin = require(entry);
   try {

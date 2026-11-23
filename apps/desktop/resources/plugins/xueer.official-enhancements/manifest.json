@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "pi.official-enhancements",
+  "id": "xueer.official-enhancements",
   "name": "Official Enhancements",
   "version": "0.10.0",
   "description": "Composer suggestions, prompt enhancement, session titles, and optional local memory at user and project levels, with manual management, independently controlled AI recall and writes, and supersession history instead of destructive edits.",

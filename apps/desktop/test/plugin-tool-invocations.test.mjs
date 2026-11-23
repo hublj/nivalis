@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { register } from "node:module";
@@ -52,16 +52,16 @@ const PLUGIN = `
       execute: async (args, ctx) => {
         ctx.signal.addEventListener("abort", () => aborted.add(ctx.sessionId), { once: true });
         await pi.desktop.invoke({ operation: "session/get", args: [ctx.sessionId] });
-        if (args.reveal) await pi.browser.reveal();
+        if (args.reveal) await xueer.browser.reveal();
         if (args.browser) {
-          await pi.browser.snapshot();
-          await pi.browser.click({ uid: "e1" });
-          await pi.browser.fill({ uid: "e1", text: ctx.sessionId });
-          await pi.browser.evaluate({ expression: "document.title" });
-          await pi.browser.screenshot();
-          await pi.browser.console({ limit: 10 });
-          await pi.browser.cdp({ method: "Page.enable" });
-          await pi.browser.getState();
+          await xueer.browser.snapshot();
+          await xueer.browser.click({ uid: "e1" });
+          await xueer.browser.fill({ uid: "e1", text: ctx.sessionId });
+          await xueer.browser.evaluate({ expression: "document.title" });
+          await xueer.browser.screenshot();
+          await xueer.browser.console({ limit: 10 });
+          await xueer.browser.cdp({ method: "Page.enable" });
+          await xueer.browser.getState();
         }
         if (args.wait) {
           return new Promise((resolve) => {

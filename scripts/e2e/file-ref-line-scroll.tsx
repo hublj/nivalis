@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+﻿import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
@@ -19,7 +19,7 @@ const scrollCalls: Array<{ line: string | undefined; block?: string }> = [];
 const pluginEnableCalls: string[] = [];
 let pluginViews: Array<{ pluginId: string; viewId: string }> = [];
 let fileManagerPlugin = {
-  id: "pi.file-manager",
+  id: "xueer.file-manager",
   bundled: true,
   enabled: false,
   permissions: ["ui.view"],
@@ -138,7 +138,7 @@ void i18n
         () =>
           pluginEnableCalls.length === 1 &&
           useAppStore.getState().workPanelTabs.some(
-            (tab) => tab.id === "plugin:pi.file-manager/manager",
+            (tab) => tab.id === "plugin:xueer.file-manager/manager",
           ),
         "on-demand File Manager tab",
       );
@@ -151,7 +151,7 @@ void i18n
         );
       }
       const fileManagerTab = useAppStore.getState().workPanelTabs.find(
-        (tab) => tab.id === "plugin:pi.file-manager/manager",
+        (tab) => tab.id === "plugin:xueer.file-manager/manager",
       );
 
       if (!(await until(
@@ -173,7 +173,7 @@ void i18n
       const request = useAppStore.getState().workPanelFileRequest;
       return {
         fileManagerAvailable: useAppStore.getState().pluginViews.some(
-          (view) => view.pluginId === "pi.file-manager" && view.viewId === "manager",
+          (view) => view.pluginId === "xueer.file-manager" && view.viewId === "manager",
         ),
         pluginEnableCalls,
         fileManagerLocation: fileManagerTab?.location ?? null,

@@ -16,7 +16,7 @@ import {
 /**
  * The renderer's mode surface (ADR mode-definitions).
  *
- * Electron main owns the definition files (`~/.pi/modes`) and host-core owns
+ * Electron main owns the definition files (`~/.xueer/modes`) and host-core owns
  * run state; this module only forwards requests and narrows pushed payloads.
  * A rejection keeps its `MODE_*` code as `code` so the UI can name it.
  */

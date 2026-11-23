@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { copyFile, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,7 +28,7 @@ import { resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const viewEntry =
   process.env.PI_FILE_MANAGER_VIEW ??
-  join(root, "apps/desktop/resources/plugins/pi.file-manager/views/index.html");
+  join(root, "apps/desktop/resources/plugins/xueer.file-manager/views/index.html");
 const electronBinary =
   process.env.XUEER_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary;
 
@@ -236,11 +236,11 @@ test(
       // requires its sibling remote-workspace.js, so both travel together; a
       // copy needs no symlink privilege.
       const pluginStage = join(temp, "staged");
-      await mkdir(join(pluginStage, "pi.file-manager"), { recursive: true });
+      await mkdir(join(pluginStage, "xueer.file-manager"), { recursive: true });
       for (const runtimeFile of ["main.js", "remote-workspace.js"]) {
         await copyFile(
-          join(root, "apps/desktop/resources/plugins/pi.file-manager", runtimeFile),
-          join(pluginStage, "pi.file-manager", runtimeFile),
+          join(root, "apps/desktop/resources/plugins/xueer.file-manager", runtimeFile),
+          join(pluginStage, "xueer.file-manager", runtimeFile),
         );
       }
 
@@ -264,7 +264,7 @@ const preloadError = (() => {
       ],
     };
 
-    const plugin = require(path.join(workspaceDir, "..", "staged", "pi.file-manager", "main.js"));
+    const plugin = require(path.join(workspaceDir, "..", "staged", "xueer.file-manager", "main.js"));
     globalThis.pi = {
       workspace: { get: async () => workspace },
       plugin: {

@@ -9,7 +9,6 @@ import type { StorageProgress } from "@xueer/shared";
 import { resolveHostBinary } from "../host-process";
 import { clearCaches, migrateFiles, removeBackups } from "./files";
 import { readStoragePreferences, STORAGE_PREFERENCE_FILE, writeStoragePreferences, type StoragePreferences } from "./preferences";
-import { rewriteLegacyDataRoot } from "./legacy-data-root";
 import { recoverMissingDefaultStorage, sameStorageRoots } from "./startup-recovery";
 
 export type StorageBootstrap = { file: string; anchor: string; managed: boolean; preferences: StoragePreferences };
@@ -22,7 +21,7 @@ export function getStorageBootstrap(): StorageBootstrap {
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 /** Runs before creating any application service or writer. userData remains the stable lock anchor. */
-export async function prepareStorage(defaultData: string, overridden: boolean, legacyData?: string): Promise<StorageBootstrap> {
+export async function prepareStorage(defaultData: string, overridden: boolean): Promise<StorageBootstrap> {
   const anchor = app.getPath("userData");
   mkdirSync(anchor, { recursive: true });
   const file = join(anchor, STORAGE_PREFERENCE_FILE);
@@ -32,16 +31,6 @@ export async function prepareStorage(defaultData: string, overridden: boolean, l
     const hasPersistedPreferences = existsSync(file);
     preferences = overridden ? { version: 1, roots: defaults, backups: [] }
       : readStoragePreferences(file, defaults);
-    // An upgrade from the pre-rename build still points at the legacy profile.
-    // Rewrite the pointer after the directory has been moved, before any
-    // missing-directory recovery runs.
-    if (!overridden && legacyData) {
-      const rewritten = rewriteLegacyDataRoot(preferences, legacyData, defaults.data);
-      if (rewritten) {
-        writeStoragePreferences(file, rewritten);
-        preferences = rewritten;
-      }
-    }
     const missingData = !overridden && !existsSync(preferences.roots.data);
     const missingBrowser = !overridden && !existsSync(preferences.roots.browser);
     if (missingData || missingBrowser) {

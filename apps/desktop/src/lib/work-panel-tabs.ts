@@ -1,4 +1,4 @@
-export type WorkPanelTabKind =
+﻿export type WorkPanelTabKind =
   | "new"
   | "review"
   | "file"
@@ -140,7 +140,7 @@ export function subagentWorkPanelTab(
 }
 
 export const BROWSER_PLUGIN_TAB = {
-  pluginId: "pi.browser",
+  pluginId: "xueer.browser",
   viewId: "browser",
 } as const;
 
@@ -192,7 +192,7 @@ export function browserTabLabel(location: string): string {
  * launcher list, and callers fall back to the host file tab.
  */
 export const FILE_MANAGER_PLUGIN_TAB = {
-  pluginId: "pi.file-manager",
+  pluginId: "xueer.file-manager",
   viewId: "manager",
 } as const;
 

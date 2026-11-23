@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /** Opt-in macOS appearance acceptance; restore the original OS setting. */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -48,7 +48,7 @@ app.whenReady().then(async () => {
       sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
       preload: ${JSON.stringify(join(temp, "preload.cjs"))},
     } });
-    await window.loadFile(${JSON.stringify(join(root, "apps/desktop/resources/plugins/pi.browser/views/browser.html"))});
+    await window.loadFile(${JSON.stringify(join(root, "apps/desktop/resources/plugins/xueer.browser/views/browser.html"))});
   };
   const waitFor = async check => {
     const deadline = Date.now() + 10000;

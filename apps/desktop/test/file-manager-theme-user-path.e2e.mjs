@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ import { resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const viewEntry =
   process.env.PI_FILE_MANAGER_VIEW ??
-  join(root, "apps/desktop/resources/plugins/pi.file-manager/views/index.html");
+  join(root, "apps/desktop/resources/plugins/xueer.file-manager/views/index.html");
 const electronBinary =
   process.env.XUEER_ELECTRON_BIN ?? resolveElectronBinary(root).electronBinary;
 

@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { register } from "node:module";
 import test from "node:test";
 
@@ -77,10 +77,10 @@ function harness() {
     onRevealView: () => {},
   });
   host.setChromeSurface({
-    pluginId: "pi.browser", viewId: "browser", visible: true,
+    pluginId: "xueer.browser", viewId: "browser", visible: true,
     bounds: { x: 100, y: 20, width: 400, height: 600 },
   });
-  host.setGuestHole("pi.browser", { x: 0, y: 30, width: 400, height: 570 });
+  host.setGuestHole("xueer.browser", { x: 0, y: 30, width: 400, height: 570 });
   return { host, roots, loads };
 }
 

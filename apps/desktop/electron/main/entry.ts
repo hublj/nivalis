@@ -1,5 +1,5 @@
 import { app, BrowserWindow } from "electron";
-import { defaultDataDir, hasSingleInstanceLock, legacyDefaultDataDir, singleInstanceRequired } from "./installation";
+import { defaultDataDir, hasSingleInstanceLock, singleInstanceRequired } from "./installation";
 import { prepareStorage } from "./storage/bootstrap";
 
 // Do not top-level-await Electron readiness: module evaluation gates the ready event.
@@ -12,7 +12,7 @@ if (hasSingleInstanceLock) {
     window?.show();
     window?.focus();
   });
-  void prepareStorage(defaultDataDir, !singleInstanceRequired, legacyDefaultDataDir)
+  void prepareStorage(defaultDataDir, !singleInstanceRequired)
     .then(() => {
       booted = true;
       return import("./index");

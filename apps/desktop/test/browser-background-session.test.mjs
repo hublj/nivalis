@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { register } from "node:module";
 import test from "node:test";
@@ -87,11 +87,11 @@ function harness() {
     onRevealView: (sessionId, tabId) => reveals.push({ sessionId, tabId }),
   });
   const surface = (visible = true) => host.setChromeSurface({
-    pluginId: "pi.browser", viewId: "browser", visible,
+    pluginId: "xueer.browser", viewId: "browser", visible,
     bounds: { x: 100, y: 20, width: 400, height: 600 },
   });
   surface();
-  host.setGuestHole("pi.browser", { x: 0, y: 30, width: 400, height: 570 });
+  host.setGuestHole("xueer.browser", { x: 0, y: 30, width: 400, height: 570 });
   return { host, panes, roots, loads, published, presentation, reveals, surface, disable: () => { enabled = false; } };
 }
 
@@ -188,7 +188,7 @@ test("renderer reload detaches only presentation and keeps page identity and inp
   assert.deepEqual(h.host.getPages("B"), []);
   assert.equal((await h.host.snapshot("A")).url, "https://fixture.invalid/a");
   h.surface();
-  h.host.setGuestHole("pi.browser", { x: 0, y: 30, width: 400, height: 570 });
+  h.host.setGuestHole("xueer.browser", { x: 0, y: 30, width: 400, height: 570 });
   h.host.setChromeSession("A", "a", "https://fixture.invalid/a");
   assert.equal(h.panes.length, 1);
   assert.equal(h.loads.length, 1);

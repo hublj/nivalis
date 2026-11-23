@@ -1,4 +1,4 @@
-import { forgetTranscriptReadingState } from "../../lib/transcript-reading-position";
+﻿import { forgetTranscriptReadingState } from "../../lib/transcript-reading-position";
 import i18n from "i18next";
 import type { ProjectWorkspace } from "@xueer/shared";
 import { api } from "../../lib/api";
@@ -608,7 +608,7 @@ export function createProjectSlice({
         }
         throw error;
       }
-      void api.pluginViewClose("pi.browser", "browser", { sessionId: id })
+      void api.pluginViewClose("xueer.browser", "browser", { sessionId: id })
         .catch((error) => get().showToast(String(error), { variant: "error" }));
       clearLocalSessionState({ get, set, runtime, withoutRecordKey }, id);
       persistCurrentSidebar(get);

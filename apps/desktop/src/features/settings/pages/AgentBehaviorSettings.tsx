@@ -109,6 +109,63 @@ export function AgentBehaviorSettings({
         </SettingsRow>
       </SettingsCard>
 
+      <SettingsCard
+        title={t("settings.contextCompaction")}
+        caption={t("settings.contextCompactionDesc")}
+      >
+        <SettingsRow
+          title={t("settings.autoCompaction")}
+          description={t("settings.autoCompactionDesc")}
+        >
+          <SettingsToggle
+            checked={settings.contextCompaction?.enabled !== false}
+            label={t("settings.autoCompaction")}
+            onChange={() =>
+              void saveSettings({
+                contextCompaction: {
+                  enabled: settings.contextCompaction?.enabled === false,
+                  reserveTokens: settings.contextCompaction?.reserveTokens ?? 16384,
+                  keepRecentTokens: settings.contextCompaction?.keepRecentTokens ?? 16000,
+                  triggerRatio: settings.contextCompaction?.triggerRatio ?? 0.9,
+                },
+              })
+            }
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={t("settings.compactionTriggerRatio")}
+          description={t("settings.compactionTriggerRatioDesc")}
+        >
+          <SegmentedControl
+            disabled={settings.contextCompaction?.enabled === false}
+            value={
+              settings.contextCompaction?.triggerRatio === 0.8
+                ? "0.8"
+                : settings.contextCompaction?.triggerRatio === 0.85
+                  ? "0.85"
+                  : "0.9"
+            }
+            label={t("settings.compactionTriggerRatio")}
+            onChange={(value) =>
+              void saveSettings({
+                contextCompaction: {
+                  enabled: settings.contextCompaction?.enabled !== false,
+                  reserveTokens: settings.contextCompaction?.reserveTokens ?? 16384,
+                  keepRecentTokens: settings.contextCompaction?.keepRecentTokens ?? 16000,
+                  triggerRatio: Number(value),
+                },
+              })
+            }
+            options={[
+              { value: "0.8", label: t("settings.compactionRatio80") },
+              { value: "0.85", label: t("settings.compactionRatio85") },
+              { value: "0.9", label: t("settings.compactionRatio90") },
+            ]}
+            role="radiogroup"
+          />
+        </SettingsRow>
+      </SettingsCard>
+
       <ComputerUseSettings t={t} settings={settings} saveSettings={saveSettings} />
     </div>
   );

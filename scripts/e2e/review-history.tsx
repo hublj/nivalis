@@ -1,4 +1,4 @@
-import { TurnChangesCard } from "../../apps/desktop/src/features/chat/transcript/TurnChangesCard";
+﻿import { TurnChangesCard } from "../../apps/desktop/src/features/chat/transcript/TurnChangesCard";
 import { SlotSessionProvider } from "../../apps/desktop/src/plugins/renderer-slots/use-slots";
 import { currentReviewFocusRequest } from "../../apps/desktop/src/lib/review-focus-request";
 // Production UI and store; only the external IPC transport and input data are fixtures.
@@ -184,7 +184,7 @@ window.reviewProbe = async () => {
   await fileMenu();
   assert(!document.querySelector<HTMLButtonElement>('[data-context-menu-item="review-open-internal"]')!.disabled, "Loaded file manager enables internal open");
   document.querySelector<HTMLButtonElement>('[data-context-menu-item="review-open-internal"]')!.click();
-  await until(() => useAppStore.getState().workPanelTabs.some(tab => tab.location === 'latest.txt' && tab.resource === 'pi.file-manager/manager'), "Internal action opens the file manager tab");
+  await until(() => useAppStore.getState().workPanelTabs.some(tab => tab.location === 'latest.txt' && tab.resource === 'xueer.file-manager/manager'), "Internal action opens the file manager tab");
   checks.push('file-menu-disabled-internal-loaded-plugin-and-external-current-file');
   await action("screenshot", "review-latest.png");
   assert(!select('对话轮次'), "History selector is hidden by default");

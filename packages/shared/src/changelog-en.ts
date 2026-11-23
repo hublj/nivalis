@@ -2,6 +2,19 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "1.0.0",
+    date: "2026-11-23",
+    highlights: [
+      "Xueer 1.0.0 — first independent release. Forked from pi-desktop 0.27.4 and established as a standalone project.",
+      "Engine: @earendil-works/pi-agent-core 1.5.2, pi-ai 1.5.2, pi-coding-agent 1.5.2, pi-mcp 1.5.2 (kept in sync with upstream, no modifications).",
+      "Desktop brand unified: package scope @xueer/*, data directory ~/.xueer, env vars XUEER_*, IPC prefix xueer/, host-core binary xueer-host-core. All old identifiers removed.",
+      "Removed legacy data migration (auto-move from ~/.pi-desktop). This release only recognises ~/.xueer.",
+      "Bundled plugins renamed to xueer.browser, xueer.file-manager, xueer.official-enhancements with matching plugin IDs.",
+      "Plugin marketplace fully preserved. Default catalog: upstream AIUO-Net (plugins.aiuo.net). Switch to any DSH-style market via XUEER_PLUGIN_MARKET_URL env var.",
+      "Built-in FindFiles (filename search), MemorySave/MemorySearch (memory), custom backdrop and other features all retained.",
+    ],
+  },
+  {
     version: "0.27.4",
     date: "2026-11-23",
     highlights: [

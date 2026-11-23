@@ -63,14 +63,37 @@ export type ContextBudget = {
 /** Fraction of the safe request budget that starts automatic compaction. */
 export const AUTO_COMPACTION_TRIGGER_RATIO = 0.9;
 
+/** Minimum supported auto-compaction trigger ratio (80%) for aggressive users. */
+export const MIN_AUTO_COMPACTION_TRIGGER_RATIO = 0.8;
+/** Maximum supported auto-compaction trigger ratio (95%) for conservative users. */
+export const MAX_AUTO_COMPACTION_TRIGGER_RATIO = 0.95;
+
+/**
+ * Clamp a caller-provided ratio into the supported [0.8, 0.95] range and fall
+ * back to the default 0.9 when the value is missing or invalid.
+ */
+export function clampAutoCompactionTriggerRatio(
+  ratio: number | undefined | null,
+): number {
+  if (ratio === undefined || ratio === null || !Number.isFinite(ratio)) {
+    return AUTO_COMPACTION_TRIGGER_RATIO;
+  }
+  return Math.max(
+    MIN_AUTO_COMPACTION_TRIGGER_RATIO,
+    Math.min(MAX_AUTO_COMPACTION_TRIGGER_RATIO, ratio),
+  );
+}
+
 /**
  * Start compaction before the hard boundary so estimator drift and one-turn
  * growth do not leave the provider request as the first overflow detector.
  */
 export function automaticCompactionThresholdFor(
   budget: Pick<ContextBudget, "hardLimit">,
+  triggerRatio?: number,
 ): number {
-  return Math.max(1, Math.floor(budget.hardLimit * AUTO_COMPACTION_TRIGGER_RATIO));
+  const ratio = clampAutoCompactionTriggerRatio(triggerRatio);
+  return Math.max(1, Math.floor(budget.hardLimit * ratio));
 }
 
 /**

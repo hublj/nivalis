@@ -1,6 +1,6 @@
 {
   "name": "@xueer/desktop",
-  "version": "0.27.4",
+  "version": "1.0.0",
   "desktopName": "xueer.desktop",
   "private": true,
   "description": "雪儿 — local-first AI coding agent desktop client",
@@ -81,7 +81,7 @@
     "zustand": "^5.0.15"
   },
   "build": {
-    "appId": "com.xueer.pai",
+    "appId": "com.xueer.app",
     "productName": "雪儿",
     "directories": {
       "output": "release"
@@ -151,7 +151,7 @@
       }
     ],
     "mac": {
-      "artifactName": "Pai-${version}-${arch}-mac.${ext}",
+      "artifactName": "Xueer-${version}-${arch}-mac.${ext}",
       "target": [
         {
           "target": "dmg"
@@ -186,7 +186,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "Pai-${version}-${arch}.${ext}",
+      "artifactName": "Xueer-${version}-${arch}.${ext}",
       "background": "build/dmg-background.png",
       "icon": "build/icon.icns",
       "window": {
@@ -209,8 +209,8 @@
       ]
     },
     "win": {
-      "executableName": "Pai",
-      "artifactName": "Pai-Portable-${version}.${ext}",
+      "executableName": "Xueer",
+      "artifactName": "Xueer-Portable-${version}.${ext}",
       "target": [
         {
           "target": "nsis",
@@ -251,27 +251,27 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "雪儿",
-      "artifactName": "Pai-Setup-${version}.${ext}"
+      "artifactName": "Xueer-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Pai-Portable-${version}.${ext}"
+      "artifactName": "Xueer-Portable-${version}.${ext}"
     },
     "deb": {
-      "packageName": "pai",
-      "artifactName": "Pai_${version}_${arch}.${ext}"
+      "packageName": "xueer",
+      "artifactName": "Xueer_${version}_${arch}.${ext}"
     },
     "rpm": {
-      "packageName": "pai",
-      "artifactName": "Pai-${version}-${arch}.${ext}",
+      "packageName": "xueer",
+      "artifactName": "Xueer-${version}-${arch}.${ext}",
       "fpm": [
         "--rpm-rpmbuild-define",
         "_build_id_links none"
       ]
     },
     "linux": {
-      "executableName": "Pai",
+      "executableName": "Xueer",
       "syncDesktopName": true,
-      "artifactName": "Pai-${version}-linux-${arch}.${ext}",
+      "artifactName": "Xueer-${version}-linux-${arch}.${ext}",
       "target": [
         {
           "target": "AppImage"

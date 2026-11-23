@@ -26,7 +26,7 @@ test("preflight accepts a string catalog author", () => {
       versions: [packageFields],
     }),
     "demo.hello",
-    "https://raw.githubusercontent.com/vastsa/pi-desktop-plugins/main/catalog.json",
+    "https://plugins.aiuo.net/catalog.json",
   );
   assert.deepEqual(errors, []);
 });
@@ -39,7 +39,7 @@ test("preflight rejects a plugin-manifest author object in the catalog", () => {
       versions: [packageFields],
     }),
     "com.vastsa.voice-assistant",
-    "https://raw.githubusercontent.com/vastsa/pi-desktop-plugins/main/catalog.json",
+    "https://plugins.aiuo.net/catalog.json",
   );
   assert.ok(
     errors.some((error) =>

@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -49,9 +49,9 @@ async function probe(output: string) {
     return ids;
   };
   const show = () => {
-    host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true,
+    host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true,
       bounds: { x: 570, y: 80, width: 470, height: 560 } });
-    host.setGuestHole("pi.browser", { x: 0, y: 0, width: 470, height: 560 });
+    host.setGuestHole("xueer.browser", { x: 0, y: 0, width: 470, height: 560 });
   };
   const passed: string[] = [];
   try {

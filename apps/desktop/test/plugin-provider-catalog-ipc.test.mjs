@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
@@ -26,7 +26,7 @@ function loadPluginUiIpc({ gateFactory = () => () => ({ ignored: false }) } = {}
       themeAssetUrl: (value) => value,
       PLUGIN_COMPOSER_SUGGESTION_REFUSALS: ["draft-not-empty"],
     },
-    "../browser-host": { BROWSER_PLUGIN_ID: "pi.browser", BROWSER_VIEW_ID: "browser" },
+    "../browser-host": { BROWSER_PLUGIN_ID: "xueer.browser", BROWSER_VIEW_ID: "browser" },
     "../plugin-runtime": { resolveInsidePlugin: () => "/plugin/index.html" },
     "../plugin-view-host": { pluginViewKey: (...parts) => parts.join("/") },
     "../plugin-panel-host": {},

@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { register } from "node:module";
 import test from "node:test";
 
@@ -43,11 +43,11 @@ function harness() {
     onRevealView: (sessionId, tabId) => reveals.push({ sessionId, tabId }),
   });
   const surface = (visible = true) => host.setChromeSurface({
-    pluginId: "pi.browser", viewId: "browser", visible,
+    pluginId: "xueer.browser", viewId: "browser", visible,
     bounds: { x: 100, y: 20, width: 400, height: 600 },
   });
   surface();
-  host.setGuestHole("pi.browser", { x: 0, y: 30, width: 400, height: 570 });
+  host.setGuestHole("xueer.browser", { x: 0, y: 30, width: 400, height: 570 });
   return { host, roots, loads, panes, published, reveals, surface };
 }
 async function open(h, sessionId, tabId, url) {
@@ -95,7 +95,7 @@ test("the first background navigation creates an isolated tab without UI mountin
   h.loads.at(-1).finish();
   const state = await navigation;
   assert.equal(state.sessionId, "C");
-  assert.equal(state.tabId, "plugin:pi.browser/browser");
+  assert.equal(state.tabId, "plugin:xueer.browser/browser");
   assert.equal(h.host.getState().url, "A.html");
   assert.equal(h.panes.at(-1).visible, false);
   h.host.dispose();
@@ -119,7 +119,7 @@ test("a temporary preview uses its own scratch even while a project session is v
 test("an empty tab exposes no previous address or native page", async () => {
   const h = harness(); await open(h, "A", "a", "A.html");
   h.host.setChromeSession("A", "blank");
-  h.host.setGuestVisible("pi.browser", true);
+  h.host.setGuestVisible("xueer.browser", true);
   assert.equal(h.host.getState(), null);
   assert.equal(h.panes.some((pane) => pane.visible), false);
   assert.equal(h.published.at(-1).url, "");
@@ -183,7 +183,7 @@ test("switching sessions reveals an isolated Browser page and preserves the prev
 
   const reveal = h.host.reveal("B");
   assert.deepEqual(h.reveals, [{ sessionId: "B", tabId: undefined }]);
-  h.host.setChromeSession("B", "plugin:pi.browser/browser");
+  h.host.setChromeSession("B", "plugin:xueer.browser/browser");
   h.surface(true);
   await reveal;
   assert.equal(h.host.getContext().sessionId, "B");

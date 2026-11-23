@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
@@ -48,14 +48,14 @@ function withStorage(storage, run) {
 test("plugin history written by the previous panel survives the upgrade", () => {
   const storage = fakeStorage({
     [LEGACY_KEY]: JSON.stringify([
-      { id: "pi.file-manager", usedAt: 200 },
-      { id: "pi.browser", usedAt: 100 },
+      { id: "xueer.file-manager", usedAt: 200 },
+      { id: "xueer.browser", usedAt: 100 },
     ]),
   });
 
   const state = withStorage(storage, () => readLauncherState());
 
-  assert.deepEqual(state.recents, ["plugin:pi.file-manager", "plugin:pi.browser"]);
+  assert.deepEqual(state.recents, ["plugin:xueer.file-manager", "plugin:xueer.browser"]);
 });
 
 test("an empty store reports nothing pinned or disabled", () => {

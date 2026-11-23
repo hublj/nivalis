@@ -1,4 +1,4 @@
-import { readStoreSourceSync } from "./helpers/source-contracts.mjs";
+﻿import { readStoreSourceSync } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ import test from "node:test";
  */
 
 const read = (path) => readFileSync(resolve(path), "utf8");
-const FILE_MANAGER = "resources/plugins/pi.file-manager";
+const FILE_MANAGER = "resources/plugins/xueer.file-manager";
 const manifest = JSON.parse(read(`${FILE_MANAGER}/manifest.json`));
 const view = read(`${FILE_MANAGER}/views/index.html`);
 const viewBundle = read(`${FILE_MANAGER}/views/assets/index.js`);
@@ -27,7 +27,7 @@ const hostProcessSource = read("electron/main/host-process.ts");
 const packageJson = JSON.parse(read("package.json"));
 
 test("the file view ships as an ordinary plugin, not a privileged one", () => {
-  assert.equal(manifest.id, "pi.file-manager");
+  assert.equal(manifest.id, "xueer.file-manager");
   assert.deepEqual(manifest.contributes.views.map((v) => v.id), ["manager"]);
   // Exactly the permissions a third party would have to declare for the same
   // capability — nothing host-only.
@@ -126,10 +126,10 @@ test("Review opens only from an explicit user action", () => {
 });
 
 test("Browser ships as an ordinary plugin over the public CDP API", () => {
-  const browserManifest = JSON.parse(read("resources/plugins/pi.browser/manifest.json"));
-  const browserMain = read("resources/plugins/pi.browser/main.js");
-  const browserView = read("resources/plugins/pi.browser/views/browser.html");
-  assert.equal(browserManifest.id, "pi.browser");
+  const browserManifest = JSON.parse(read("resources/plugins/xueer.browser/manifest.json"));
+  const browserMain = read("resources/plugins/xueer.browser/main.js");
+  const browserView = read("resources/plugins/xueer.browser/views/browser.html");
+  assert.equal(browserManifest.id, "xueer.browser");
   assert.deepEqual(browserManifest.contributes.views.map((v) => v.id), ["browser"]);
   assert.deepEqual(
     [...browserManifest.permissions].sort(),
@@ -145,7 +145,7 @@ test("Browser ships as an ordinary plugin over the public CDP API", () => {
 });
 
 test("Browser declares plan-safe actions for Plan-mode URL inspection (ADR 0211)", () => {
-  const browserMain = read("resources/plugins/pi.browser/main.js");
+  const browserMain = read("resources/plugins/xueer.browser/main.js");
   // The planSafeActions list must be declared on the registered tool.
   assert.match(browserMain, /planSafeActions\s*:\s*PLAN_SAFE_ACTIONS/);
   // The list itself must declare the four read-only actions the user needs.

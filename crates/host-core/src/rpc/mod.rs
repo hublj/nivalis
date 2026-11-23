@@ -2457,6 +2457,7 @@ async fn handle_request(
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| rpc_err(1002, "content required", "INVALID_PARAMS"))?;
             let title = params.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            let keywords = params.get("keywords").and_then(|v| v.as_str());
             let scope = params
                 .get("scope")
                 .and_then(|v| v.as_str())
@@ -2472,6 +2473,7 @@ async fn handle_request(
                     id: params.get("id").and_then(|v| v.as_str()),
                     title,
                     content,
+                    keywords,
                     scope,
                     project_path: params.get("projectPath").and_then(|v| v.as_str()),
                     session_id: params.get("sessionId").and_then(|v| v.as_str()),

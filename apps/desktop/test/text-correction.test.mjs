@@ -1,4 +1,4 @@
-import { readSettingsSource, readPluginsSource } from "./helpers/source-contracts.mjs";
+﻿import { readSettingsSource, readPluginsSource } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -51,7 +51,7 @@ test("primary editable surfaces disable browser text correction", async () => {
 
 test("bundled browser URL bar disables text correction", async () => {
   const src = await read(
-    "../resources/plugins/pi.browser/views/browser.html",
+    "../resources/plugins/xueer.browser/views/browser.html",
   );
   assert.ok(src.includes('spellcheck="false"'));
   assert.ok(src.includes('autocorrect="off"'));

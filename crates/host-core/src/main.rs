@@ -76,7 +76,6 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let data_dir = std::env::var("XUEER_DATA_DIR")
-        .or_else(|_| std::env::var("PI_DESKTOP_DATA_DIR"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| {
             dirs::home_dir()

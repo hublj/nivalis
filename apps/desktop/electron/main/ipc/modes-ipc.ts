@@ -1,7 +1,7 @@
 /**
  * Mode definition and mode run channels (ADR mode-definitions).
  *
- * Catalog edits stay in Electron main (`~/.pi/modes`); run state stays in
+ * Catalog edits stay in Electron main (`~/.xueer/modes`); run state stays in
  * host-core. Every renderer argument is checked here before it reaches either.
  */
 import {

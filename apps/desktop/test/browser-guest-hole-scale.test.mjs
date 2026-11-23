@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { register } from "node:module";
 import test from "node:test";
 
@@ -67,7 +67,7 @@ function harness() {
 async function place(hole, surface) {
   const { host, panes } = harness();
   host.setChromeSurface({
-    pluginId: "pi.browser",
+    pluginId: "xueer.browser",
     viewId: "browser",
     visible: true,
     bounds: VIEW,
@@ -75,7 +75,7 @@ async function place(hole, surface) {
   });
   host.setChromeSession("session", "tab");
   await host.navigate({ url: "/page.html" }, "session");
-  host.setGuestHole("pi.browser", hole);
+  host.setGuestHole("xueer.browser", hole);
   return panes.at(-1).bounds;
 }
 

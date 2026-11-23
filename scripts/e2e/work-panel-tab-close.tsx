@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+﻿import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
@@ -278,7 +278,7 @@ async function runTabContextMenuUserPath(): Promise<TabContextMenuPathResult> {
 }
 
 async function runPluginViewMenuLayerPath(): Promise<PluginViewMenuLayerResult> {
-  const tab = pluginWorkPanelTab("pi.browser", "browser");
+  const tab = pluginWorkPanelTab("xueer.browser", "browser");
   const reviewTab = toolWorkPanelTab("review");
   nativeMenuRequests.length = 0;
   deferNextNativeMenu = true;
@@ -294,9 +294,9 @@ async function runPluginViewMenuLayerPath(): Promise<PluginViewMenuLayerResult> 
       workPanelFileRequest: null,
       workPanelContexts: {},
       pluginViews: [{
-        pluginId: "pi.browser",
+        pluginId: "xueer.browser",
         viewId: "browser",
-        ref: "pi.browser/browser",
+        ref: "xueer.browser/browser",
         title: "Browser",
         pluginName: "Xueer",
         order: 0,

@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 // base filled in.
 const DEFAULT_URL =
   process.env.XUEER_PLUGIN_MARKET_URL ||
-  "https://raw.githubusercontent.com/AIUO-Net/pi-desktop-plugins/main/catalog.json";
+  "https://plugins.aiuo.net/catalog.json";
 
 /**
  * Hosts a published package may be served from.

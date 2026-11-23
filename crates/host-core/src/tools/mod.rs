@@ -3414,6 +3414,7 @@ pub fn builtin_tool_defs() -> Value {
                 "properties": {
                     "title": { "type": "string", "description": "Short label" },
                     "content": { "type": "string", "description": "The memory itself" },
+                    "keywords": { "type": "string", "description": "Optional synonyms or related words (space/comma separated) that bridge lexical gaps in retrieval. e.g. if the memory is about '猫咪', include '动物 pet animal 猫科' so queries with those words still hit it." },
                     "scope": { "type": "string", "enum": ["global", "project", "session"], "description": "Defaults to project when the session belongs to one, otherwise global" }
                 },
                 "required": ["content"]

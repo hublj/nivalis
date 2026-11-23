@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Build the plugin's one distributable surface.
  *
  * Xueer installs plugins without compiling anything, so the artifact this
@@ -21,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const views = join(here, "../../resources/plugins/pi.official-enhancements/views");
+const views = join(here, "../../resources/plugins/xueer.official-enhancements/views");
 
 async function buildView() {
   const result = await build({

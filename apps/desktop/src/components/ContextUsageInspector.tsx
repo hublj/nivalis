@@ -31,6 +31,8 @@ import {
 } from "../lib/context-inspector-position";
 import { useSessionTiming } from "../features/chat/context-usage/useSessionTiming";
 import { ContextCostKpis } from "../features/chat/context-usage/ContextCostKpis";
+import { api } from "../lib/api";
+import { IconSparkles } from "../components/icons";
 
 const CONTEXT_RING_RADIUS = 9;
 const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
@@ -464,6 +466,30 @@ export function ContextUsageInspector({
             {t("chat.usageCompaction", { times: compaction.generation })}
           </span>
           <strong title={compaction.summarized && !compaction.fallback && compaction.summary?.trim() ? compaction.summary : undefined}>~{formatCompactTokenCount(compaction.summaryTokens)}</strong>
+        </div>
+      ) : null}
+      {sessionId ? (
+        <div className="context-inspector-manual-compaction">
+          <button
+            type="button"
+            className="context-inspector-compact-now"
+            disabled={isSessionRunning}
+            onClick={async () => {
+              try {
+                await api.compact({ sessionId });
+              } catch {
+                /* Compaction failure surfaces through the agent status. */
+              }
+            }}
+            title={
+              isSessionRunning
+                ? t("chat.compactNowBusy")
+                : t("chat.compactNowHint")
+            }
+          >
+            <IconSparkles aria-hidden="true" />
+            {t("chat.compactNow")}
+          </button>
         </div>
       ) : null}
     </div>

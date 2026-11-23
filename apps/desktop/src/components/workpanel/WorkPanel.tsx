@@ -1,4 +1,4 @@
-import { isRemoteSession } from "../../lib/remote-session-safety";
+﻿import { isRemoteSession } from "../../lib/remote-session-safety";
 import { RemoteWorkspace } from "../remote/RemoteWorkspace";
 import {
   useCallback,
@@ -116,7 +116,7 @@ function tabLabel(
   pluginViews: PluginViewMeta[],
 ) {
   if (tab.kind === "plugin") {
-    if (tab.resource === "pi.browser/browser" && tab.label) return tab.label;
+    if (tab.resource === "xueer.browser/browser" && tab.label) return tab.label;
     const view = pluginViews.find((candidate) => candidate.ref === tab.resource);
     // A view whose plugin was disabled mid-session no longer resolves; fall
     // back to its id rather than leaving the tab blank until it closes.

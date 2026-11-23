@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { register } from "node:module";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
-const id = "pi.official-enhancements";
+const id = "xueer.official-enhancements";
 const pluginDir = fileURLToPath(new URL(`../resources/plugins/${id}/`, import.meta.url));
 const hostEntry = fileURLToPath(new URL("../electron/main/plugin-host-process.mjs", import.meta.url));
 

@@ -1,4 +1,4 @@
-import {
+﻿import {
   session,
   shell,
   WebContentsView,
@@ -79,7 +79,7 @@ export type PluginViewOpenRequest = {
    * (D452). The value is
    * opaque to the host: it travels as the entry URL's `piViewOpen` query
    * parameter on creation and as the `view:open` event afterwards, and the
-   * plugin decides what it means. `pi.browser` uses its own chrome channel
+   * plugin decides what it means. `xueer.browser` uses its own chrome channel
    * instead and never receives this.
    */
   location?: string;
@@ -152,7 +152,7 @@ export class PluginViewHost {
       bounds: PluginViewBounds;
       /**
        * Zoom the visible page is painting at. A chrome page that reports its
-       * guest hole in its own CSS pixels (`pi.browser`) needs this to convert
+       * guest hole in its own CSS pixels (`xueer.browser`) needs this to convert
        * back to DIP once the host applied the app's type scale.
        */
       scale: number;

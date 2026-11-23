@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as React from "react";
@@ -61,7 +61,7 @@ const useAppStore = Object.assign((selector) => selector(state), {
 });
 
 let pluginSummary = {
-  id: "pi.file-manager",
+  id: "xueer.file-manager",
   bundled: true,
   enabled: true,
   status: "ready",
@@ -126,15 +126,15 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 function reset({ pluginView = false, browserPluginView = false } = {}) {
   Object.values(calls).forEach((list) => list.splice(0, list.length));
   state.pluginViews = [
-    ...(pluginView ? [{ pluginId: "pi.file-manager", viewId: "manager" }] : []),
-    ...(browserPluginView ? [{ pluginId: "pi.browser", viewId: "browser" }] : []),
+    ...(pluginView ? [{ pluginId: "xueer.file-manager", viewId: "manager" }] : []),
+    ...(browserPluginView ? [{ pluginId: "xueer.browser", viewId: "browser" }] : []),
   ];
   nextMatch = null;
   nextReason = null;
   resolveFails = false;
   pluginOperationFails = false;
   pluginSummary = {
-    id: "pi.file-manager",
+    id: "xueer.file-manager",
     bundled: true,
     enabled: true,
     status: "ready",
@@ -142,7 +142,7 @@ function reset({ pluginView = false, browserPluginView = false } = {}) {
     scope: { mode: "global", projects: [] },
   };
   listedPluginViews = pluginView
-    ? [{ pluginId: "pi.file-manager", viewId: "manager" }]
+    ? [{ pluginId: "xueer.file-manager", viewId: "manager" }]
     : [];
 }
 
@@ -196,9 +196,9 @@ test("a project file a tool surface names opens in the bundled file view", async
   assert.deepEqual(calls.resolved, ["src/dir/a.ts"]);
   assert.deepEqual(calls.tabs, [
     {
-      id: "plugin:pi.file-manager/manager",
+      id: "plugin:xueer.file-manager/manager",
       kind: "plugin",
-      resource: "pi.file-manager/manager",
+      resource: "xueer.file-manager/manager",
       location: "src/dir/a.ts",
     },
   ]);
@@ -232,12 +232,12 @@ test("a project file click enables the bundled file manager before opening it", 
   pluginSummary = { ...pluginSummary, enabled: false, status: "disabled" };
   nextMatch = projectMatch();
   await click({ kind: "file", path: "src/dir/a.ts" });
-  assert.deepEqual(calls.enabled, ["pi.file-manager"]);
+  assert.deepEqual(calls.enabled, ["xueer.file-manager"]);
   assert.deepEqual(calls.tabs, [
     {
-      id: "plugin:pi.file-manager/manager",
+      id: "plugin:xueer.file-manager/manager",
       kind: "plugin",
-      resource: "pi.file-manager/manager",
+      resource: "xueer.file-manager/manager",
       location: "src/dir/a.ts",
     },
   ]);
@@ -248,8 +248,8 @@ test("a project file click retries a bundled view missing during startup", async
   reset();
   nextMatch = projectMatch();
   await click({ kind: "file", path: "src/dir/a.ts" });
-  assert.deepEqual(calls.reloaded, ["pi.file-manager"]);
-  assert.equal(calls.tabs[0].resource, "pi.file-manager/manager");
+  assert.deepEqual(calls.reloaded, ["xueer.file-manager"]);
+  assert.equal(calls.tabs[0].resource, "xueer.file-manager/manager");
   assert.deepEqual(calls.files, []);
 });
 
@@ -257,7 +257,7 @@ test("simultaneous file clicks share one bundled view startup", async () => {
   reset();
   nextMatch = projectMatch();
   await clickTwice({ kind: "file", path: "src/dir/a.ts" });
-  assert.deepEqual(calls.reloaded, ["pi.file-manager"]);
+  assert.deepEqual(calls.reloaded, ["xueer.file-manager"]);
   assert.equal(calls.tabs.length, 2);
 });
 
@@ -293,7 +293,7 @@ test("a failed file-manager start reports the fallback and opens the host viewer
   pluginOperationFails = true;
   nextMatch = projectMatch();
   await click({ kind: "file", path: "src/dir/a.ts" });
-  assert.deepEqual(calls.enabled, ["pi.file-manager"]);
+  assert.deepEqual(calls.enabled, ["xueer.file-manager"]);
   assert.equal(calls.toasts[0][0], "chat.fileManagerUnavailable:");
   assert.equal(calls.files[0][0], "src/dir/a.ts");
 });

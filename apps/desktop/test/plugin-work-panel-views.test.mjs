@@ -1,4 +1,4 @@
-import {
+﻿import {
   readAppSourceSync,
   readMainModuleSync,
   readMainSourceSync,
@@ -65,7 +65,7 @@ test("view refs round-trip, and malformed ones are refused", () => {
 test("a plugin view counts as a tool, not a transcript resource", () => {
   // Tools are the panel's stable launcher entry points; only what the
   // transcript opened belongs under "open resources".
-  assert.equal(isToolWorkPanelTab(pluginWorkPanelTab("pi.browser", "browser")), true);
+  assert.equal(isToolWorkPanelTab(pluginWorkPanelTab("xueer.browser", "browser")), true);
   assert.equal(isToolWorkPanelTab(pluginWorkPanelTab("acme.git", "changes")), true);
   assert.equal(isToolWorkPanelTab(toolWorkPanelTab("review")), false);
   assert.equal(

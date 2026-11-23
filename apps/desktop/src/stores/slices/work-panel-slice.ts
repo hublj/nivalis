@@ -1,4 +1,4 @@
-import { api } from "../../lib/api";
+﻿import { api } from "../../lib/api";
 import { isRemoteSession } from "../../lib/remote-session-safety";
 import {
   activateWorkPanelTabState,
@@ -130,7 +130,7 @@ export function createWorkPanelSlice({
     return createWorkPanelFileRequest(tab, ++workPanelFileRequestSeq);
   };
   const closeBrowserWorkPanelTab = (sessionId: string, tabId: string) => {
-    void api.pluginViewClose("pi.browser", "browser", { sessionId, tabId })
+    void api.pluginViewClose("xueer.browser", "browser", { sessionId, tabId })
       .catch((error) => get().showToast(String(error), { variant: "error" }));
   };
 
@@ -309,7 +309,7 @@ export function createWorkPanelSlice({
   closeWorkPanelTab: (tabId) => {
     const current = get();
     const browserTab = current.workPanelTabs.find(
-      (tab) => tab.id === tabId && tab.resource === "pi.browser/browser",
+      (tab) => tab.id === tabId && tab.resource === "xueer.browser/browser",
     );
     if (current.activeSessionId && browserTab) {
       closeBrowserWorkPanelTab(current.activeSessionId, browserTab.id);
@@ -357,7 +357,7 @@ export function createWorkPanelSlice({
     const next = closeOtherWorkPanelTabsState(state, tabId);
     if (next === state) return;
     for (const tab of state.tabs) {
-      if (tab.id !== tabId && tab.resource === "pi.browser/browser") {
+      if (tab.id !== tabId && tab.resource === "xueer.browser/browser") {
         closeBrowserWorkPanelTab(sessionId, tab.id);
       }
     }
@@ -390,7 +390,7 @@ export function createWorkPanelSlice({
     const next = closeAllWorkPanelTabsState(state);
     if (next === state) return;
     for (const tab of state.tabs) {
-      if (tab.resource === "pi.browser/browser") {
+      if (tab.resource === "xueer.browser/browser") {
         closeBrowserWorkPanelTab(sessionId, tab.id);
       }
     }
@@ -452,7 +452,7 @@ export function createWorkPanelSlice({
     set((state) => {
       const visible = state.activeSessionId === sessionId && !isSessionSelectionPending(sessionId);
       const context = visible ? currentWorkPanelContext(state) : state.workPanelContexts[sessionId];
-      if (!context || !context.tabs.some((tab) => tab.id === event.tabId && tab.resource === "pi.browser/browser")) return {};
+      if (!context || !context.tabs.some((tab) => tab.id === event.tabId && tab.resource === "xueer.browser/browser")) return {};
       const tabs = context.tabs.map((tab) => tab.id === event.tabId
         ? { ...tab, location: event.url, label: !event.isLoading && !event.loadError && event.title ? event.title : browserTabLabel(event.url) }
         : tab);
@@ -482,7 +482,7 @@ export function createWorkPanelSlice({
   openUrlInWorkPanel: (url) => {
     if (isRemoteSession(get().sessions.find((session) => session.id === get().activeSessionId))) return;
     const hasBrowser = get().pluginViews.some(
-      (view) => view.pluginId === "pi.browser" && view.viewId === "browser",
+      (view) => view.pluginId === "xueer.browser" && view.viewId === "browser",
     );
     if (!hasBrowser) {
       if (/^https?:\/\//i.test(url.trim())) {

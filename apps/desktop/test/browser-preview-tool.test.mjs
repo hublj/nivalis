@@ -1,4 +1,4 @@
-import { readAppSource, readMainSource } from "./helpers/source-contracts.mjs";
+﻿import { readAppSource, readMainSource } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -26,7 +26,7 @@ const pluginRuntimeSource = await readFile(
   "utf8",
 );
 const browserPluginSource = await readFile(
-  new URL("../resources/plugins/pi.browser/main.js", import.meta.url),
+  new URL("../resources/plugins/xueer.browser/main.js", import.meta.url),
   "utf8",
 );
 const pluginServicesSource = await readFile(
@@ -159,7 +159,7 @@ test("Browser tool uses its connected page without forcing the side panel open",
     },
   };
   try {
-    const plugin = await import("../resources/plugins/pi.browser/main.js");
+    const plugin = await import("../resources/plugins/xueer.browser/main.js");
     await plugin.onLoad();
     const result = await registeredTool.execute({ action: "snapshot" });
     assert.deepEqual(calls, ["snapshot"]);

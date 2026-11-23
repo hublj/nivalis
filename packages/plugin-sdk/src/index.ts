@@ -1,4 +1,4 @@
-import { isValidBusTopic, isValidBusTopicPattern } from "./bus-topics.js";
+﻿import { isValidBusTopic, isValidBusTopicPattern } from "./bus-topics.js";
 import {
   parseFsPolicy,
   resolveFsAccess,
@@ -50,7 +50,7 @@ export type PluginNetCapabilities = {
 
 /**
  * Manifest id shape frozen by docs/spec/07-plugins/02-plugin-manifest-schema.md:
- * a lowercase dotted namespace such as `demo.hello` or `pi.browser`.
+ * a lowercase dotted namespace such as `demo.hello` or `xueer.browser`.
  */
 export const PLUGIN_ID_PATTERN = /^[a-z0-9]+(\.[a-z0-9_-]+)+$/;
 

@@ -1,10 +1,10 @@
-import type { WebContents } from "electron";
+﻿import type { WebContents } from "electron";
 
 /** Chrome DevTools Protocol revision attached to the work-panel guest. */
 export const BROWSER_CDP_PROTOCOL = "1.3";
 
 /**
- * Deny-by-default CDP methods the public `pi.browser.cdp` API may send.
+ * Deny-by-default CDP methods the public `xueer.browser.cdp` API may send.
  * Cookie, storage, target, and network-interception methods stay off this list.
  */
 export const BROWSER_CDP_ALLOWLIST = new Set([

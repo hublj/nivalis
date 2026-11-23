@@ -1,4 +1,4 @@
-import type { BrowserWindow, WebContents } from "electron";
+﻿import type { BrowserWindow, WebContents } from "electron";
 import type { BrowserState } from "@xueer/shared";
 import type { BrowserPane } from "./browser-view";
 import { BrowserCdp } from "./browser-cdp";
@@ -6,11 +6,11 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
-export const BROWSER_PLUGIN_ID = "pi.browser";
+export const BROWSER_PLUGIN_ID = "xueer.browser";
 export const BROWSER_VIEW_ID = "browser";
 const BROWSER_REVEAL_TIMEOUT_MS = 5_000;
 const BROWSER_CDP_TIMEOUT_MS = 30_000;
-const DEFAULT_BROWSER_TAB_ID = "plugin:pi.browser/browser";
+const DEFAULT_BROWSER_TAB_ID = "plugin:xueer.browser/browser";
 
 export type BrowserRect = {
   x: number;
@@ -376,7 +376,7 @@ export class BrowserHost {
     this.assertPluginAvailable();
     const id = sessionId.trim();
     if (!id) throw this.unavailableError("Browser navigation requires a session.");
-    const tabId = `plugin:pi.browser/browser:${randomUUID()}`;
+    const tabId = `plugin:xueer.browser/browser:${randomUUID()}`;
     const page = this.pageFor(id, tabId);
     this.selectedTabs.set(id, tabId);
     this.connectedTabs.set(id, tabId);
@@ -578,7 +578,7 @@ export class BrowserHost {
 
   async previewFile(): Promise<{ ok: true } | { ok: false; content: string }> {
     if (!this.deps.isPluginLoaded(BROWSER_PLUGIN_ID)) return {
-      ok: false, content: "BrowserPreview: the Browser plugin is disabled. Enable pi.browser in Plugins to preview HTML.",
+      ok: false, content: "BrowserPreview: the Browser plugin is disabled. Enable xueer.browser in Plugins to preview HTML.",
     };
     return { ok: true };
   }

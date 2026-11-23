@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { register } from "node:module";
@@ -50,15 +50,15 @@ test("the actual bundled File Manager lists and reads remote files through the H
   });
   t.after(async () => {
     try {
-      await runtime.unload("pi.file-manager");
+      await runtime.unload("xueer.file-manager");
     } finally {
       await rm(directory, { recursive: true, force: true });
       if (previousData === undefined) delete process.env.XUEER_DATA_DIR;
       else process.env.XUEER_DATA_DIR = previousData;
     }
   });
-  await runtime.loadFromPath(fileURLToPath(new URL("../resources/plugins/pi.file-manager", import.meta.url)));
-  const invoke = (channel, payload) => runtime.invokePanelBridge("pi.file-manager", channel, payload);
+  await runtime.loadFromPath(fileURLToPath(new URL("../resources/plugins/xueer.file-manager", import.meta.url)));
+  const invoke = (channel, payload) => runtime.invokePanelBridge("xueer.file-manager", channel, payload);
   const listing = await invoke("fm.list", { path: "" });
   assert.equal(listing.ok, true, JSON.stringify(listing));
   assert.deepEqual(listing.entries.map(entry => entry.path), ["docs"]);

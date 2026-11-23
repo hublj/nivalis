@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../lib/api";
 import { pluginViewIcon } from "../../lib/plugin-view-icons";
@@ -39,7 +39,7 @@ export function PluginViewTab({
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const locationRef = useRef(location);
   locationRef.current = location;
-  const viewLocation = pluginId === "pi.browser" && viewId === "browser" ? undefined : location;
+  const viewLocation = pluginId === "xueer.browser" && viewId === "browser" ? undefined : location;
   const [failed, setFailed] = useState(false);
   const boundsFrameRef = useRef(0);
   const reportBounds = useCallback(() => {

@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
@@ -11,7 +11,7 @@ function load(relative, imports) {
   return module.exports;
 }
 const tabs = load("../src/lib/work-panel-tabs.ts", {});
-const manager = { pluginId: "pi.file-manager", viewId: "manager" };
+const manager = { pluginId: "xueer.file-manager", viewId: "manager" };
 function fixture() {
   const calls = { opened: [], revealed: [], reviewed: [], tabs: [], toasts: [], refs: [] };
   const state = { activeSessionId: "s", workspace: { path: "D:/project" }, sessions: [{ id: "s" }], pluginViews: [manager],

@@ -217,6 +217,7 @@ import {
 import {
   contextBudgetFor,
   automaticCompactionThresholdFor,
+  clampAutoCompactionTriggerRatio,
   contextBudgetLimitsFor,
   retainedUserMessageBudget,
   type ContextBudget,
@@ -2076,6 +2077,7 @@ export class DesktopAgentRuntime {
   private composedSections: Record<string, string> = {};
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
+  private compactionTriggerRatio: number;
   private readonly compactionStrategy: CompactionStrategy;
   private pendingUserMessageId?: string;
   private acceptingSteering = false;
@@ -2168,6 +2170,7 @@ export class DesktopAgentRuntime {
     this.projectInstructions = opts.projectInstructions;
     this.projectMemory = opts.projectMemory?.trim() || undefined;
     this.compactionEnabled = compactionEnabled(opts.compactionSettings);
+    this.compactionTriggerRatio = clampAutoCompactionTriggerRatio(opts.compactionSettings?.triggerRatio);
     this.compactionStrategy = resolveCompactionStrategy(opts.compactionStrategy);
 
     this.rebuildToolCatalog();
@@ -7315,6 +7318,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
 
   setCompactionSettings(settings?: ContextCompactionSettings): void {
     this.compactionEnabled = compactionEnabled(settings);
+    this.compactionTriggerRatio = clampAutoCompactionTriggerRatio(settings?.triggerRatio);
     this.pendingModelCompaction = false;
     this.rebuildToolCatalog();
     this.setAgentTools(this.activeTools());
@@ -7397,7 +7401,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     const budget = this.contextBudget(messages);
     return (
       this.compactionEnabled &&
-      budget.tokens >= automaticCompactionThresholdFor(budget)
+      budget.tokens >= automaticCompactionThresholdFor(budget, this.compactionTriggerRatio)
     );
   }
 
@@ -7669,7 +7673,32 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     return contextBudgetReminder(remaining);
   }
 
-  private async runCompaction(
+  /**
+   * Public entry point for the renderer's "compact now" button. Runs compaction
+   * on demand; returns true if a checkpoint was produced, false if no message
+   * needed summarising. Safe to call from IPC; silently returns false while the
+   * session is running a turn.
+   */
+  public async manualCompact(): Promise<{ ok: boolean; tokensBefore?: number; tokensAfter?: number }> {
+    if (this.compactionInProgress) {
+      return { ok: false };
+    }
+    const context = this.liveSessionContext();
+    const budget = this.contextBudget(context.messages);
+    const tokensBefore = budget.tokens;
+    let ok = false;
+    try {
+      ok = await this.runCompaction("manual", false);
+    } catch {
+      return { ok: false, tokensBefore };
+    }
+    if (!ok) return { ok: false, tokensBefore };
+    const after = this.liveSessionContext();
+    const afterBudget = this.contextBudget(after.messages);
+    return { ok: true, tokensBefore, tokensAfter: afterBudget.tokens };
+  }
+
+  public async runCompaction(
     reason: ContextCompactionReason,
     willRetry: boolean,
     retentionMode: CompactionRetentionMode = "completed_turn",
@@ -9658,7 +9687,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       const [mounted, retrieved] = await Promise.all([
         this.memoryLines("memory.list", scope),
         query
-          ? this.memoryLines("memory.search", { ...scope, query: query.slice(0, 2000), limit: 5 })
+          ? this.memoryLines("memory.search", { ...scope, query: query.slice(0, 2000), limit: 15 })
           : Promise.resolve([]),
       ]);
       const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));

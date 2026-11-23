@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /** Follow a real transcript path:line chip into the production host file viewer. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -85,7 +85,7 @@ app.whenReady().then(async () => {
   console.log(line);
   assert.equal(code, 0, output.slice(-4000));
   assert.equal(result.fileManagerAvailable, true, "fixture must use the normal project-file setup");
-  assert.deepEqual(result.pluginEnableCalls, ["pi.file-manager"]);
+  assert.deepEqual(result.pluginEnableCalls, ["xueer.file-manager"]);
   assert.equal(result.fileManagerLocation, "核查报告.md");
   assert.deepEqual(result.resolveRefs, ["src/scroll-target.txt", "核查报告.md", "src/scroll-target.txt"]);
   assert.deepEqual(result.readPaths, ["src/scroll-target.txt"]);

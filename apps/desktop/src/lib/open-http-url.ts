@@ -1,4 +1,4 @@
-import { api } from "./api";
+﻿import { api } from "./api";
 import { useAppStore } from "../stores/app-store";
 
 export type ResolvedLinkOpenTarget = "workpanel" | "external";

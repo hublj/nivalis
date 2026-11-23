@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import {
   pluginMcpToolKey,
   pluginSkillId,
@@ -100,7 +100,7 @@ describe("validateManifest", () => {
     }
     for (const id of [
       "foo_bar",
-      "pi.browser",
+      "xueer.browser",
       "io.github.b1eight.xueer-claude-theme",
       "a..b",
       "console.tools",

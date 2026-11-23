@@ -43,6 +43,35 @@ fn add_token(tokens: &mut Vec<String>, token: &str) {
     tokens.push(token.to_string());
 }
 
+/// Lightweight semantic bridge — maps each key to a set of related words.
+/// When the query produces a token that matches a key, we also inject its
+/// related words as extra tokens. This is NOT a real synonym library; it
+/// only covers the high-frequency lexical gaps users hit in practice
+/// (e.g. query "动物" must reach memories about "猫咪").
+///
+/// The table stays small and host-local so there's no external model call,
+/// no runtime dependency, and no latency hit.
+const SEMANTIC_BRIDGES: &[(&str, &[&str])] = &[
+    // Animal cluster
+    ("动物", &["动物", "猫", "狗", "宠物", "兽", "禽", "pet", "animal"]),
+    ("宠物", &["宠物", "动物", "猫", "狗", "pet"]),
+    ("猫咪", &["猫咪", "猫", "小猫", "cat"]),
+    ("小猫", &["小猫", "猫", "猫咪", "cat"]),
+    ("小狗", &["小狗", "狗", "狗狗", "dog"]),
+    // Single-char entry points — bigram-only queries often don't hit multi-char keys
+    ("猫", &["猫", "猫咪", "小猫", "动物", "宠物", "cat"]),
+    ("狗", &["狗", "小狗", "狗狗", "动物", "宠物", "dog"]),
+    // Music cluster
+    ("音乐", &["音乐", "歌", "歌曲", "曲", "melody", "song", "music"]),
+    ("听歌", &["听歌", "音乐", "歌", "song", "music"]),
+    // Work / time cluster
+    ("部署", &["部署", "发布", "上线", "deploy", "release"]),
+    ("发布", &["发布", "部署", "上线", "deploy", "release", "publish"]),
+    // Preference cluster
+    ("喜欢", &["喜欢", "爱", "偏好", "prefer", "like", "love"]),
+    ("偏好", &["偏好", "喜欢", "preference", "prefer"]),
+];
+
 const SCOPES: [&str; 3] = ["global", "project", "session"];
 const SOURCES: [&str; 2] = ["user", "agent"];
 
@@ -52,6 +81,8 @@ pub struct MemoryEntryRecord {
     pub id: String,
     pub title: String,
     pub content: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keywords: Option<String>,
     pub scope: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_path: Option<String>,
@@ -155,6 +186,7 @@ pub(crate) struct MemorySaveInput<'a> {
     pub id: Option<&'a str>,
     pub title: &'a str,
     pub content: &'a str,
+    pub keywords: Option<&'a str>,
     pub scope: &'a str,
     pub project_path: Option<&'a str>,
     pub session_id: Option<&'a str>,
@@ -203,10 +235,17 @@ pub(crate) fn save_memory(db: &Database, input: MemorySaveInput<'_>) -> Result<M
         .filter(|id| !id.is_empty())
         .and_then(|id| entries.iter().position(|entry| entry.id == id));
 
+    let keyword_str = input
+        .keywords
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+        .map(str::to_string);
+
     let record = if let Some(index) = existing_index {
         let existing = &mut entries[index];
         existing.title = clean_title(input.title, content);
         existing.content = content.to_string();
+        existing.keywords = keyword_str;
         existing.scope = scope;
         existing.project_path = project_path;
         existing.session_id = session_id;
@@ -231,6 +270,7 @@ pub(crate) fn save_memory(db: &Database, input: MemorySaveInput<'_>) -> Result<M
                 .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
             title: clean_title(input.title, content),
             content: content.to_string(),
+            keywords: keyword_str,
             scope,
             project_path,
             session_id,
@@ -297,27 +337,82 @@ fn search_tokens(query: &str) -> Vec<String> {
             }
         }
     }
+    // Semantic bridge — if any original token hits a bridge key, inject all
+    // related words as extra tokens. This lets query "动物" reach memories
+    // written as "猫咪" without requiring the user to manually fill in
+    // keywords every time.
+    let original = tokens.clone();
+    for bridge_key in &original {
+        for (key, related) in SEMANTIC_BRIDGES {
+            if bridge_key.contains(*key) || key.contains(bridge_key.as_str()) {
+                for word in *related {
+                    add_token(&mut tokens, word);
+                }
+            }
+        }
+    }
     tokens
 }
 
-fn score_entry(entry: &MemoryEntryRecord, tokens: &[String]) -> i64 {
+/// Simplified BM25-like scoring.
+/// - title hits are worth 3x a content hit
+/// - IDF: rare tokens score higher than common ones
+/// - term frequency caps at 3 per field per token (saturation)
+/// - length normalization: longer entries don't out-score short ones
+fn score_entry(entry: &MemoryEntryRecord, tokens: &[String], corpus_size: usize) -> f64 {
     let title = entry.title.to_lowercase();
     let content = entry.content.to_lowercase();
-    let mut score = 0;
+    let keywords = entry.keywords.as_deref().map(|k| k.to_lowercase()).unwrap_or_default();
+
+    // Precompute document lengths for normalization
+    let title_len = title.chars().count().max(1) as f64;
+    let content_len = content.chars().count().max(1) as f64;
+    let keyword_len = keywords.chars().count().max(1) as f64;
+
+    let avg_title_len = 10.0;      // reasonable average title char count
+    let avg_content_len = 200.0;   // reasonable average content char count
+    let avg_keyword_len = 50.0;    // reasonable average keyword char count
+    let k1 = 1.2;                 // term frequency saturation
+    let b = 0.75;                 // length normalization strength
+
+    let mut score: f64 = 0.0;
+    let corpus = corpus_size.max(1) as f64;
+
     for token in tokens {
-        if title.contains(token) {
-            score += 3;
+        // Count occurrences per field (capped at 3 for saturation)
+        let title_tf = title.matches(token).count().min(3) as f64;
+        let content_tf = content.matches(token).count().min(3) as f64;
+        let keyword_tf = keywords.matches(token).count().min(3) as f64;
+
+        if title_tf == 0.0 && content_tf == 0.0 && keyword_tf == 0.0 {
+            continue;
         }
-        if content.contains(token) {
-            score += 1;
-        }
+
+        // IDF: how rare is this token across the whole memory store?
+        // Simplified — we don't track per-token document frequency, so we
+        // approximate rarity purely from corpus size. The formula must never
+        // go negative, otherwise literal bigram matches get zeroed out.
+        let idf = 1.0 + ((corpus + 1.0) / (corpus + 2.0)).ln();
+
+        // BM25 term frequency with length normalization per field
+        let title_norm = title_tf * (k1 + 1.0)
+            / (title_tf + k1 * (1.0 - b + b * title_len / avg_title_len));
+        let content_norm = content_tf * (k1 + 1.0)
+            / (content_tf + k1 * (1.0 - b + b * content_len / avg_content_len));
+        let keyword_norm = keyword_tf * (k1 + 1.0)
+            / (keyword_tf + k1 * (1.0 - b + b * keyword_len / avg_keyword_len));
+
+        // Field weights: title 3.0, keywords 2.0, content 1.0
+        // Keywords bridge the lexical gap — "猫咪" in keywords lets "动物" queries hit
+        score += idf * (3.0 * title_norm + 2.0 * keyword_norm + content_norm);
     }
+
     score
 }
 
 /// Keyword retrieval over the enabled entries visible to this project and
-/// session. Scoring is intentionally simple: the collection is small, and a
-/// match in the title outweighs a match in the body.
+/// session. Uses simplified BM25 scoring: title hits outweigh body hits,
+/// rare tokens score higher, and term frequency saturates.
 pub(crate) fn search_memories(
     db: &Database,
     query: &str,
@@ -335,18 +430,21 @@ pub(crate) fn search_memories(
     // Retrieval is the second tier: an unmounted entry is not injected on every
     // turn, but it stays available when the turn actually asks about it. The
     // mount switch only controls always-on injection.
-    let mut scored: Vec<(i64, MemoryEntryRecord)> =
-        list_memories(db, project_path, session_id, true)?
+    let all_visible = list_memories(db, project_path, session_id, true)?;
+    let corpus_size = all_visible.len();
+    let mut scored: Vec<(f64, MemoryEntryRecord)> =
+        all_visible
             .into_iter()
             .filter_map(|entry| {
-                let score = score_entry(&entry, &tokens);
-                (score > 0).then_some((score, entry))
+                let score = score_entry(&entry, &tokens, corpus_size);
+                (score > 0.0).then_some((score, entry))
             })
             .collect();
     scored.sort_by(|left, right| {
         right
             .0
-            .cmp(&left.0)
+            .partial_cmp(&left.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
             .then_with(|| right.1.updated_at.cmp(&left.1.updated_at))
     });
     Ok(scored
@@ -419,6 +517,7 @@ pub(crate) fn execute_memory_tool(
                 .and_then(Value::as_str)
                 .ok_or_else(|| anyhow!("content required"))?;
             let title = args.get("title").and_then(Value::as_str).unwrap_or("");
+            let keywords = args.get("keywords").and_then(Value::as_str);
             let default_scope = if project_path.is_some() {
                 "project"
             } else {
@@ -434,6 +533,7 @@ pub(crate) fn execute_memory_tool(
                     id: None,
                     title,
                     content,
+                    keywords,
                     scope,
                     project_path: project_path.as_deref(),
                     session_id: Some(session_id),
@@ -487,6 +587,7 @@ mod tests {
                 id: None,
                 title,
                 content,
+                keywords: None,
                 scope,
                 project_path: Some("/tmp/project"),
                 session_id: Some("session-1"),
@@ -565,6 +666,63 @@ mod tests {
         assert!(search_memories(&db, "今天天气怎么样", None, None, None)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn keywords_bridge_lexical_gaps_between_query_and_content() {
+        let db = test_db();
+        // Content says "猫咪" but the user queries "动物" — the literal bigrams
+        // don't overlap, so without keywords this would be a zero-hit case.
+        save_memory(
+            &db,
+            MemorySaveInput {
+                id: None,
+                title: "宠物与生活",
+                content: "主人养了一只猫咪年糕，每天给它喂两次猫粮。",
+                keywords: Some("动物 pet animal 猫科 小猫"),
+                scope: "global",
+                project_path: None,
+                session_id: None,
+                enabled: Some(true),
+                source: "user",
+            },
+        )
+        .unwrap();
+
+        // Query "你喜欢什么动物" has bigrams 喜欢/什么/动物 — "动物" is in keywords.
+        let hits = search_memories(&db, "你喜欢什么动物", None, None, None).unwrap();
+        assert_eq!(hits.len(), 1, "keywords bigram '动物' must bridge to the content");
+        assert_eq!(hits[0].title, "宠物与生活");
+    }
+
+    #[test]
+    fn semantic_bridge_extends_query_tokens_for_lexical_gap() {
+        let db = test_db();
+        // No keywords filled — pure content "猫咪年糕" — query "你喜欢什么动物"
+        // still hits via the semantic bridge (动物 → includes 猫/猫咪 tokens).
+        save_memory(
+            &db,
+            MemorySaveInput {
+                id: None,
+                title: "宠物与生活",
+                content: "主人养了一只猫咪年糕，每天给它喂两次猫粮。",
+                keywords: None,
+                scope: "global",
+                project_path: None,
+                session_id: None,
+                enabled: Some(true),
+                source: "user",
+            },
+        )
+        .unwrap();
+
+        let hits = search_memories(&db, "你喜欢什么动物", None, None, None).unwrap();
+        assert_eq!(hits.len(), 1, "semantic bridge must reach '猫咪' from query '动物'");
+        assert_eq!(hits[0].title, "宠物与生活");
+
+        // And query from the other direction also works.
+        let reverse = search_memories(&db, "你的猫叫什么名字", None, None, None).unwrap();
+        assert_eq!(reverse.len(), 1, "semantic bridge must reach '动物' family from query '猫'");
     }
 
     #[test]

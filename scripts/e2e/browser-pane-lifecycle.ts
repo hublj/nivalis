@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { once } from "node:events";
 import { WebContentsView, type BrowserWindow, type View } from "electron";
 import type { BrowserHost, BrowserRect } from "../../apps/desktop/electron/main/browser-host";
@@ -12,8 +12,8 @@ export async function checkBrowserPaneLifecycle(
   const passed: string[] = [];
   const rect = { x: 570, y: 90, width: 420, height: 490 };
   const show = (bounds: BrowserRect = rect) => {
-    host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true, bounds });
-    host.setGuestHole("pi.browser", { x: 0, y: 0, width: bounds.width, height: bounds.height });
+    host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true, bounds });
+    host.setGuestHole("xueer.browser", { x: 0, y: 0, width: bounds.width, height: bounds.height });
   };
   const attached = () => {
     const result: number[] = [];

@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { once } from "node:events";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -52,10 +52,10 @@ async function probe(artifactDir: string) {
       <section id=panel><div id=toolbar>Local HTML preview</div></section>`)}`);
     stage("shell-loaded");
     host.setWindow(window);
-    host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true,
+    host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true,
       bounds: { x: 0, y: 0, width: 1000, height: 700 } });
     const resize = (width: number, height: number) => {
-      host.setGuestHole("pi.browser", { x: 0, y: 0, width, height });
+      host.setGuestHole("xueer.browser", { x: 0, y: 0, width, height });
     };
     resize(800, 500);
     host.setChromeSession("capture-regression", "page");
@@ -116,9 +116,9 @@ async function probe(artifactDir: string) {
           const {x,y,width,height} = document.querySelector('#panel').getBoundingClientRect();
           resolve({x:Math.round(x), y:Math.round(y), width:Math.round(width), height:Math.round(height)});
         }))`);
-      host.setChromeSurface({ pluginId: "pi.browser", viewId: "browser", visible: true, bounds: rect });
+      host.setChromeSurface({ pluginId: "xueer.browser", viewId: "browser", visible: true, bounds: rect });
       const hole = { x: 0, y: 36, width: rect.width, height: rect.height - 36 };
-      host.setGuestHole("pi.browser", hole);
+      host.setGuestHole("xueer.browser", hole);
       return { x: rect.x, y: rect.y + hole.y, width: hole.width, height: hole.height };
     };
     await measuredPanel();
