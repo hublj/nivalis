@@ -8,6 +8,14 @@ import type { ChangelogEntry } from "./changelog.js";
  */
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.2.2",
+    date: "2026-11-24",
+    highlights: [
+      "【修复·提示词整段替换】桌面端之前重写了底层引擎的拼接逻辑：写在 ~/.pi/agent/SYSTEM.md 里的完整提示词被桌面端的英文操作规则夹在中间，稀释成众多规则之一。现在 SYSTEM.md 恢复到底层引擎的原生行为——整段独立生效，不再被稀释。",
+      "【改动范围】仅修改 packages/agent-runtime/src/runtime.ts 一个文件：baseSystemPrompt 拿掉英文规则、新增 operations section、anchor 删掉硬编码的身份规则。缓存架构、底层引擎、桌面端功能均未改动。",
+    ],
+  },
+  {
     version: "1.2.1",
     date: "2026-11-23",
     highlights: [
