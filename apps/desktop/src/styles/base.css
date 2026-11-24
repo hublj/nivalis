@@ -184,17 +184,40 @@ html {
 }
 
 /*
- * 自定义背景图（D-pi）。主面板平时是实色底，图铺在它们下面等于画在墙背后，
- * 所以在有背景图时把主面板压成半透明：图透得出来，底色还挡着，字照样看得清。
- * 只挂在 .has-custom-backdrop 上，没有配图时观感与原来完全一致。
+ * 自定义背景图（D-pi）。图铺在窗口最底层，所有使用 --ds-bg-* token 的实色底
+ * 在 .has-custom-backdrop 作用域下统一重定义为混 alpha 的版本——这样 60+ 处引用
+ * 这些 token 的元素自动半透明，不用一个个列举容器。
+ *
+ * 只覆盖真正是"实色底"的 token；hover/active/chip 等 wash 类 token（本身就是
+ * color-mix(text + transparent) 形式）不动，再套 alpha 会太淡。
  */
-.app-shell.has-custom-backdrop .sidebar-surface,
-.app-shell.has-custom-backdrop .main-pane {
-  background: color-mix(
-    in srgb,
-    var(--ds-bg-primary) var(--ds-backdrop-panel-alpha, 72%),
-    transparent
-  );
+.app-shell.has-custom-backdrop {
+  /* Dark — ALL surface tokens mix from a single base, so at any alpha
+     every panel (sidebar, main, dock, topbar, composer) shares the same
+     tint. The hover/active/chip wash tokens (color-mix text + transparent
+     already) and floating-layer tokens (elevated-opaque, dock-raised)
+     stay untouched. */
+  --ds-bg-primary: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-secondary: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-tertiary: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-under: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-inset: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-dock: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-sidebar: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-composer: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-elevated-primary: color-mix(in srgb, #181818 var(--ds-backdrop-panel-alpha, 72%), transparent);
+}
+
+.app-shell.has-custom-backdrop[data-theme="light"] {
+  --ds-bg-primary: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-secondary: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-tertiary: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-under: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-inset: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-dock: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-sidebar: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-composer: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
+  --ds-bg-elevated-primary: color-mix(in srgb, #ffffff var(--ds-backdrop-panel-alpha, 72%), transparent);
 }
 
 .app-shell-boot {

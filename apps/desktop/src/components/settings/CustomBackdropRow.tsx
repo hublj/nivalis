@@ -102,7 +102,7 @@ export function CustomBackdropRow({
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <input
             type="range"
-            min={30}
+            min={0}
             max={100}
             step={1}
             value={draftAlpha}

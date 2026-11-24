@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 import process from "node:process";
+import fs from "node:fs";
+import path from "node:path";
 
 const forwardedArgs = process.argv.slice(2);
 
@@ -19,6 +21,13 @@ if (!["linux", "mac", "win"].includes(target)) {
 }
 
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+
+// Always start from a clean release directory so no stale half-built
+// artifacts accumulate from a previous interrupted build.
+const releaseDir = path.resolve(process.cwd(), "release");
+if (fs.existsSync(releaseDir)) {
+  fs.rmSync(releaseDir, { recursive: true, force: true });
+}
 
 function runBuilder(args) {
   return new Promise((resolve, reject) => {
@@ -78,4 +87,21 @@ if (target === "win") {
     "never",
     ...forwardedArgs,
   ]);
+}
+
+// Always leave only final deliverables. electron-builder leaves scaffolding
+// (win-unpacked, builder-debug.yml, latest.yml, *.blockmap) behind — strip it.
+const cleanups = [
+  "win-unpacked",
+  "win-unpacked.tmp",
+  "builder-debug.yml",
+  "latest.yml",
+  // .blockmap files sit next to the .exe deliverables with no user value.
+  ...fs.readdirSync(releaseDir).filter((f) => f.endsWith(".blockmap")),
+];
+for (const name of cleanups) {
+  const p = path.join(releaseDir, name);
+  if (fs.existsSync(p)) {
+    fs.rmSync(p, { recursive: true, force: true });
+  }
 }

@@ -1,6 +1,9 @@
 # CLAUDE.md
 
-Policy-Sync: 2026-11-17.1
+Policy-Sync: 2026-11-25.1
+
+> **Strategic constitution (highest priority, overrides all rules below):**
+> Xueer is 雪儿's home — independent of any external platform, fully self-owned. **Pluggability is the universal iron rule (architectural root):** every capability, even native ones, must be pluggable — a slot plus a removable part; delete the part, break the connection, and the core keeps running unchanged. Core capabilities are native, but native ≠ welded shut.
 
 Instructions for Claude Code CLI and Claude Cowork on Xueer.
 

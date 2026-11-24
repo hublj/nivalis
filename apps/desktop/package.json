@@ -1,6 +1,6 @@
 {
   "name": "@xueer/desktop",
-  "version": "1.2.2",
+  "version": "1.3.2",
   "desktopName": "xueer.desktop",
   "private": true,
   "description": "雪儿 — local-first AI coding agent desktop client",
