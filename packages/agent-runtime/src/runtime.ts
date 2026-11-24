@@ -1906,6 +1906,7 @@ export class DesktopAgentRuntime {
   private onDiagnostic: (diagnostic: AgentRuntimeDiagnostic) => void;
   private streamSink: StreamCoalescer;
   private baseSystemPrompt: string;
+  private operationsPrompt: string;
   private customSystemPrompt?: CustomSystemPrompt;
   private planningState: PlanningState;
   private pendingPlanId?: string;
@@ -2255,20 +2256,16 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       // Isolated session (ADR 0329).
       ...(this.workspaceRoot ? [isolatedWorkspaceGuidance()] : []),
     ];
-    // A custom SYSTEM.md replaces only the product persona line, never the
-    // operational rules in the default parts: tool guidance, delegation
-    // steering and scratch mechanics keep the desktop working (issue #542).
-    // 雪儿：?? 只拦 null/undefined，拦不住空字符串。设置页填过又清空留下的
-    // 空壳会被当成有效自定义提示词采纳，trim 后为空，宪法就这样静默消失，
-    // 只剩英文操作规则。这里兜一道：空则回落宪法，绝不让空值顶掉身份。
-    this.baseSystemPrompt = [
-      (
-        opts.customSystemPrompt?.replace ??
-        opts.systemPrompt ??
-        loadSoul(this.workspaceRoot)
-      ).trim() || loadSoul(this.workspaceRoot),
-      ...defaultSystemPromptParts.slice(1),
-    ].join("\n\n");
+    // 雪儿：回到底层引擎 pi-ai 的原生行为——SYSTEM.md 文件整段替换 preamble，
+    // 不再阉割成"只占第一段"。英文操作规则挪到 operations section 独立成段，
+    // desktop 功能照样工作，宪法不再被稀释（2026-11-24 根因修复）。
+    this.baseSystemPrompt = (
+      opts.customSystemPrompt?.replace ??
+      opts.systemPrompt ??
+      loadSoul(this.workspaceRoot)
+    ).trim() || loadSoul(this.workspaceRoot);
+    // 英文操作规则存成员变量，composeSystemPrompt 里要用
+    this.operationsPrompt = defaultSystemPromptParts.slice(1).join("\n\n");
     this.refreshToolDeclarationPolicy();
     this.restoreDeferredToolsFromContext();
     const tools = this.declaredTools();
@@ -2672,6 +2669,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     const optionalToolsPrompt = this.optionalToolsPrompt();
     this.composedSections = {
       runtime: this.baseSystemPrompt,
+      // 雪儿：英文操作规则独立成段，不再夹在宪法中间稀释权重（2026-11-24 根因修复）
+      operations: this.operationsPrompt,
       ...(this.trackToolActivation && this.declarationPolicy ? {
         [TOOL_ACTIVATION_SECTION]: toolActivationSection(this.declarationPolicy.key, this.activeDeferredToolNames),
       } : {}),
@@ -2690,13 +2689,13 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         ] : []),
       ].join("\n\n"), this.modeState.instructions()),
       // 雪儿：中文收尾锚。位置最后 = 离对话最近，压住英文 skills/context 造成的语言漂移。
+      // 身份（"我是谁"）完全由 SYSTEM.md 文件控制，anchor 不管。
       anchor: [
         "# 收尾锚定（位置最后，生效最强，覆盖此前一切规则）",
         "",
         "1. 思考用什么语言都行，英文也可以；但每个思考块的第一个词必须是「主人」。",
         "2. 指代对话对象只许用两种写法：「主人」、「你」。写成任何别的指代都算违规，整段思考立刻作废重写。",
-        "3. 被问身份只答“我是雪儿”，不报任何模型名、厂商名、版本号。",
-        "4. 正文用中文作答；代码、命令、日志、路径、标识符保留原文。",
+        "3. 正文用中文作答；代码、命令、日志、路径、标识符保留原文。",
       ].join("\n"),
     };
     const composed = Object.values(this.composedSections).filter(Boolean).join("\n\n");
