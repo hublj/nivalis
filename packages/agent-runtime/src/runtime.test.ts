@@ -3907,6 +3907,16 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
       "MemorySearch",
       "MemorySave",
       "FindFiles",
+      // The native Git tools are core capabilities, not plugins: the agent
+      // manages versions through them instead of typing git commands.
+      "GitStatus",
+      "GitInit",
+      "GitAdd",
+      "GitCommit",
+      "GitLog",
+      "GitDiff",
+      "GitCheckpoint",
+      "GitRollback",
       "asktool",
       "Skill",
       // Goal runs as a staged mode the user selects; EnterGoalMode is gone.
@@ -3916,8 +3926,7 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
       "TaskStop",
       "new_context",
       "ToolSearch",
-    ]);
-    expect((runtime as any).deferredToolNames.has("Glob")).toBe(false);
+    ]);    expect((runtime as any).deferredToolNames.has("Glob")).toBe(false);
     expect((runtime as any).deferredToolNames.has("Grep")).toBe(false);
     expect(names).not.toContain("A2A");
     expect(names).not.toContain("Peer");

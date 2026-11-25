@@ -115,6 +115,9 @@ import type {
   WorktreeBehindCounts,
   WorktreeProbeResult,
   WorktreeSetupLog,
+  GitBadgeState,
+  GitHistoryState,
+  GitRollbackResult,
   SessionCollaborationSummary,
   TraySessionPreferences,
   ToolPermissionResolution,
@@ -816,6 +819,15 @@ export const api = {
   /** Isolated sessions in git worktrees (ADR 0329). No call returns a path. */
   probeWorktree: (projectPath: string) =>
     invoke<WorktreeProbeResult>(IPC.invoke.worktreeProbe, { projectPath }),
+  /** Git state for the composer badge; never fabricates a branch (ADR 0017). */
+  gitBadge: (projectPath: string) =>
+    invoke<GitBadgeState>(IPC.invoke.gitBadge, { projectPath }),
+  /** Recent saved versions for the composer's version-history panel. */
+  gitHistory: (projectPath: string, limit = 20) =>
+    invoke<GitHistoryState>(IPC.invoke.gitHistory, { projectPath, limit }),
+  /** Restore one saved version; the UI confirms with the user first. */
+  gitRollback: (projectPath: string, hash: string, sessionId?: string) =>
+    invoke<GitRollbackResult>(IPC.invoke.gitRollback, { projectPath, hash, sessionId }),
   previewWorktreeMerge: (sessionId: string) =>
     invoke<WorktreeMergePreview>(IPC.invoke.worktreePreview, { sessionId }),
   mergeWorktree: (sessionId: string, previewToken: string) =>

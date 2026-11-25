@@ -822,6 +822,37 @@ export const es = {
     "webSearchMore_other": "+{{count}} fuentes más",
     "thinkingShow": "Mostrar pensamiento",
     "thinkingHide": "Ocultar pensamiento",
+    "gitBadge": {
+      "branch": "{{branch}}",
+      "dirty": "{{branch}} · {{count}} cambio",
+      "dirty_other": "{{branch}} · {{count}} cambios",
+      "notGit": "No es un proyecto Git",
+      "noCommits": "Inicializado · esperando el primer commit",
+      "detachedHead": "HEAD desvinculado",
+      "remote": "Proyecto remoto",
+      "title": "Estado de Git: {{text}}"
+    },
+    "gitHistory": {
+      "title": "Historial de versiones",
+      "open": "Ver historial de versiones",
+      "close": "Ocultar historial de versiones",
+      "loading": "Cargando el historial…",
+      "empty": "Todavía no hay versiones guardadas",
+      "error": "No se pudo cargar el historial. Inténtalo de nuevo.",
+      "rollback": "Restaurar esta versión",
+      "confirmTitle": "¿Restaurar esta versión?",
+      "confirmBody": "Los cambios sin guardar se guardarán primero para que puedas recuperarlos después. Tu proyecto volverá a estar como en esta versión.",
+      "confirm": "Restaurar",
+      "cancel": "Cancelar",
+      "rollingBack": "Restaurando…",
+      "rollbackSuccess": "Restaurado a esta versión",
+      "rollbackError": "No se pudo restaurar. Inténtalo de nuevo.",
+      "timeJustNow": "Ahora mismo",
+      "timeMinutesAgo": "hace {{value}} min",
+      "timeHoursAgo": "hace {{value}} h",
+      "timeDaysAgo": "hace {{value}} días",
+      "untitled": "(sin descripción)"
+    },
     "untitledTask": "Nueva tarea"
   },
   "session": {

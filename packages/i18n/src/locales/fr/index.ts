@@ -822,6 +822,37 @@ export const fr = {
     "webSearchMore_other": "+{{count}} autres sources",
     "thinkingShow": "Afficher la réflexion",
     "thinkingHide": "Masquer la réflexion",
+    "gitBadge": {
+      "branch": "{{branch}}",
+      "dirty": "{{branch}} · {{count}} modification",
+      "dirty_other": "{{branch}} · {{count}} modifications",
+      "notGit": "Pas un projet Git",
+      "noCommits": "Initialisé · en attente du premier commit",
+      "detachedHead": "HEAD détaché",
+      "remote": "Projet distant",
+      "title": "État Git : {{text}}"
+    },
+    "gitHistory": {
+      "title": "Historique des versions",
+      "open": "Afficher l'historique des versions",
+      "close": "Masquer l'historique des versions",
+      "loading": "Chargement de l'historique…",
+      "empty": "Aucune version enregistrée",
+      "error": "Impossible de charger l'historique. Veuillez réessayer.",
+      "rollback": "Restaurer cette version",
+      "confirmTitle": "Restaurer cette version ?",
+      "confirmBody": "Les modifications non enregistrées seront d'abord mises de côté pour que tu puisses les récupérer plus tard. Ton projet reviendra à l'état de cette version.",
+      "confirm": "Restaurer",
+      "cancel": "Annuler",
+      "rollingBack": "Restauration…",
+      "rollbackSuccess": "Version restaurée",
+      "rollbackError": "Impossible de restaurer. Veuillez réessayer.",
+      "timeJustNow": "À l'instant",
+      "timeMinutesAgo": "il y a {{value}} min",
+      "timeHoursAgo": "il y a {{value}} h",
+      "timeDaysAgo": "il y a {{value}} j",
+      "untitled": "(sans description)"
+    },
     "untitledTask": "Nouvelle tâche"
   },
   "session": {

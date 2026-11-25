@@ -73,3 +73,45 @@ export type ProjectGroupContext = {
  * login rather than a pasted API key. Shared so main, the sidecar runtime and
  * the renderer all branch on the same spelling.
  */
+
+/** `git.badge`: read-only repository state shown under the composer input. */
+export const GitBadgeKinds = {
+  BRANCH: "branch",
+  NOT_GIT: "notGit",
+  NO_COMMITS: "noCommits",
+  DETACHED_HEAD: "detachedHead",
+  REMOTE: "remote",
+} as const;
+
+export type GitBadgeKind = (typeof GitBadgeKinds)[keyof typeof GitBadgeKinds];
+
+/** Mirrors the Rust `GitBadgeState` (serde `rename_all = "camelCase"`). */
+export type GitBadgeState = {
+  kind: GitBadgeKind;
+  branch: string | null;
+  repoName: string | null;
+  dirtyCount: number | null;
+  toplevel: string | null;
+  detached: boolean;
+};
+
+/** One saved version shown in the composer's history panel (`git.history`). */
+export type GitHistoryEntry = {
+  hash: string;
+  shortHash: string;
+  author: string;
+  /** Unix seconds, as reported by the host's `git log`. */
+  timestamp: number;
+  subject: string;
+};
+
+export type GitHistoryState = {
+  entries: GitHistoryEntry[];
+};
+
+/** Result of `git.rollback`; the message is written by the host in Chinese. */
+export type GitRollbackResult = {
+  rolledBackTo?: string;
+  savedWorktree?: string | null;
+  message?: string;
+};

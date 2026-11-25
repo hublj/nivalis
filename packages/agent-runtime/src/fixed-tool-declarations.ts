@@ -6,6 +6,112 @@ import * as Value from "typebox/value";
 import { contextBudgetLimitsFor, automaticCompactionThresholdFor } from "./context-budget.js";
 import { estimateOutputCapInputTokens } from "./output-cap.js";
 
+/**
+ * Model-visible declarations for the native Git tools. host-core owns the
+ * schemas and the execution; these entries exist so the provider sees the
+ * same names and boundaries at declaration time. The `risk` field mirrors the
+ * host's builtin_tool_defs and is carried only for parity with other fixed
+ * declarations.
+ */
+export type FixedToolDeclaration = {
+  name: string;
+  label: string;
+  description: string;
+  risk: "low" | "medium" | "high";
+  parameters: Parameters<typeof Type.Object>[0];
+};
+
+const optionalPath = {
+  path: Type.Optional(Type.String({
+    description: "Optional repository directory; defaults to the workspace root.",
+  })),
+};
+
+export const GIT_TOOL_DECLARATIONS: readonly FixedToolDeclaration[] = [
+  {
+    name: "GitStatus",
+    label: "GitStatus",
+    risk: "low",
+    description: "Inspect a git repository without changing anything. Returns isRepository, branch, head, hasCommits, staged/unstaged/untracked counts, and a `files` list with one-letter statuses. Outside a repository it returns {isRepository: false} instead of an error. Use this to answer 'what changed'; use Write/Edit to change file contents and GitAdd to stage them — never shell out to `git status`.",
+    parameters: { ...optionalPath },
+  },
+  {
+    name: "GitInit",
+    label: "GitInit",
+    risk: "medium",
+    description: "Create a new git repository in the workspace or an explicit `path`. Idempotent: an existing repository returns {initialized: false, alreadyRepository: true} and nothing is rewritten. Do not use this to reset, move, or repair an existing repository.",
+    parameters: { ...optionalPath },
+  },
+  {
+    name: "GitAdd",
+    label: "GitAdd",
+    risk: "medium",
+    description: "Stage an explicit list of files with `git add --`. `files` must be non-empty — a whole-repository add is deliberately unavailable so a stray commit cannot sweep up every file. Change file contents with Write/Edit first, then stage the exact files here. Returns the staged `added` list. Do not use Bash `git add` as a substitute.",
+    parameters: {
+      ...optionalPath,
+      files: Type.Array(Type.String({ description: "Non-empty list of paths to stage, relative to the repository." })),
+    },
+  },
+  {
+    name: "GitCommit",
+    label: "GitCommit",
+    risk: "high",
+    description: "Create a commit from the frozen index using git plumbing (write-tree, commit-tree, CAS update-ref) rather than `git commit`: hooks and signing are bypassed. `message` is required and capped at 8000 bytes; an optional `files` list is staged first. Sensitive file names and credential-like added lines are screened and block the commit. Use this only when the user asks to commit; do not use it to save intermediate work (GitCheckpoint) or to undo changes (GitRollback), and never build a commit with Bash. Returns hash, subject and files.",
+    parameters: {
+      ...optionalPath,
+      message: Type.String({ description: "Commit message; first non-empty line becomes the subject." }),
+      files: Type.Optional(Type.Array(Type.String())),
+    },
+  },
+  {
+    name: "GitLog",
+    label: "GitLog",
+    risk: "low",
+    description: "Read recent commit history: hash, author, unix timestamp and subject per entry. `limit` defaults to 20 and is capped at 200. Read-only — no file or ref changes. Do not use Bash `git log`.",
+    parameters: {
+      ...optionalPath,
+      limit: Type.Optional(Type.Number({ minimum: 1, description: "Maximum entries (default 20, max 200)." })),
+    },
+  },
+  {
+    name: "GitDiff",
+    label: "GitDiff",
+    risk: "low",
+    description: "Read the unstaged working-tree diff by default, or the staged diff with `staged: true`; pass `file` to limit it to one path. Output is truncated at `maxBytes` (default 64KB, max 4MB) and credentials are redacted before they reach the model. Inspection only — use Read/Edit to change files. Returns `diff` and `truncated`.",
+    parameters: {
+      ...optionalPath,
+      staged: Type.Optional(Type.Boolean({ description: "true for the index diff, false for the working tree." })),
+      file: Type.Optional(Type.String({ description: "Optional single file to diff." })),
+      maxBytes: Type.Optional(Type.Number({ minimum: 0, description: "Byte budget (default 65536, max 4194304)." })),
+    },
+  },
+  {
+    name: "GitCheckpoint",
+    label: "GitCheckpoint",
+    risk: "medium",
+    description: "Save a recoverable snapshot of the current worktree without modifying it. A stash commit is pinned under refs/xueer/checkpoints/<timestamp>-<label> so git gc cannot drop it. Use this before a risky operation or when the user wants a named save point; it does not create a commit. Returns checkpoint hash, ref, label and hasChanges. Do not use Bash `git stash` instead.",
+    parameters: {
+      ...optionalPath,
+      label: Type.Optional(Type.String({ description: "Optional short label; non-alphanumeric characters become '-'." })),
+    },
+  },
+  {
+    name: "GitRollback",
+    label: "GitRollback",
+    risk: "high",
+    description: "Reset the index and working tree to a checkpoint hash or checkpoint ref. DESTRUCTIVE: `git reset --hard` discards staged and unstaged changes. Before resetting, the current worktree is frozen as a stash commit and returned as `savedWorktree`, recoverable with `git stash apply <hash>`; untracked files are unaffected. Provide exactly one of `checkpoint` or `ref`. Only use this when the user asks to roll back; never use it to switch branches or to edit files. Returns rolledBackTo, savedWorktree and message.",
+    parameters: {
+      ...optionalPath,
+      checkpoint: Type.Optional(Type.String({ description: "Checkpoint commit hash." })),
+      ref: Type.Optional(Type.String({ description: "Checkpoint ref name, e.g. refs/xueer/checkpoints/..." })),
+    },
+  },
+];
+
+export const GIT_TOOL_NAMES: ReadonlySet<string> = new Set(
+  GIT_TOOL_DECLARATIONS.map((declaration) => declaration.name),
+);
+
 export const TOOL_ACTIVATION_SECTION = "tool_activation";
 const activationSchema = Type.Object({
   version: Type.Literal(1), snapshot: Type.String({ pattern: "^[a-f0-9]{64}$" }),

@@ -11,7 +11,7 @@ import { concreteResponseModel } from "./response-model.js";
 import { BatchPlanner, withBatchTurn } from "./batch-planner.js";
 import { TOOL_EXECUTION_SPECS, resolveBatchExecutionMode, toolExecutionMode, withDynamicTaskExecutionMode } from "./tool-execution-policy.js";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { TOOL_ACTIVATION_SECTION, toolDeclarationPolicy, toolActivationSection, restoredToolActivation, syncToolActivation, type ToolDeclarationPolicy } from "./fixed-tool-declarations.js";
+import { TOOL_ACTIVATION_SECTION, toolDeclarationPolicy, toolActivationSection, restoredToolActivation, syncToolActivation, GIT_TOOL_DECLARATIONS, GIT_TOOL_NAMES, type FixedToolDeclaration, type ToolDeclarationPolicy } from "./fixed-tool-declarations.js";
 import { orderSystemRows, SystemTranscriptJournal } from "./system-transcript-journal.js";
 import { planWorkspaceRequiredResult } from "./plan-workspace-error.js";
 import { accountModelStream } from "./request-usage.js";
@@ -278,6 +278,8 @@ import type { ProjectInstructions } from "./project-instructions.js";
 import { projectInstructionsPrompt } from "./project-instructions-prompt.js";
 import type { CustomSystemPrompt } from "./custom-system-prompt.js";
 import { projectMemoryPrompt } from "./project-memory-prompt.js";
+import { gitContextPrompt, type GitPromptState } from "./git-context.js";
+import { autoCheckpoint, resetAutoCheckpointState } from "./auto-checkpoint.js";
 import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
 import { selectUnseenMemoryLines } from "./memory-injection.js";
@@ -846,7 +848,21 @@ const AGENT_CORE_TOOL_NAMES = new Set([
   "MemorySave",
   "MemorySearch",
   "FindFiles",
+  // Native Git tools are declared up front so the model never has to discover
+  // them through ToolSearch and fall back to hand-written git shell commands.
+  ...[...GIT_TOOL_NAMES],
 ]);
+/** The native Git declarations are authored once, beside the fixed-tool
+ * policy, and consumed here for both the provider-facing schema and the
+ * description. Execution itself goes through the generic `exec` route below,
+ * which sends any declared tool name to the host's `tools.execute` RPC. */
+const GIT_TOOL_BY_NAME = new Map<string, FixedToolDeclaration>(
+  GIT_TOOL_DECLARATIONS.map((declaration) => [declaration.name, declaration]),
+);
+const GIT_TOOL_PARAMETER_SHAPES: Record<string, Parameters<typeof Type.Object>[0]> =
+  Object.fromEntries(
+    GIT_TOOL_DECLARATIONS.map((declaration) => [declaration.name, declaration.parameters]),
+  );
 const MAX_ON_DEMAND_TOOL_PROMPT_ENTRIES = 64;
 const MAX_TOOL_SEARCH_RESULT_NAMES = 24;
 
@@ -1120,6 +1136,11 @@ export type AgentRuntimeOptions = {
   projectInstructions?: ProjectInstructions;
   /** Durable project context loaded from host-owned project memory. */
   projectMemory?: string;
+  /**
+   * Git state of the session's workspace (branch, dirty count). Facts, not
+   * instructions: they let the model know where it is without a tool call.
+   */
+  gitState?: GitPromptState;
   /** Persisted transcript to seed the agent with (session isolation: each
    * session's agent carries only its own history). */
   history?: UiMessage[];
@@ -1187,6 +1208,7 @@ export type RuntimeMatchConfig = {
   customSystemPrompt?: CustomSystemPrompt;
   projectInstructions?: ProjectInstructions;
   projectMemory?: string;
+  gitState?: GitPromptState;
   projectPath?: string;
   /** Remote tool root. Model requests and runtime state remain on this machine. */
   remoteWorkspace?: { hostKey: string; path: string };
@@ -1987,6 +2009,8 @@ export class DesktopAgentRuntime {
   private builtinTools = new WeakSet<AgentTool>();
   private instructionExecution = new AsyncLocalStorage<(instructions: ProjectInstructions | undefined) => void>();
   private projectMemory?: string;
+  /** Git facts of the session workspace; rendered into the system prompt. */
+  private gitState?: GitPromptState;
   /** Per-prompt claims prevent repeated path-resolution RPCs for one directory. */
   private pathInstructionClaims = new Map<
     string,
@@ -2195,6 +2219,7 @@ export class DesktopAgentRuntime {
     this.baseProjectInstructions = opts.projectInstructions;
     this.projectInstructions = opts.projectInstructions;
     this.projectMemory = opts.projectMemory?.trim() || undefined;
+    this.gitState = opts.gitState;
     this.compactionEnabled = compactionEnabled(opts.compactionSettings);
     this.compactionTriggerRatio = clampAutoCompactionTriggerRatio(opts.compactionSettings?.triggerRatio);
     this.compactionRetainedTurns = clampRetainedTurns(opts.compactionSettings?.retainedTurns);
@@ -2666,6 +2691,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   private composeSystemPrompt(): string {
     const projectPrompt = projectInstructionsPrompt(this.projectInstructions);
     const memoryPrompt = projectMemoryPrompt(this.projectMemory);
+    const gitPrompt = gitContextPrompt(this.gitState);
     const optionalToolsPrompt = this.optionalToolsPrompt();
     this.composedSections = {
       runtime: this.baseSystemPrompt,
@@ -2684,6 +2710,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         ...(optionalToolsPrompt ? [optionalToolsPrompt] : []),
         ...(projectPrompt ? [projectPrompt] : []),
         ...(memoryPrompt ? [memoryPrompt] : []),
+        ...(gitPrompt ? [gitPrompt] : []),
         ...(this.scratchDir ? [
           `Your scratch directory for this session is \`${formatScratchDirForShell(this.commandShell, this.scratchDir)}\` (in Bash: ${shellScratchVariable(this.commandShell)}).`,
         ] : []),
@@ -2961,6 +2988,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       // prompt recomposes from the fresh content.
       ["customSystemPrompt", safeJson(this.customSystemPrompt ?? null) === safeJson(config.customSystemPrompt ?? null)],
       ["projectMemory", (this.projectMemory ?? "") === (config.projectMemory?.trim() ?? "")],
+      ["gitState", safeJson(this.gitState ?? null) === safeJson(config.gitState ?? null)],
       ["projectPath", (this.projectPath ?? "") === (config.remoteWorkspace?.path ?? config.projectPath?.trim() ?? "")],
       ["remoteWorkspace", safeJson(this.remoteWorkspace ?? null) === safeJson(config.remoteWorkspace ?? null)],
       ["workspaceRoot", (this.workspaceRoot ?? "") === (config.workspaceRoot?.trim() ?? "")],
@@ -3582,6 +3610,15 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
         case "FindFiles":
           return "Fast indexed lookup of files by name or path fragment inside the workspace. Use this before Glob or a shell find when locating a file by name. Results are workspace-relative; matches in the file name rank above matches in the directory path. The index refreshes itself every few minutes.";
+        case "GitStatus":
+        case "GitInit":
+        case "GitAdd":
+        case "GitCommit":
+        case "GitLog":
+        case "GitDiff":
+        case "GitCheckpoint":
+        case "GitRollback":
+          return GIT_TOOL_BY_NAME.get(toolName)!.description;
         default:
           return `${toolName} tool via Xueer host-core`;
       }
@@ -3733,6 +3770,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         limit: Type.Optional(Type.Number({ minimum: 1, description: "Max results" })),
         refresh: Type.Optional(Type.Boolean({ description: "Rebuild the index now instead of using the cached one" })),
       },
+      // Native Git tools: the schema and the description come from the same
+      // declaration object that the fixed-tool policy snapshot hashes.
+      ...GIT_TOOL_PARAMETER_SHAPES,
     };
     const exec = (toolName: string): AgentTool => {
       const run: AgentTool["execute"] = async (
@@ -4323,6 +4363,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             "BrowserPreview",
             "PluginCheck",
             "TodoWrite",
+            // Native Git tools: `exec` below routes every name to the Host's
+            // tools.execute RPC; host-core owns the implementation.
+            ...[...GIT_TOOL_NAMES],
           ]
         : ["Read", "Glob", "Grep", "BrowserPreview", "Bash", "Write", "Edit"];
     if (agentLevel) tools.push("PluginScaffold", "PluginPack", "GenerateImages");
@@ -9388,6 +9431,25 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           this.keepTurnOpenForDelegates()
         )
           break;
+        // The run is finished from the user's point of view. Snapshot the
+        // worktree in the background so rollback is available; a failed
+        // checkpoint must never hold up or fail the completed turn.
+        if (this.gitState && this.gitState.notGit !== true) {
+          void autoCheckpoint({
+            callTool: (toolName, args) =>
+              this.host.call<unknown>("tools.execute", {
+                sessionId: this.sessionId,
+                turnId: this.turnId,
+                toolCallId: randomUUID(),
+                toolName,
+                args,
+                mode: this.mode,
+              }),
+            workspacePath: this.workspaceRoot ?? this.projectPath ?? null,
+            turnIndex: this.turnEpoch,
+            enabled: true,
+          });
+        }
         this.acceptingSteering = false;
         this.retainPendingSteering();
         this.autonomousExecution = false;
@@ -9707,6 +9769,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       origin.targetSessionId === this.sessionId &&
       Boolean(origin.messageId?.trim() && origin.replyToMessageId?.trim());
     this.turnEpoch += 1;
+    resetAutoCheckpointState();
     this.abortDelegationsFromPreviousTurns();
     this.requestStartedAt = Date.now();
     this.setAgentActivity({ phase: "starting", since: Date.now() });

@@ -3,6 +3,7 @@ mod background_jobs;
 mod computer_rpc;
 mod config_sync_rpc;
 mod file_batches;
+mod git_rpc;
 mod gen_ui;
 mod market_browse_rpc;
 mod modes_rpc;
@@ -4367,6 +4368,11 @@ async fn handle_request(
         method if method.starts_with("scheduled.") => {
             let st = state.lock().await;
             scheduled_rpc::handle(&st, method, params)
+        }
+
+        // Decorative, read-only git state for the composer badge.
+        method if method.starts_with("git.") => {
+            git_rpc::handle(&state, method, params).await
         }
 
         method if method.starts_with("worktree.") => {

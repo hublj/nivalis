@@ -1247,6 +1247,61 @@ async fn run_file_tool(
     .map_err(|error| hashline::ToolError::new("INTERNAL", format!("tool task failed: {error}")))?
 }
 
+/// Native Git tools go through the hardened async runner, but the whole body
+/// is parked on the blocking pool just like the file tools: a slow repository
+/// must not occupy an async worker while a child process is being waited on.
+async fn run_git_tool(
+    workspace: Option<&Path>,
+    tool_name: &str,
+    args: &Value,
+) -> Result<Value, hashline::ToolError> {
+    let workspace = workspace.map(Path::to_path_buf);
+    let tool_name = tool_name.to_string();
+    let args = args.clone();
+    tokio::task::spawn_blocking(move || {
+        let git = crate::git::executor::HardenedGit::new();
+        let dir = crate::git::tools::resolve_dir(workspace.as_deref(), &args)
+            .map_err(|error| hashline::ToolError::new("TOOL_FAILED", error))?;
+        type GitFuture<'a> =
+            std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send + 'a>>;
+        let future: GitFuture<'_> = match tool_name.as_str() {
+            "GitStatus" => Box::pin(crate::git::tools::git_status(&git, &dir, &args)),
+            "GitInit" => Box::pin(crate::git::tools::git_init(&git, &dir, &args)),
+            "GitAdd" => Box::pin(crate::git::tools::git_add(&git, &dir, &args)),
+            "GitCommit" => Box::pin(crate::git::tools::git_commit(&git, &dir, &args)),
+            "GitLog" => Box::pin(crate::git::tools::git_log(&git, &dir, &args)),
+            "GitDiff" => Box::pin(crate::git::tools::git_diff(&git, &dir, &args)),
+            "GitCheckpoint" => Box::pin(crate::git::tools::git_checkpoint(&git, &dir, &args)),
+            "GitRollback" => Box::pin(crate::git::tools::git_rollback(&git, &dir, &args)),
+            _ => {
+                return Err(hashline::ToolError::new(
+                    "TOOL_NOT_FOUND",
+                    format!("unknown git tool: {tool_name}"),
+                ))
+            }
+        };
+        tokio::runtime::Handle::current()
+            .block_on(future)
+            .map_err(|error| hashline::ToolError::new("TOOL_FAILED", error))
+    })
+    .await
+    .map_err(|error| hashline::ToolError::new("INTERNAL", format!("git tool task failed: {error}")))?
+}
+
+fn is_git_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "GitStatus"
+            | "GitInit"
+            | "GitAdd"
+            | "GitCommit"
+            | "GitLog"
+            | "GitDiff"
+            | "GitCheckpoint"
+            | "GitRollback"
+    )
+}
+
 /// Execute a builtin tool after the host permission gate has decided whether
 /// an explicit outside-workspace path is allowed for this call.
 pub async fn execute_tool_with_path_access(
@@ -1339,6 +1394,7 @@ pub async fn execute_tool_with_file_lease(
                 .await
                 .map_err(Into::into)
         }
+        name if is_git_tool(name) => run_git_tool(workspace, tool_name, args).await,
         other if is_desktop_dispatched(other) => Err(hashline::ToolError::new(
             "TOOL_NOT_FOUND",
             format!("{other} requires the desktop runner (dispatched via plugins.execute)"),
@@ -3418,6 +3474,106 @@ pub fn builtin_tool_defs() -> Value {
                     "scope": { "type": "string", "enum": ["global", "project", "session"], "description": "Defaults to project when the session belongs to one, otherwise global" }
                 },
                 "required": ["content"]
+            }
+        },
+        {
+            "name": "GitStatus",
+            "description": "Inspect a git repository without changing anything. Returns isRepository, branch, head, hasCommits, staged/unstaged/untracked counts, and a `files` list with one-letter statuses. Outside a repository it returns {isRepository: false} instead of an error. Use this to answer 'what changed'; use Write/Edit to change file contents and GitAdd to stage them — never shell out to `git status`.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" }
+                }
+            }
+        },
+        {
+            "name": "GitInit",
+            "description": "Create a new git repository in the workspace or an explicit `path`. Idempotent: an existing repository returns {initialized: false, alreadyRepository: true} and nothing is rewritten. Do not use this to reset, move, or repair an existing repository.",
+            "risk": "medium",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional directory to initialise; defaults to the workspace root" }
+                }
+            }
+        },
+        {
+            "name": "GitAdd",
+            "description": "Stage an explicit list of files with `git add --`. `files` must be non-empty — a whole-repository add is deliberately unavailable so a stray commit cannot sweep up every file. Change file contents with Write/Edit first, then stage the exact files here. Returns the staged `added` list. Do not use Bash `git add` as a substitute.",
+            "risk": "medium",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "files": { "type": "array", "items": { "type": "string" }, "description": "Non-empty list of paths to stage, relative to the repository" }
+                },
+                "required": ["files"]
+            }
+        },
+        {
+            "name": "GitCommit",
+            "description": "Create a commit from the frozen index using git plumbing (write-tree, commit-tree, CAS update-ref) rather than `git commit`: hooks and signing are bypassed. `message` is required and capped at 8000 bytes; an optional `files` list is staged first. Sensitive file names and credential-like added lines are screened and block the commit. Use this only when the user asks to commit. Do not use it to save intermediate work (GitCheckpoint) or to undo changes (GitRollback), and never build a commit with Bash. Returns hash, subject and files.",
+            "risk": "high",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "message": { "type": "string", "description": "Commit message; first non-empty line becomes the subject" },
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "files": { "type": "array", "items": { "type": "string" }, "description": "Optional non-empty list of paths to stage before committing" }
+                },
+                "required": ["message"]
+            }
+        },
+        {
+            "name": "GitLog",
+            "description": "Read recent commit history: hash, author, unix timestamp and subject per entry. `limit` defaults to 20 and is capped at 200. Read-only — no file or ref changes. Use this to answer what happened recently; do not use Bash `git log`.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "limit": { "type": "integer", "description": "Maximum entries (default 20, max 200)", "minimum": 1 }
+                }
+            }
+        },
+        {
+            "name": "GitDiff",
+            "description": "Read the unstaged working-tree diff by default, or the staged diff with `staged: true`; pass `file` to limit it to one path. Output is truncated at `maxBytes` (default 64KB, max 4MB) and credentials are redacted before they reach the model. This is inspection only — use Read/Edit to change files, not a shell patch. Returns `diff` and `truncated`.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "staged": { "type": "boolean", "description": "true for the index diff, false (default) for the working tree" },
+                    "file": { "type": "string", "description": "Optional single file to diff" },
+                    "maxBytes": { "type": "integer", "description": "Byte budget for the returned diff (default 65536, max 4194304)", "minimum": 0 }
+                }
+            }
+        },
+        {
+            "name": "GitCheckpoint",
+            "description": "Save a recoverable snapshot of the current worktree without modifying it. A stash commit is pinned under refs/xueer/checkpoints/<timestamp>-<label> so git gc cannot drop it. Use this before a risky operation or when the user wants a named save point; it does not create a commit. Returns checkpoint hash, ref, label and hasChanges. Do not use Bash `git stash` instead.",
+            "risk": "medium",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "label": { "type": "string", "description": "Optional short label; non-alphanumeric characters become '-'" }
+                }
+            }
+        },
+        {
+            "name": "GitRollback",
+            "description": "Reset the index and working tree to a checkpoint hash or checkpoint ref. DESTRUCTIVE: `git reset --hard` discards staged and unstaged changes. Before resetting, the current worktree is frozen as a stash commit and returned as `savedWorktree`, recoverable with `git stash apply <hash>`; untracked files are unaffected. Provide exactly one of `checkpoint` or `ref`. Only use this when the user asks to roll back; never use it to switch branches or to edit files (use Write/Edit). Returns rolledBackTo, savedWorktree and message.",
+            "risk": "high",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
+                    "checkpoint": { "type": "string", "description": "Checkpoint commit hash" },
+                    "ref": { "type": "string", "description": "Checkpoint ref name, for example refs/xueer/checkpoints/..." }
+                }
             }
         }
     ])

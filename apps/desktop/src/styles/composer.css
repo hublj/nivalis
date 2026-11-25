@@ -454,6 +454,248 @@
   min-height: 28px;
 }
 
+/* Git 徽标与模型选择器同一行：同字阶、同圆角、同 hover 反馈。 */
+.composer-git-badge {
+  display: inline-flex;
+  height: 28px;
+  max-width: 180px;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-none);
+  white-space: nowrap;
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-git-badge:hover {
+  background: var(--ds-bg-hover);
+}
+
+.composer-git-badge-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-git-badge-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.composer-git-badge-muted {
+  background: color-mix(in oklab, var(--ds-text-muted) 10%, transparent);
+  color: var(--ds-text-muted);
+}
+
+.composer-git-badge-hint {
+  color: var(--ds-text-secondary);
+}
+
+.composer-git-badge-warning {
+  background: color-mix(in oklab, var(--ds-warning) 14%, transparent);
+  color: var(--ds-warning);
+}
+
+/* The badge doubles as the history toggle; the panel is anchored above it. */
+.composer-git-history-anchor {
+  position: relative;
+  display: inline-flex;
+  max-width: 180px;
+  flex: 0 1 auto;
+}
+
+.composer-git-history {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  display: flex;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: 420px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-elevated-opaque);
+  box-shadow: var(--ds-shadow-dialog);
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.composer-git-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.composer-git-history-title {
+  font-size: var(--text-sm-plus);
+  font-weight: var(--font-weight-medium);
+  color: var(--ds-text-primary);
+}
+
+.composer-git-history-close {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--ds-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-none);
+}
+
+.composer-git-history-close:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.composer-git-history-state {
+  margin: 0;
+  padding: 18px 12px;
+  color: var(--ds-text-muted);
+  text-align: center;
+}
+
+.composer-git-history-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+  color: var(--ds-success);
+}
+
+.composer-git-history-list {
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.composer-git-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+}
+
+.composer-git-history-row:hover {
+  background: var(--ds-bg-hover);
+}
+
+.composer-git-history-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.composer-git-history-subject {
+  overflow: hidden;
+  color: var(--ds-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-git-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-compact);
+}
+
+.composer-git-history-hash {
+  border-radius: var(--radius-xs);
+  padding: 0 4px;
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+  font-family: var(--font-mono);
+}
+
+.composer-git-history-restore {
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-compact);
+  transition: background var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-git-history-restore:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.composer-git-history-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--ds-bg-elevated-opaque);
+}
+
+.composer-git-history-confirm-title {
+  margin: 0;
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-heading);
+}
+
+.composer-git-history-confirm-body {
+  margin: 0;
+  color: var(--ds-text-secondary);
+  line-height: var(--leading-body);
+}
+
+.composer-git-history-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.composer-git-history-actions button {
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-compact);
+}
+
+.composer-git-history-cancel {
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+}
+
+.composer-git-history-ok {
+  background: var(--ds-accent);
+  color: var(--ds-bg-primary);
+}
+
 .icon-btn {
   display: inline-flex;
   height: 28px;

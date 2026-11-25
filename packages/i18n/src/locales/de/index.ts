@@ -822,6 +822,37 @@ export const de = {
     "webSearchMore_other": "+{{count}} weitere Quellen",
     "thinkingShow": "Denken anzeigen",
     "thinkingHide": "Denken ausblenden",
+    "gitBadge": {
+      "branch": "{{branch}}",
+      "dirty": "{{branch}} · {{count}} Änderung",
+      "dirty_other": "{{branch}} · {{count}} Änderungen",
+      "notGit": "Kein Git-Projekt",
+      "noCommits": "Initialisiert · wartet auf den ersten Commit",
+      "detachedHead": "Getrennter HEAD",
+      "remote": "Remote-Projekt",
+      "title": "Git-Status: {{text}}"
+    },
+    "gitHistory": {
+      "title": "Versionsverlauf",
+      "open": "Versionsverlauf anzeigen",
+      "close": "Versionsverlauf ausblenden",
+      "loading": "Versionsverlauf wird geladen…",
+      "empty": "Noch keine gespeicherten Versionen",
+      "error": "Verlauf konnte nicht geladen werden. Bitte erneut versuchen.",
+      "rollback": "Diese Version wiederherstellen",
+      "confirmTitle": "Diese Version wiederherstellen?",
+      "confirmBody": "Nicht gespeicherte Änderungen werden zuerst gesichert, damit du sie später zurückholen kannst. Dein Projekt wird auf den Stand dieser Version zurückgebracht.",
+      "confirm": "Wiederherstellen",
+      "cancel": "Abbrechen",
+      "rollingBack": "Wird wiederhergestellt…",
+      "rollbackSuccess": "Auf diese Version wiederhergestellt",
+      "rollbackError": "Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.",
+      "timeJustNow": "Gerade eben",
+      "timeMinutesAgo": "vor {{value}} Min.",
+      "timeHoursAgo": "vor {{value}} Std.",
+      "timeDaysAgo": "vor {{value}} Tagen",
+      "untitled": "(ohne Beschreibung)"
+    },
     "untitledTask": "Neue Aufgabe"
   },
   "session": {

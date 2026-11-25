@@ -10,6 +10,7 @@ mod db;
 mod file_batches;
 mod file_index;
 mod file_resources;
+mod git;
 mod keyboard;
 mod mcp_servers;
 mod memory;

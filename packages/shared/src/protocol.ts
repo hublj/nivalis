@@ -188,6 +188,12 @@ export const IPC = {
     worktreeReveal: "xueer/worktree/reveal",
     worktreeSetupCommandGet: "xueer/worktree/setupCommand/get",
     worktreeSetupCommandSet: "xueer/worktree/setupCommand/set",
+    /** Git state badge for the composer toolbar (ADR 0017 follow-up). */
+    gitBadge: "xueer/git/badge",
+    /** Recent saved versions for the composer's version-history panel. */
+    gitHistory: "xueer/git/history",
+    /** Restore the project to one saved version; the UI asks for confirmation. */
+    gitRollback: "xueer/git/rollback",
     sessionRename: "xueer/session/rename",
     /** Deterministic first-prompt title for a session that is still untitled. */
     sessionDeriveTitle: "xueer/session/deriveTitle",
