@@ -10,6 +10,8 @@ use serde::Serialize;
 
 use crate::session_worktrees::git::GitRunner;
 
+use super::vcsstore::is_user_visible_change;
+
 /// State of the Git badge under the composer input. Only `kind` and
 /// `detached` are always present, so a partially probed repository still
 /// renders without an RPC error.
@@ -93,13 +95,7 @@ pub async fn badge_state(git: &GitRunner, project_path: &Path) -> GitBadgeState 
     };
 
     let dirty_count = match git.output(project_path, &["status", "--porcelain"]).await {
-        Ok(output) if output.success() => Some(
-            output
-                .stdout
-                .lines()
-                .filter(|line| !line.trim().is_empty())
-                .count() as u32,
-        ),
+        Ok(output) if output.success() => Some(count_user_visible_changes(&output.stdout)),
         _ => None,
     };
 
@@ -111,6 +107,17 @@ pub async fn badge_state(git: &GitRunner, project_path: &Path) -> GitBadgeState 
         toplevel: Some(toplevel),
         detached: kind == GitBadgeKind::DetachedHead,
     }
+}
+
+/// A store's own bookkeeping is not a working-tree edit, so porcelain
+/// entries under one must not raise the badge's dirty count.
+pub(crate) fn count_user_visible_changes(stdout: &str) -> u32 {
+    stdout
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        // Porcelain lines are `XY path`; only the path can name a store.
+        .filter(|line| is_user_visible_change(line.get(3..).unwrap_or("")))
+        .count() as u32
 }
 
 fn not_git() -> GitBadgeState {

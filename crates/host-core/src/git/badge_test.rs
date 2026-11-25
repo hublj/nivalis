@@ -8,7 +8,7 @@
 //! ADR 0017 removed the old composer rail because the renderer showed `main`
 //! when detection returned nothing. These tests pin the opposite behaviour.
 
-use super::badge::{badge_state, GitBadgeKind};
+use super::badge::{badge_state, count_user_visible_changes, GitBadgeKind};
 use crate::session_worktrees::git::GitRunner;
 use std::path::Path;
 
@@ -103,6 +103,14 @@ async fn a_detached_head_is_reported_as_detached() {
     assert_eq!(state.kind, GitBadgeKind::DetachedHead);
     assert_eq!(state.detached, true);
     assert_eq!(state.branch, None);
+}
+
+#[test]
+fn store_entries_are_not_counted_as_user_changes() {
+    // `git status --porcelain` normally hides `.git/`, but a synthetic
+    // output pins the filter even if a future git version reports one.
+    let porcelain = " M src/main.rs\n?? .git/config\n M .jj/repo/store\n?? notes.txt\n";
+    assert_eq!(count_user_visible_changes(porcelain), 2);
 }
 
 #[tokio::test]

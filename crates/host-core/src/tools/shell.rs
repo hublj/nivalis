@@ -206,6 +206,12 @@ pub fn build_invocation_for_platform(
     if command.contains('\0') {
         return Err("command contains an embedded NUL".into());
     }
+    // Both the foreground Bash tool and the background task runner build their
+    // invocation here immediately before spawning, so the git gate has one
+    // place to cover both. A git hidden behind a pipe or `;` is intentionally
+    // not seen: guessing at compound-command semantics would block ordinary
+    // shell one-liners, and missing one is cheaper than a false positive.
+    reject_non_read_only_git(command)?;
 
     let args = match platform {
         ShellPlatform::Windows => match shell_id {
@@ -279,6 +285,102 @@ pub fn build_invocation_for_platform(
     }
 
     Ok(ShellInvocation { program, args })
+}
+
+fn reject_non_read_only_git(command: &str) -> Result<(), String> {
+    let fields = first_command_fields(command);
+    let mut words: Vec<&str> = fields.iter().map(String::as_str).collect();
+    // `-C` and `--no-pager` only pick a directory or a pager; keeping them
+    // would make a plainly read-only `git -C dir status` look like a write.
+    words = without_git_location_options(words);
+    if words
+        .first()
+        .is_some_and(|word| word.eq_ignore_ascii_case("git"))
+        && !crate::git::readonly::is_read_only_git_call(&words)
+    {
+        return Err(
+            "该 Bash 命令会修改 Git 仓库，已拒绝执行。请使用专用的 Git 工具（如 GitStatus、GitAdd、GitCommit、GitPush 等）操作版本控制。"
+                .into(),
+        );
+    }
+    Ok(())
+}
+
+// Split only the first simple command. Shell operators end the command, and
+// substitutions end it as well because their words are not knowable statically.
+fn first_command_fields(command: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut current = String::new();
+    let mut quote = None;
+    let mut chars = command.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if let Some(open) = quote {
+            if ch == open {
+                quote = None;
+            } else if ch == '\\' && open == '"' {
+                if let Some(next) = chars.next() {
+                    current.push(next);
+                }
+            } else {
+                current.push(ch);
+            }
+            continue;
+        }
+        match ch {
+            '\'' | '"' => quote = Some(ch),
+            '\\' => {
+                if let Some(next) = chars.next() {
+                    current.push(next);
+                }
+            }
+            '|' | ';' | '&' | '<' | '>' | '(' | ')' | '#' | '$' | '`' | '\n' | '\r' => {
+                if !current.is_empty() {
+                    fields.push(std::mem::take(&mut current));
+                }
+                return fields;
+            }
+            c if c.is_whitespace() => {
+                if !current.is_empty() {
+                    fields.push(std::mem::take(&mut current));
+                }
+            }
+            _ => current.push(ch),
+        }
+    }
+    if !current.is_empty() {
+        fields.push(current);
+    }
+    fields
+}
+
+fn without_git_location_options(fields: Vec<&str>) -> Vec<&str> {
+    if !fields
+        .first()
+        .is_some_and(|word| word.eq_ignore_ascii_case("git"))
+    {
+        return fields;
+    }
+    let mut i = 1;
+    while i < fields.len() {
+        match fields[i] {
+            "--no-pager" | "-P" => i += 1,
+            "-C" => {
+                if i + 1 >= fields.len() {
+                    return fields;
+                }
+                i += 2;
+            }
+            _ => {
+                if i == 1 {
+                    return fields;
+                }
+                let mut trimmed = vec![fields[0]];
+                trimmed.extend_from_slice(&fields[i..]);
+                return trimmed;
+            }
+        }
+    }
+    fields
 }
 
 fn default_for_platform(platform: ShellPlatform) -> &'static str {
@@ -903,6 +1005,31 @@ mod tests {
         )
         .unwrap();
         assert_eq!(bash.args, ["-lc", "printf hello"]);
+    }
+
+    #[test]
+    fn invocation_builder_blocks_direct_git_writes_only() {
+        // The guard sits on the shared builder, so both foreground and
+        // background Bash calls go through it before a process is spawned.
+        let build = |command: &str| {
+            build_invocation_for_platform(
+                ShellPlatform::Unix,
+                BASH_ID,
+                PathBuf::from("/bin/bash"),
+                command,
+            )
+        };
+        let blocked = build("git config --get credential.helper").unwrap_err();
+        assert!(blocked.contains("Git 仓库"), "{blocked}");
+        assert!(blocked.contains("Git 工具"), "{blocked}");
+        assert!(build("git push").is_err());
+        // A plain reader stays usable, including git's location-only options.
+        assert!(build("git status").is_ok());
+        assert!(build("git -C /tmp/repo status").is_ok());
+        // Git behind another command is not a direct call; guessing at shell
+        // chains here would break ordinary one-liners.
+        assert!(build("echo ok | git push").is_ok());
+        assert!(build("foo && git push").is_ok());
     }
 
     #[test]

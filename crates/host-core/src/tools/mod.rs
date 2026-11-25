@@ -3114,8 +3114,13 @@ async fn tool_bash(
         command,
     )
     .map_err(|message| {
+        // A refused git write is a policy decision, not a missing shell. The
+        // code has to say so, or the model reads "shell not found" and tries a
+        // different shell instead of the Git tools it was told to use.
         let code = if message.contains("NUL") || message.contains("too long") {
             "INVALID_ARGUMENT"
+        } else if message.contains("Git 仓库") {
+            "GIT_WRITE_REJECTED"
         } else {
             "SHELL_NOT_FOUND"
         };
