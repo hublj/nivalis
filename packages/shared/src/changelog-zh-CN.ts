@@ -8,6 +8,14 @@ import type { ChangelogEntry } from "./changelog.js";
  */
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.4.1",
+    date: "2026-11-25",
+    highlights: [
+      "【调整·命令行 Git 放开】以前 AI 在命令行里跑 git 时只能执行只读命令，checkout、merge、stash、push 全被拦住，干活束手束脚。这道拦截现已关闭，AI 可以正常使用 git。拦截逻辑本身完整保留，想恢复只改一行注释即可。",
+      "【说明】本次只改这一处行为：Git 徽标、版本历史、一键回退、备份到远程等功能全部保持不变。",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-11-25",
     highlights: [
