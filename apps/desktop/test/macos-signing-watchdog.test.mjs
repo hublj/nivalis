@@ -7,11 +7,11 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const watchdogPath = join(repoRoot, "scripts", "macos-signing-watchdog.mjs");
@@ -73,7 +73,7 @@ function runWatchdog(args, { env = {}, cwd = repoRoot } = {}) {
 }
 
 async function makeTempDir(t) {
-  const root = await mkdtemp(join(tmpdir(), "xueer-signing-watchdog-"));
+  const root = await mkdtemp(join(await testTempRoot(), "signing-watchdog-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   return root;
 }

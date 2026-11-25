@@ -13,9 +13,9 @@ import test from "node:test";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { register } from "node:module";
 import { connect, createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 register(pathToFileURL(join(here, "helpers/ts-import-hooks.mjs")));
@@ -98,7 +98,7 @@ server.listen(port, "127.0.0.1", () => {
 
 /** Write an executable fixture; its directory goes away when the test ends. */
 async function writeFixture(t, body, name) {
-  const dir = await mkdtemp(join(tmpdir(), "xueer-ssh-fixture-"));
+  const dir = await mkdtemp(join(await testTempRoot(), "ssh-fixture-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, name);
   await writeFile(file, body, "utf8");

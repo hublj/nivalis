@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
@@ -94,7 +95,7 @@ window.fallbackProbe = async () => {
 test("saved fallback names survive provider disable, move, remove, keyboard add and save", {
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Electron requires a display" : false,
 }, async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.fallback-ui-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "fallback-ui-"));
   try {
     await build({
       stdin: { contents: fixture, resolveDir: join(root, "scripts/e2e"), loader: "tsx" },

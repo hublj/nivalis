@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 /**
  * End-to-end structure test for the signed local macOS lane.
@@ -86,7 +86,7 @@ test(
   "the signed local macOS lane runs electron-builder with every documented flag",
   { skip: process.platform !== "darwin" ? "macOS-only lane" : false },
   async (t) => {
-    const root = await mkdtemp(join(tmpdir(), "xueer-macos-lane-"));
+    const root = await mkdtemp(join(await testTempRoot(), "macos-lane-"));
     t.after(() => rm(root, { recursive: true, force: true }));
 
     const repoRoot = join(root, "repo");

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, readdir, rm, mkdtemp } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
@@ -10,6 +9,7 @@ import {
   isBrokenPipeError,
   summarizeToolResult,
 } from "../electron/main/logger.ts";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 function brokenPipe(message = "write EPIPE", code = "EPIPE") {
   const error = new Error(message);
@@ -38,7 +38,7 @@ test("ignoreBrokenStdio swallows console EPIPE", () => {
 });
 
 test("logger routes records by category and keeps child stderr line-safe", async () => {
-  const dataDir = await mkdtemp(join(tmpdir(), "xueer-logger-"));
+  const dataDir = await mkdtemp(join(await testTempRoot(), "logger-"));
   const previousNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
 
@@ -102,7 +102,7 @@ test("logger routes records by category and keeps child stderr line-safe", async
 });
 
 test("logger suppresses info console mirroring in production and mirrors full records in development", async () => {
-  const dataDir = await mkdtemp(join(tmpdir(), "xueer-logger-console-"));
+  const dataDir = await mkdtemp(join(await testTempRoot(), "logger-console-"));
   const previousNodeEnv = process.env.NODE_ENV;
   const previousLog = console.log;
   const previousError = console.error;
@@ -150,7 +150,7 @@ test("logger suppresses info console mirroring in production and mirrors full re
 });
 
 test("logger bounds and redacts messages, paths, credentials, and arbitrary data", async () => {
-  const dataDir = await mkdtemp(join(tmpdir(), "xueer-logger-redaction-"));
+  const dataDir = await mkdtemp(join(await testTempRoot(), "logger-redaction-"));
   try {
     const logger = new Logger(dataDir, "debug");
     const providerSecret = "sk-proj-abcdefghijklmnopqrstuvwxyz";
@@ -208,7 +208,7 @@ test("tool result summaries keep outcome metadata without copying output", () =>
 });
 
 test("logger console mirror never throws when stdout is a broken pipe", async () => {
-  const dataDir = await mkdtemp(join(tmpdir(), "xueer-logger-epipe-"));
+  const dataDir = await mkdtemp(join(await testTempRoot(), "logger-epipe-"));
   const previousLog = console.log;
   const previousError = console.error;
   const previousNodeEnv = process.env.NODE_ENV;

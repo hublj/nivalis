@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm, utimes } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { register } from "node:module";
 import { dirname, join as joinPath } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 register(pathToFileURL(joinPath(here, "helpers/ts-import-hooks.mjs")));
@@ -20,7 +20,7 @@ const {
 const iso = (value) => new Date(value).toISOString();
 
 async function withArchive(cases, run) {
-  const root = await mkdtemp(join(tmpdir(), "xueer-codex-scan-"));
+  const root = await mkdtemp(join(await testTempRoot(), "codex-scan-"));
   try {
     const dir = join(root, "sessions");
     await mkdir(dir, { recursive: true });

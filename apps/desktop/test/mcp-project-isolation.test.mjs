@@ -6,6 +6,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { IPC } from "@xueer/shared";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { UserMcpRuntime } = await import("../electron/main/user-mcp.ts");
@@ -38,7 +39,7 @@ process.stdin.on("data", (chunk) => {
 
 async function fixture(t) {
   // Resolve the temp root so it matches the child cwd on macOS (/var -> /private/var).
-  const temp = await realpath(await mkdtemp(join(root, "apps/desktop/.mcp-project-isolation-")));
+  const temp = await realpath(await mkdtemp(join(await testTempRoot(), "mcp-project-isolation-")));
   const projectA = join(temp, "project-a");
   const projectB = join(temp, "project-b");
   await mkdir(projectA);

@@ -5,12 +5,13 @@ import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 
 test("session launch forwards the compaction settings the user saved", async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.compaction-launch-test-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "compaction-launch-test-"));
   const priorHome = process.env.HOME;
   process.env.HOME = temp;
   try {

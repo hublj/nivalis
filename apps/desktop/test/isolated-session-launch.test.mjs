@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
@@ -12,7 +13,7 @@ const { build } = createRequire(join(root, "packages/agent-runtime/package.json"
 // ADR 0329: an isolated session reads files (AGENTS.md) from its worktree while
 // project-keyed configuration (group instructions, memory) stays on the project.
 test("an isolated session launches in its worktree with its project's configuration", async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.isolated-launch-test-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "isolated-launch-test-"));
   const priorHome = process.env.HOME;
   process.env.HOME = temp;
   try {

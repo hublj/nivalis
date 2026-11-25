@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 // PRD R6 / AC9: the project menu greys out "New isolated session" with the
 // reason for a project that cannot host a worktree, and creates the session
@@ -293,7 +294,7 @@ window.menuProbe = async () => {
 test("sidebar submenu opens on hover, click, and keyboard; worktree actions still work", {
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Electron requires a display" : false,
 }, async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.worktree-menu-ui-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "worktree-menu-ui-"));
   try {
     await build({
       stdin: { contents: fixture, resolveDir: join(root, "scripts/e2e"), loader: "tsx" },

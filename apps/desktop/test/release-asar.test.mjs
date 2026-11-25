@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 import {
   exportLinuxAsar,
@@ -10,7 +10,7 @@ import {
 } from "../../../scripts/export-linux-asar.mjs";
 
 async function createFixture({ unpackedDir = "linux-unpacked" } = {}) {
-  const rootDir = await mkdtemp(join(tmpdir(), "xueer-release-asar-"));
+  const rootDir = await mkdtemp(join(await testTempRoot(), "release-asar-"));
   const releaseDir = join(rootDir, "apps/desktop/release");
   await mkdir(join(releaseDir, `${unpackedDir}/resources`), { recursive: true });
   await writeFile(

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { dirname, join as pathJoin } from "node:path";
 import { register } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 register(pathToFileURL(pathJoin(here, "helpers/ts-import-hooks.mjs")));
@@ -22,7 +22,7 @@ const {
 const { UpdateCacheMaintenance } = await import("../electron/main/update-cache-maintenance.ts");
 
 async function withTempDir(run) {
-  const root = await mkdtemp(join(tmpdir(), "xueer-update-cache-"));
+  const root = await mkdtemp(join(await testTempRoot(), "update-cache-"));
   try {
     await run(root);
   } finally {

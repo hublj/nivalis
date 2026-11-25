@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { loadStyles } from "./helpers/styles.mjs";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
@@ -181,7 +182,7 @@ window.remoteProjectProbe = async () => {
 test("remote host page opens a preselected remote project and creates a local project", {
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Electron requires a display" : false,
 }, async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.remote-project-ui-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "remote-project-ui-"));
   try {
     await build({
       stdin: { contents: fixture, resolveDir: join(root, "scripts/e2e"), loader: "tsx" },

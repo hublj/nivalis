@@ -7,9 +7,9 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const devScriptUrl = new URL(
   "../../../scripts/dev-electron.mjs",
@@ -161,7 +161,7 @@ test(
   "macOS development bundle rewrites native identity and reuses its cache",
   { skip: process.platform !== "darwin" },
   async () => {
-    const root = await mkdtemp(join(tmpdir(), "xueer-dev-bundle-"));
+    const root = await mkdtemp(join(await testTempRoot(), "dev-bundle-"));
     const sourceBundle = join(root, "Electron.app");
     const contents = join(sourceBundle, "Contents");
     const macos = join(contents, "MacOS");

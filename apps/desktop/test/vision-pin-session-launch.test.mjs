@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
@@ -23,7 +24,7 @@ test("session launch honors a binding's image pin even when the catalog misses t
   // the escape hatch, and the send path must honor it — the settings switch
   // already shows vision, and dropping it leaves images attached as @path
   // text the model cannot read.
-  const temp = await mkdtemp(join(root, "apps/desktop/.vision-pin-launch-test-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "vision-pin-launch-test-"));
   const priorHome = process.env.HOME;
   process.env.HOME = temp;
   try {
@@ -111,7 +112,7 @@ test("session launch honors a binding's image pin even when the catalog misses t
 test("session launch keeps the catalog answer when no binding is stored", async () => {
   // Without a stored binding there is no override to apply: the generic
   // catalog shape stands, images stay out, and the previous behavior holds.
-  const temp = await mkdtemp(join(root, "apps/desktop/.vision-nobinding-launch-test-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "vision-nobinding-launch-test-"));
   const priorHome = process.env.HOME;
   process.env.HOME = temp;
   try {

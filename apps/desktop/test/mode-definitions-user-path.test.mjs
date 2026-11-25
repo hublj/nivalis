@@ -15,6 +15,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
+import { testTempRoot } from "./helpers/test-temp.mjs";
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
@@ -323,7 +324,7 @@ test("modes: picker, run controls and the settings editor follow the IPC contrac
       ? "Isolated Electron UI test requires a display"
       : false,
 }, async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.modes-ui-"));
+  const temp = await mkdtemp(join(await testTempRoot(), "modes-ui-"));
   try {
     await build({
       stdin: {
