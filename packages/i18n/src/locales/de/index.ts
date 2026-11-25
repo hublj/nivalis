@@ -853,6 +853,29 @@ export const de = {
       "timeDaysAgo": "vor {{value}} Tagen",
       "untitled": "(ohne Beschreibung)"
     },
+    "gitBackup": {
+      "button": "Auf externen Speicher sichern",
+      "confirmTitle": "Auf externen Speicher sichern?",
+      "confirmBody": "Dabei werden {{count}} neue Versionen in den Branch {{branch}} auf {{host}} gesichert. Danach bleiben deine Daten auch dann erhalten, wenn dieser Rechner kaputt geht.",
+      "confirmBody_one": "Dabei wird {{count}} neue Version in den Branch {{branch}} auf {{host}} gesichert. Danach bleiben deine Daten auch dann erhalten, wenn dieser Rechner kaputt geht.",
+      "confirmBody_other": "Dabei werden {{count}} neue Versionen in den Branch {{branch}} auf {{host}} gesichert. Danach bleiben deine Daten auch dann erhalten, wenn dieser Rechner kaputt geht.",
+      "behindWarning": "Auf dem externen Speicher gibt es {{count}} neuere Versionen. Hole sie zuerst ab, bevor du sicherst.",
+      "confirm": "Jetzt sichern",
+      "cancel": "Abbrechen",
+      "backingUp": "Wird gesichert…",
+      "success": "{{count}} Versionen auf {{host}} gesichert",
+      "success_one": "{{count}} Version auf {{host}} gesichert",
+      "success_other": "{{count}} Versionen auf {{host}} gesichert",
+      "nothingToBackup": "Keine neuen Versionen zum Sichern",
+      "noRemote": "Für dieses Projekt ist noch kein externer Speicher eingerichtet",
+      "notOnBranch": "Du bist gerade in keinem Branch. Wechsle zuerst in einen Branch, bevor du sicherst.",
+      "protocol": "Dieses Sicherungsziel wird nicht unterstützt. Bitte wähle ein anderes.",
+      "auth": "Das Ziel verlangt eine Anmeldung. Richte zuerst die Anmeldung auf diesem Rechner ein.",
+      "rejected": "Das Ziel hat die Sicherung abgelehnt, weil dort neuere Versionen liegen. Hole sie zuerst ab.",
+      "network": "Verbindung zum Ziel fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
+      "changed": "Das Projekt hat sich seit der Prüfung geändert. Sieh dir die Sicherungsdetails bitte erneut an.",
+      "failed": "Sicherung fehlgeschlagen. Bitte versuche es später erneut."
+    },
     "untitledTask": "Neue Aufgabe"
   },
   "session": {

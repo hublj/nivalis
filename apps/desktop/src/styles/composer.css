@@ -549,6 +549,32 @@
   color: var(--ds-text-primary);
 }
 
+.composer-git-history-head-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.composer-git-backup {
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-compact);
+  transition: background var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-git-backup:hover:not(:disabled) {
+  background: var(--ds-bg-hover);
+}
+
+.composer-git-backup:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .composer-git-history-close {
   display: inline-flex;
   width: 24px;
@@ -578,6 +604,10 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--ds-border-subtle);
   color: var(--ds-success);
+}
+
+.composer-git-history-notice-error {
+  color: var(--ds-error);
 }
 
 .composer-git-history-list {
@@ -669,6 +699,12 @@
 .composer-git-history-confirm-body {
   margin: 0;
   color: var(--ds-text-secondary);
+  line-height: var(--leading-body);
+}
+
+.composer-git-history-confirm-warning {
+  margin: 0;
+  color: var(--ds-warning);
   line-height: var(--leading-body);
 }
 

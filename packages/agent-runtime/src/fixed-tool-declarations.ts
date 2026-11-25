@@ -106,6 +106,24 @@ export const GIT_TOOL_DECLARATIONS: readonly FixedToolDeclaration[] = [
       ref: Type.Optional(Type.String({ description: "Checkpoint ref name, e.g. refs/xueer/checkpoints/..." })),
     },
   },
+  {
+    name: "GitPushPreview",
+    label: "GitPushPreview",
+    risk: "low",
+    description: "Show what a push to the remote would send, without touching the network. Reports the remote, the branch, the upstream branch, the destination host with any password removed, the commit that would be sent, and how many commits are ahead of and behind the remote. Call this BEFORE GitPush so the user can confirm the destination and the commit count. Read-only: it changes nothing and contacts nothing. Returns remote, branch, upstreamBranch, scheme, host, url, head, ahead and behind.",
+    parameters: {
+      ...optionalPath,
+    },
+  },
+  {
+    name: "GitPush",
+    label: "GitPush",
+    risk: "high",
+    description: "Push the current branch to its configured remote branch. Always call GitPushPreview first and show the user the destination and the commit count, then call this only after the user agrees. The push sends exactly one ref and is never forced, so a remote that is ahead is rejected rather than overwritten. The transport is restricted to https, ssh and git, and the push runs from a throwaway repository so the repository's own credential helper, ssh command and hooks are not in effect. If the repository changed between the preview and this call, the push is refused. Never use this to upload files that are not already committed, and never use it to reach a destination the user did not confirm. Returns pushed, remote, branch, upstreamBranch, host, head, pushedCommits and isNewBranch.",
+    parameters: {
+      ...optionalPath,
+    },
+  },
 ];
 
 export const GIT_TOOL_NAMES: ReadonlySet<string> = new Set(

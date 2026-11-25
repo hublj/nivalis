@@ -866,6 +866,34 @@ deleteRunningSessionBlocked: "Stop the running session before deleting it.",
       timeDaysAgo: "{{value}} d ago",
       untitled: "(no description)",
     },
+    gitBackup: {
+      button: "Back up to remote",
+      confirmTitle: "Back up to remote?",
+      confirmBody:
+        "This backs up {{count}} new versions to the {{branch}} branch on {{host}}. Once backed up, your code stays safe even if this computer is lost.",
+      confirmBody_one:
+        "This backs up {{count}} new version to the {{branch}} branch on {{host}}. Once backed up, your code stays safe even if this computer is lost.",
+      confirmBody_other:
+        "This backs up {{count}} new versions to the {{branch}} branch on {{host}}. Once backed up, your code stays safe even if this computer is lost.",
+      behindWarning:
+        "The remote has {{count}} newer versions. Bring them here first before backing up.",
+      confirm: "Back up now",
+      cancel: "Cancel",
+      backingUp: "Backing up…",
+      success: "Backed up {{count}} versions to {{host}}",
+      success_one: "Backed up {{count}} version to {{host}}",
+      success_other: "Backed up {{count}} versions to {{host}}",
+      nothingToBackup: "Nothing new to back up",
+      noRemote: "This project doesn't have a remote destination set up yet",
+      notOnBranch: "You're not on a branch right now. Switch to one before backing up.",
+      protocol: "This backup destination uses a type that isn't supported. Please choose another one.",
+      auth: "The remote needs you to sign in. Set up sign-in on this computer first, then try again.",
+      rejected:
+        "The remote didn't accept this backup because it has newer versions. Bring them here first, then try again.",
+      network: "Couldn't reach the remote. Check your connection and try again.",
+      changed: "The project changed after you checked the details. Please review the backup again.",
+      failed: "Backup failed. Please try again later.",
+    },
     untitledTask: "New task",
   },
   session: {

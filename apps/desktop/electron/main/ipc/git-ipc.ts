@@ -79,4 +79,52 @@ export function registerGitIpc({ registrar, getHost }: GitIpcDependencies): void
       },
     });
   });
+
+  // Read-only backup plan. The renderer must show it before asking for the
+  // backup itself, so this call never touches the network. Same host tool RPC
+  // as the rollback above; the session id is only the tool's execution context.
+  registrar.handle(IPC.invoke.gitPushPreview, async (input: unknown) => {
+    const payload =
+      input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    if (!sessionId) {
+      throw Object.assign(new Error("没有打开中的会话，无法查看备份内容"), {
+        errorCode: ErrorCodes.INVALID_ARGUMENT,
+      });
+    }
+    return host().call("tools.execute", {
+      sessionId,
+      toolCallId: `git-backup-preview-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      mode: "agent",
+      permission_scope: "auto",
+      toolName: "GitPushPreview",
+      args: {
+        path: requiredText(input, "projectPath"),
+      },
+    });
+  });
+
+  // The renderer's confirmation dialog is the user's gate for this call too:
+  // by the time we get here the destination and version count were shown and
+  // accepted, so there is no agent turn left to answer a permission prompt.
+  registrar.handle(IPC.invoke.gitPush, async (input: unknown) => {
+    const payload =
+      input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    if (!sessionId) {
+      throw Object.assign(new Error("没有打开中的会话，无法备份到远程"), {
+        errorCode: ErrorCodes.INVALID_ARGUMENT,
+      });
+    }
+    return host().call("tools.execute", {
+      sessionId,
+      toolCallId: `git-backup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      mode: "agent",
+      permission_scope: "auto",
+      toolName: "GitPush",
+      args: {
+        path: requiredText(input, "projectPath"),
+      },
+    });
+  });
 }

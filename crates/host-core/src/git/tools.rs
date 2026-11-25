@@ -608,3 +608,301 @@ pub async fn git_rollback(
         "message": message,
     }))
 }
+
+/// Read what a push would send, without touching the network.
+///
+/// The plan is what the user confirms. `GitPush` re-reads it and refuses to
+/// run when the repository no longer matches, so a plan cannot go stale
+/// between the confirmation and the push.
+pub async fn git_push_preview(
+    git: &HardenedGit,
+    dir: &Path,
+    args: &Value,
+) -> Result<Value, String> {
+    git_push_preview_with_schemes(git, dir, args, &["https", "ssh", "git"]).await
+}
+
+/// Read the push plan against the transports a push may use.
+pub async fn git_push_preview_with_schemes(
+    git: &HardenedGit,
+    dir: &Path,
+    _args: &Value,
+    allowed_schemes: &[&str],
+) -> Result<Value, String> {
+    require_repository(git, dir).await?;
+    let plan = read_push_plan(git, dir, allowed_schemes).await?;
+    Ok(serde_json::to_value(&plan).map_err(|error| format!("无法生成推送计划：{error}"))?)
+}
+
+/// Work out what pushing the current branch would send and where, from the
+/// repository's recorded state alone.
+async fn read_push_plan(
+    git: &HardenedGit,
+    dir: &Path,
+    allowed_schemes: &[&str],
+) -> Result<super::push::PushPlan, String> {
+    use super::push::{classify, PushError, PushPlan};
+
+    let branch_output = git
+        .output_screened(dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])
+        .await
+        .map_err(git_failure)?;
+    if !branch_output.success() {
+        // `--quiet` answers a detached HEAD with exit status 1 and says
+        // nothing; any other failure is git not working.
+        return Err(PushError::DetachedHead.to_string());
+    }
+    let branch = branch_output.stdout.trim().to_string();
+    if branch.is_empty() {
+        return Err(PushError::DetachedHead.to_string());
+    }
+
+    let remote = config_value(git, dir, &format!("branch.{branch}.remote")).await?;
+    let merge = config_value(git, dir, &format!("branch.{branch}.merge")).await?;
+    let upstream = merge.strip_prefix("refs/heads/").unwrap_or_default().to_string();
+    if remote.is_empty() || remote == "." || merge.is_empty() || upstream.is_empty() {
+        return Err(PushError::NoUpstream.to_string());
+    }
+
+    let mut raw = config_value(git, dir, &format!("remote.{remote}.pushurl")).await?;
+    if raw.is_empty() {
+        raw = config_value(git, dir, &format!("remote.{remote}.url")).await?;
+    }
+    if raw.is_empty() {
+        return Err(PushError::NoUpstream.to_string());
+    }
+
+    let head = git
+        .run_screened(dir, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")])
+        .await
+        .map_err(git_failure)?
+        .trim()
+        .to_string();
+    if head.is_empty() {
+        return Err(PushError::DetachedHead.to_string());
+    }
+
+    let destination = super::push::classify_with(&raw, allowed_schemes)
+        .map_err(|error| error.to_string())?;
+
+    let ahead = git
+        .run_screened(
+            dir,
+            &[
+                "rev-list",
+                "--count",
+                &format!("refs/heads/{branch}"),
+                "--not",
+                &format!("--remotes={remote}"),
+            ],
+        )
+        .await
+        .ok()
+        .and_then(|value| value.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+
+    let tracking = format!("refs/remotes/{remote}/{upstream}");
+    let behind = git
+        .run_screened(
+            dir,
+            &[
+                "rev-list",
+                "--count",
+                &tracking,
+                "--not",
+                &format!("refs/heads/{branch}"),
+            ],
+        )
+        .await
+        .ok()
+        .and_then(|value| value.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+
+    Ok(PushPlan {
+        remote,
+        branch,
+        upstream_branch: upstream,
+        scheme: destination.scheme,
+        host: destination.host,
+        url: destination.display,
+        head,
+        ahead,
+        behind,
+    })
+}
+
+/// Read one config key as the repository records it.
+async fn config_value(git: &HardenedGit, dir: &Path, key: &str) -> Result<String, String> {
+    let output = git
+        .output_screened(dir, &["config", "--get", "--", key])
+        .await
+        .map_err(git_failure)?;
+    if !output.success() {
+        return Ok(String::new());
+    }
+    Ok(output.stdout.trim().to_string())
+}
+
+/// Push the confirmed plan's branch to its upstream.
+///
+/// The plan is re-read first and compared: a repository that changed since the
+/// preview is refused rather than pushed. The push itself runs from a scratch
+/// repository so the real repository's credential helper, ssh command and
+/// hooks are not in effect. It names exactly one ref and never forces.
+pub async fn git_push(
+    git: &HardenedGit,
+    dir: &Path,
+    _args: &Value,
+) -> Result<Value, String> {
+    git_push_with_schemes(git, dir, &["https", "ssh", "git"]).await
+}
+
+/// Push the confirmed plan's branch to its upstream, against the transports a
+/// push may use.
+///
+/// The plan is re-read first and compared: a repository that changed since the
+/// preview is refused rather than pushed. The push itself runs from a scratch
+/// repository so the real repository's credential helper, ssh command and
+/// hooks are not in effect. It names exactly one ref and never forces.
+pub async fn git_push_with_schemes(
+    git: &HardenedGit,
+    dir: &Path,
+    allowed_schemes: &[&str],
+) -> Result<Value, String> {
+    use super::push::{ref_status, AskPass, PushError, Scratch};
+
+    // The transport allowlist git enforces and the schemes the plan accepts
+    // are the same list, so a URL that passed the check is one git may use.
+    let allowed_protocols: Vec<String> = allowed_schemes
+        .iter()
+        .map(|scheme| scheme.to_ascii_lowercase())
+        .collect();
+
+    require_repository(git, dir).await?;
+    let plan = read_push_plan(git, dir, allowed_schemes).await?;
+    if plan.ahead == 0 {
+        return Err(PushError::NothingToPush.to_string());
+    }
+
+    // The remote URL as the repository records it, which is what git needs to
+    // reach it. The plan carries the password-free version for the user.
+    let raw = {
+        let mut url = config_value(git, dir, &format!("remote.{}.pushurl", plan.remote)).await?;
+        if url.is_empty() {
+            url = config_value(git, dir, &format!("remote.{}.url", plan.remote)).await?;
+        }
+        url
+    };
+
+    let scratch = Scratch::create(git, dir).await?;
+    let push_ref = "refs/heads/push";
+    git.run_screened(&scratch.dir, &["update-ref", push_ref, &plan.head])
+        .await
+        .map_err(describe_push)?;
+
+    let askpass = AskPass::write(&scratch.dir)?;
+    let reference = format!("refs/heads/{}", plan.upstream_branch);
+    let refspec = format!("{push_ref}:{reference}");
+    let output = git
+        .run_with_env(
+            &scratch.dir,
+            &[
+                ("GIT_ALLOW_PROTOCOL", allowed_protocols.join(":")),
+                ("GIT_ASKPASS", askpass.program.to_string_lossy().to_string()),
+                ("SSH_ASKPASS", askpass.program.to_string_lossy().to_string()),
+                ("SSH_ASKPASS_REQUIRE", "force".to_string()),
+                ("XUEER_ASKPASS_MARK", askpass.marker.to_string_lossy().to_string()),
+            ],
+            &["push", "--porcelain", "--", &raw, &refspec],
+        )
+        .await
+        .map_err(|error| classify_push_failure(error, askpass.asked()))?;
+
+    let status = ref_status(&output.stdout, &reference);
+    if !output.success() {
+        return Err(classify_push_output(output, status, askpass.asked()));
+    }
+
+    // The real repository learns where the remote's branch now stands, as a
+    // push run inside it would have recorded.
+    let _ = git
+        .run_screened(
+            dir,
+            &[
+                "update-ref",
+                &format!("refs/remotes/{}/{}", plan.remote, plan.upstream_branch),
+                &plan.head,
+            ],
+        )
+        .await;
+
+    Ok(json!({
+        "pushed": true,
+        "remote": plan.remote,
+        "branch": plan.branch,
+        "upstreamBranch": plan.upstream_branch,
+        "host": plan.host,
+        "head": plan.head,
+        "pushedCommits": plan.ahead,
+        "isNewBranch": status == b'*',
+        "message": format!(
+            "已把 {} 个提交推送到 {} 的 {} 分支。",
+            plan.ahead, plan.host, plan.upstream_branch
+        ),
+    }))
+}
+
+fn describe_push(error: crate::session_worktrees::git::GitError) -> String {
+    super::push::describe(error)
+}
+
+/// Tell "the remote wants a credential" from "the push failed" and from "the
+/// remote refused the update".
+fn classify_push_failure(
+    error: crate::session_worktrees::git::GitError,
+    asked: bool,
+) -> String {
+    if asked {
+        return PushErrorText::auth_required();
+    }
+    match error {
+        crate::session_worktrees::git::GitError::Timeout { .. } => {
+            PushErrorText::failed("远程连接超时，请检查网络后重试".to_string())
+        }
+        other => PushErrorText::failed(super::push::describe(other)),
+    }
+}
+
+fn classify_push_output(
+    output: super::executor::GitOutput,
+    status: u8,
+    asked: bool,
+) -> String {
+    if asked {
+        return PushErrorText::auth_required();
+    }
+    if status == b'!' {
+        return PushErrorText::rejected();
+    }
+    PushErrorText::failed(format!(
+        "git 命令失败：{}",
+        super::secrets::redact_credentials(output.stderr.trim())
+    ))
+}
+
+/// The user-facing wording for a push that did not complete.
+struct PushErrorText;
+
+impl PushErrorText {
+    fn auth_required() -> String {
+        "远程需要身份验证，请先在本机配置好远程仓库的登录方式".to_string()
+    }
+
+    fn rejected() -> String {
+        "远程拒绝了这次推送（不是快进更新），请先拉取远程的最新改动".to_string()
+    }
+
+    fn failed(detail: String) -> String {
+        format!("推送失败：{detail}")
+    }
+}

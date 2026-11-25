@@ -1273,6 +1273,8 @@ async fn run_git_tool(
             "GitDiff" => Box::pin(crate::git::tools::git_diff(&git, &dir, &args)),
             "GitCheckpoint" => Box::pin(crate::git::tools::git_checkpoint(&git, &dir, &args)),
             "GitRollback" => Box::pin(crate::git::tools::git_rollback(&git, &dir, &args)),
+            "GitPushPreview" => Box::pin(crate::git::tools::git_push_preview(&git, &dir, &args)),
+            "GitPush" => Box::pin(crate::git::tools::git_push(&git, &dir, &args)),
             _ => {
                 return Err(hashline::ToolError::new(
                     "TOOL_NOT_FOUND",
@@ -1299,6 +1301,8 @@ fn is_git_tool(name: &str) -> bool {
             | "GitDiff"
             | "GitCheckpoint"
             | "GitRollback"
+            | "GitPushPreview"
+            | "GitPush"
     )
 }
 
@@ -3573,6 +3577,28 @@ pub fn builtin_tool_defs() -> Value {
                     "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" },
                     "checkpoint": { "type": "string", "description": "Checkpoint commit hash" },
                     "ref": { "type": "string", "description": "Checkpoint ref name, for example refs/xueer/checkpoints/..." }
+                }
+            }
+        },
+        {
+            "name": "GitPushPreview",
+            "description": "Show what a push to the remote would send, without touching the network. Reports the remote, the branch, the upstream branch, the destination host with any password removed, the commit that would be sent, and how many commits are ahead of and behind the remote. Use this BEFORE GitPush so the user can confirm the destination and the commit count. Read-only: it changes nothing and contacts nothing. Returns remote, branch, upstreamBranch, scheme, host, url, head, ahead and behind.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" }
+                }
+            }
+        },
+        {
+            "name": "GitPush",
+            "description": "Push the current branch to its configured remote branch. Always call GitPushPreview first and show the user the destination and the commit count, then call this only after the user agrees. The push sends exactly one ref and is never forced, so a remote that is ahead is rejected rather than overwritten. The transport is restricted to https, ssh and git, and the push runs from a throwaway repository so the repository's own credential helper, ssh command and hooks are not in effect. If the repository changed between the preview and this call, the push is refused. Never use this to upload files that are not already committed, and never use it to reach a destination the user did not confirm. Returns pushed, remote, branch, upstreamBranch, host, head, pushedCommits and isNewBranch.",
+            "risk": "high",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional repository directory; defaults to the workspace root" }
                 }
             }
         }

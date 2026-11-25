@@ -194,6 +194,10 @@ export const IPC = {
     gitHistory: "xueer/git/history",
     /** Restore the project to one saved version; the UI asks for confirmation. */
     gitRollback: "xueer/git/rollback",
+    /** Read-only backup plan: where it would go and how many versions are new. */
+    gitPushPreview: "xueer/git/pushPreview",
+    /** Send the confirmed versions to the remote; the UI asks for confirmation. */
+    gitPush: "xueer/git/push",
     sessionRename: "xueer/session/rename",
     /** Deterministic first-prompt title for a session that is still untitled. */
     sessionDeriveTitle: "xueer/session/deriveTitle",

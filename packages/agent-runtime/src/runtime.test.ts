@@ -3917,6 +3917,8 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
       "GitDiff",
       "GitCheckpoint",
       "GitRollback",
+      "GitPushPreview",
+      "GitPush",
       "asktool",
       "Skill",
       // Goal runs as a staged mode the user selects; EnterGoalMode is gone.

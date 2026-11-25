@@ -2,6 +2,7 @@
 
 pub mod badge;
 pub mod executor;
+pub mod push;
 pub mod secrets;
 pub mod tools;
 

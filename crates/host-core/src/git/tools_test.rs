@@ -2,11 +2,15 @@
 //! binary in a throwaway repository: parsing porcelain output and replaying a
 //! checkpoint are exactly the things a mocked runner would get wrong.
 
+use std::path::{Path, PathBuf};
+
 use serde_json::{json, Value};
 
 use super::executor::HardenedGit;
 use super::tools::{
-    git_add, git_checkpoint, git_commit, git_diff, git_init, git_log, git_rollback, git_status,
+    git_add, git_checkpoint, git_commit, git_diff, git_init, git_log, git_push,
+    git_push_preview, git_push_preview_with_schemes, git_push_with_schemes, git_rollback,
+    git_status,
 };
 use crate::session_worktrees::test_support::init_repo;
 
@@ -234,4 +238,221 @@ async fn checkpoint_and_rollback_save_the_dirty_worktree() {
 
     let error = git_rollback(&git, &repo, &no_args()).await.unwrap_err();
     assert!(error.contains("必须指定 checkpoint 或 ref"), "{error}");
+}
+
+/// A bare repository standing in for a remote. A push to it exercises the
+/// whole path — scratch repository, refspec, porcelain output — without
+/// reaching the network.
+fn init_remote(root: &Path) -> PathBuf {
+    let remote = root.join("remote.git");
+    std::process::Command::new("git")
+        .args(["init", "-q", "--bare", remote.to_str().unwrap()])
+        .output()
+        .expect("git init --bare");
+    remote
+}
+
+fn set_remote(repo: &Path, remote: &Path) {
+    // A `file://` URL reaches a repository on this machine, which stands in
+    // for a remote server in these tests. The product never allows it; the
+    // test widens the allowlist on purpose.
+    let url = format!("file://{}", remote.to_string_lossy().replace('\\', "/"));
+    std::process::Command::new("git")
+        .args(["remote", "add", "origin", &url])
+        .current_dir(repo)
+        .output()
+        .expect("git remote add");
+    // The upstream is recorded explicitly: the tool reads
+    // `branch.<name>.remote` and `branch.<name>.merge`.
+    std::process::Command::new("git")
+        .args(["config", "branch.main.remote", "origin"])
+        .current_dir(repo)
+        .output()
+        .expect("git config branch.main.remote");
+    std::process::Command::new("git")
+        .args(["config", "branch.main.merge", "refs/heads/main"])
+        .current_dir(repo)
+        .output()
+        .expect("git config branch.main.merge");
+}
+
+#[tokio::test]
+async fn push_preview_reads_the_plan_without_touching_the_network() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    let git = HardenedGit::new();
+
+    let value = git_push_preview_with_schemes(&git, &repo, &no_args(), &["file"]).await.unwrap();
+    assert_eq!(value["remote"], "origin");
+    assert_eq!(value["branch"], "main");
+    assert_eq!(value["upstreamBranch"], "main");
+    assert_eq!(value["ahead"], 1);
+    assert_eq!(value["behind"], 0);
+    assert_eq!(value["head"].as_str().unwrap().len(), 40);
+}
+
+#[tokio::test]
+async fn push_preview_refuses_a_branch_without_an_upstream() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let git = HardenedGit::new();
+
+    // No remote is configured, so there is nothing to push to.
+    let error = git_push_preview_with_schemes(&git, &repo, &no_args(), &["file"])
+        .await
+        .unwrap_err();
+    assert!(
+        error.contains("没有设置远程分支"),
+        "unexpected error: {error}"
+    );
+}
+
+#[tokio::test]
+async fn push_sends_the_branch_and_records_the_remote_state() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    let git = HardenedGit::new();
+
+    std::fs::write(repo.join("pushed.txt"), "pushed\n").unwrap();
+    git_add(&git, &repo, &json!({ "files": ["pushed.txt"] }))
+        .await
+        .unwrap();
+    git_commit(&git, &repo, &json!({ "message": "push me" }))
+        .await
+        .unwrap();
+
+    let value = git_push_with_schemes(&git, &repo, &["file"]).await.unwrap();
+    assert_eq!(value["pushed"], true);
+    assert_eq!(value["branch"], "main");
+    assert_eq!(value["upstreamBranch"], "main");
+    assert_eq!(value["pushedCommits"], 2);
+
+    // The remote really received the branch and its commits.
+    let listing = std::process::Command::new("git")
+        .args(["--git-dir", remote.to_str().unwrap(), "log", "--oneline", "main"])
+        .output()
+        .expect("git log on the remote");
+    let text = String::from_utf8_lossy(&listing.stdout);
+    assert!(text.contains("push me"), "remote log: {text}");
+}
+
+#[tokio::test]
+async fn a_second_push_reports_that_there_is_nothing_to_send() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    let git = HardenedGit::new();
+
+    git_push_with_schemes(&git, &repo, &["file"]).await.unwrap();
+    // The remote now has every commit, so there is nothing left to send.
+    let error = git_push_with_schemes(&git, &repo, &["file"]).await.unwrap_err();
+    assert!(
+        error.contains("没有需要推送"),
+        "unexpected error: {error}"
+    );
+}
+
+#[tokio::test]
+async fn a_remote_that_is_a_local_path_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    // A local path is not one of the allowed transports, even though it would
+    // "work": the allowlist is what keeps a push from reaching the machine
+    // instead of a server.
+    std::process::Command::new("git")
+        .args(["remote", "set-url", "origin", remote.to_str().unwrap()])
+        .current_dir(&repo)
+        .output()
+        .expect("git remote set-url");
+    let git = HardenedGit::new();
+
+    let error = git_push_preview(&git, &repo, &no_args())
+        .await
+        .unwrap_err();
+    assert!(
+        error.contains("协议不在允许范围内"),
+        "unexpected error: {error}"
+    );
+}
+
+#[tokio::test]
+async fn push_refuses_a_detached_head() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    let git = HardenedGit::new();
+
+    // A detached HEAD has no branch name to push.
+    let head = git
+        .run_screened(&repo, &["rev-parse", "HEAD"])
+        .await
+        .unwrap()
+        .trim()
+        .to_string();
+    git.run_screened(&repo, &["checkout", "-q", &head])
+        .await
+        .unwrap();
+
+    let error = git_push_preview_with_schemes(&git, &repo, &no_args(), &["file"])
+        .await
+        .unwrap_err();
+    assert!(
+        error.contains("不在分支上"),
+        "unexpected error: {error}"
+    );
+}
+
+/// The whole push path, end to end, against a repository that stands in for a
+/// remote: the plan is read, the branch is sent, and the remote really holds
+/// the commit. This is the case a mocked runner would get wrong.
+#[tokio::test]
+async fn the_push_plan_and_the_push_agree_with_the_remote() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let remote = init_remote(dir.path());
+    set_remote(&repo, &remote);
+    let git = HardenedGit::new();
+
+    std::fs::write(repo.join("shipped.txt"), "shipped\n").unwrap();
+    git_add(&git, &repo, &json!({ "files": ["shipped.txt"] }))
+        .await
+        .unwrap();
+    git_commit(&git, &repo, &json!({ "message": "ship it" }))
+        .await
+        .unwrap();
+
+    let plan = git_push_preview_with_schemes(&git, &repo, &no_args(), &["file"])
+        .await
+        .unwrap();
+    assert_eq!(plan["branch"], "main");
+    assert_eq!(plan["upstreamBranch"], "main");
+    assert!(plan["ahead"].as_u64().unwrap() >= 1);
+
+    let result = git_push_with_schemes(&git, &repo, &["file"]).await.unwrap();
+    assert_eq!(result["pushed"], true);
+    assert_eq!(result["head"], plan["head"]);
+    assert_eq!(result["isNewBranch"], true);
+
+    // The remote really holds the branch at that commit.
+    let listing = std::process::Command::new("git")
+        .args([
+            "--git-dir",
+            remote.to_str().unwrap(),
+            "rev-parse",
+            "refs/heads/main",
+        ])
+        .output()
+        .expect("git rev-parse on the remote");
+    assert_eq!(
+        String::from_utf8_lossy(&listing.stdout).trim(),
+        plan["head"].as_str().unwrap()
+    );
 }

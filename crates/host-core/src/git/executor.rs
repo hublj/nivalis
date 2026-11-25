@@ -198,6 +198,27 @@ impl HardenedGit {
         })
     }
 
+    /// Run git with extra environment variables, still screened.
+    ///
+    /// A push needs `GIT_ALLOW_PROTOCOL` to restrict the transport and an
+    /// askpass program to answer a credential request. Everything else the
+    /// shared runner hardens still applies.
+    pub async fn run_with_env(
+        &self,
+        dir: &Path,
+        env: &[(&str, String)],
+        args: &[&str],
+    ) -> Result<GitOutput, GitError> {
+        let screened = self.screen(args)?;
+        let refs: Vec<&str> = screened.iter().map(String::as_str).collect();
+        let output = self.runner.output_with_env(dir, &refs, env).await?;
+        Ok(GitOutput {
+            status: output.status,
+            stdout: output.stdout,
+            stderr: output.stderr,
+        })
+    }
+
     /// Run git with an explicit extra `-c` override, still screened. Used for
     /// the per-invocation driver neutralisation, which is not known until the
     /// repository's own config has been read.

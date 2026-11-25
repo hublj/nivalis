@@ -115,3 +115,29 @@ export type GitRollbackResult = {
   savedWorktree?: string | null;
   message?: string;
 };
+
+/** Read-only plan of a remote backup (`GitPushPreview`); no network access. */
+export interface GitPushPlan {
+  remote: string;
+  branch: string;
+  upstreamBranch: string;
+  scheme: string;
+  host: string;
+  url: string;
+  head: string;
+  ahead: number;
+  behind: number;
+}
+
+/** Outcome of a confirmed remote backup (`GitPush`). */
+export interface GitPushResult {
+  pushed: boolean;
+  remote: string;
+  branch: string;
+  upstreamBranch: string;
+  host: string;
+  head: string;
+  pushedCommits: number;
+  isNewBranch: boolean;
+  message: string;
+}

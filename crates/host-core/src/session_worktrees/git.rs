@@ -122,6 +122,25 @@ impl GitRunner {
         )
     }
 
+    /// Run git with extra environment variables, keeping every other
+    /// hardening rule.
+    ///
+    /// A push needs `GIT_ALLOW_PROTOCOL` and an askpass program; those are
+    /// the only variables a caller may add, and they are applied last so they
+    /// win over the defaults above.
+    pub async fn output_with_env(
+        &self,
+        dir: &Path,
+        args: &[&str],
+        env: &[(&str, String)],
+    ) -> Result<GitOutput, GitError> {
+        let mut command = self.command(Location::WorkTree(dir), args);
+        for (name, value) in env {
+            command.env(name, value);
+        }
+        self.spawn(command, args, None).await
+    }
+
     fn checked(args: &[&str], output: GitOutput) -> Result<String, GitError> {
         if output.success() {
             Ok(output.stdout)

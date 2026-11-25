@@ -853,6 +853,29 @@ export const es = {
       "timeDaysAgo": "hace {{value}} días",
       "untitled": "(sin descripción)"
     },
+    "gitBackup": {
+      "button": "Hacer copia de seguridad",
+      "confirmTitle": "¿Hacer una copia de seguridad?",
+      "confirmBody": "Se copiarán {{count}} versiones nuevas a la rama {{branch}} en {{host}}. Así, tu código seguirá a salvo aunque este equipo deje de funcionar.",
+      "confirmBody_one": "Se copiará {{count}} versión nueva a la rama {{branch}} en {{host}}. Así, tu código seguirá a salvo aunque este equipo deje de funcionar.",
+      "confirmBody_other": "Se copiarán {{count}} versiones nuevas a la rama {{branch}} en {{host}}. Así, tu código seguirá a salvo aunque este equipo deje de funcionar.",
+      "behindWarning": "Hay {{count}} versiones más recientes en el destino. Tráelas antes de hacer la copia.",
+      "confirm": "Copiar ahora",
+      "cancel": "Cancelar",
+      "backingUp": "Copiando…",
+      "success": "Se copiaron {{count}} versiones a {{host}}",
+      "success_one": "Se copió {{count}} versión a {{host}}",
+      "success_other": "Se copiaron {{count}} versiones a {{host}}",
+      "nothingToBackup": "No hay versiones nuevas que copiar",
+      "noRemote": "Este proyecto aún no tiene un destino configurado",
+      "notOnBranch": "Ahora mismo no estás en ninguna rama. Cambia a una antes de hacer la copia.",
+      "protocol": "Este destino no es compatible. Elige otro.",
+      "auth": "El destino pide iniciar sesión. Configúrala en este equipo antes de continuar.",
+      "rejected": "El destino rechazó la copia porque tiene versiones más recientes. Tráelas primero.",
+      "network": "No se pudo conectar con el destino. Comprueba tu conexión e inténtalo de nuevo.",
+      "changed": "El proyecto cambió después de revisar los detalles. Vuelve a comprobarlos.",
+      "failed": "No se pudo completar la copia. Inténtalo de nuevo más tarde."
+    },
     "untitledTask": "Nueva tarea"
   },
   "session": {

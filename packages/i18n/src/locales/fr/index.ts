@@ -853,6 +853,29 @@ export const fr = {
       "timeDaysAgo": "il y a {{value}} j",
       "untitled": "(sans description)"
     },
+    "gitBackup": {
+      "button": "Sauvegarder à distance",
+      "confirmTitle": "Sauvegarder à distance ?",
+      "confirmBody": "Cela sauvegardera {{count}} nouvelles versions sur la branche {{branch}} de {{host}}. Votre code restera en sécurité même si cet ordinateur tombe en panne.",
+      "confirmBody_one": "Cela sauvegardera {{count}} nouvelle version sur la branche {{branch}} de {{host}}. Votre code restera en sécurité même si cet ordinateur tombe en panne.",
+      "confirmBody_other": "Cela sauvegardera {{count}} nouvelles versions sur la branche {{branch}} de {{host}}. Votre code restera en sécurité même si cet ordinateur tombe en panne.",
+      "behindWarning": "Il y a {{count}} versions plus récentes sur la destination. Récupérez-les avant de sauvegarder.",
+      "confirm": "Sauvegarder",
+      "cancel": "Annuler",
+      "backingUp": "Sauvegarde…",
+      "success": "{{count}} versions sauvegardées sur {{host}}",
+      "success_one": "{{count}} version sauvegardée sur {{host}}",
+      "success_other": "{{count}} versions sauvegardées sur {{host}}",
+      "nothingToBackup": "Aucune nouvelle version à sauvegarder",
+      "noRemote": "Ce projet n'a pas encore de destination distante configurée",
+      "notOnBranch": "Vous n'êtes sur aucune branche. Passez sur une branche avant de sauvegarder.",
+      "protocol": "Ce type de destination n'est pas pris en charge. Choisissez-en une autre.",
+      "auth": "La destination demande une connexion. Configurez-la sur cet ordinateur avant de continuer.",
+      "rejected": "La destination a refusé la sauvegarde car elle contient des versions plus récentes. Récupérez-les d'abord.",
+      "network": "Impossible de joindre la destination. Vérifiez votre connexion et réessayez.",
+      "changed": "Le projet a changé depuis la vérification. Vérifiez à nouveau les détails de la sauvegarde.",
+      "failed": "La sauvegarde a échoué. Réessayez plus tard."
+    },
     "untitledTask": "Nouvelle tâche"
   },
   "session": {

@@ -118,6 +118,8 @@ import type {
   GitBadgeState,
   GitHistoryState,
   GitRollbackResult,
+  GitPushPlan,
+  GitPushResult,
   SessionCollaborationSummary,
   TraySessionPreferences,
   ToolPermissionResolution,
@@ -828,6 +830,12 @@ export const api = {
   /** Restore one saved version; the UI confirms with the user first. */
   gitRollback: (projectPath: string, hash: string, sessionId?: string) =>
     invoke<GitRollbackResult>(IPC.invoke.gitRollback, { projectPath, hash, sessionId }),
+  /** Read-only backup plan; the UI shows it before asking for confirmation. */
+  gitPushPreview: (projectPath: string, sessionId?: string) =>
+    invoke<GitPushPlan>(IPC.invoke.gitPushPreview, { projectPath, sessionId }),
+  /** Back up the confirmed versions; only called after the user agrees. */
+  gitPush: (projectPath: string, sessionId?: string) =>
+    invoke<GitPushResult>(IPC.invoke.gitPush, { projectPath, sessionId }),
   previewWorktreeMerge: (sessionId: string) =>
     invoke<WorktreeMergePreview>(IPC.invoke.worktreePreview, { sessionId }),
   mergeWorktree: (sessionId: string, previewToken: string) =>
