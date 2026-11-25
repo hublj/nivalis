@@ -38,15 +38,10 @@ export function ReleaseNotesDialog({
       (catalog) => {
         if (!cancelled) setLoadedCatalog({ locale, entries: catalog });
       },
-    ).catch(async (error: unknown) => {
+    ).catch((error: unknown) => {
+      // The shipped catalog is Chinese only: `resolveChangelogLocale` maps
+      // every locale to zh-CN, so there is no second catalog to fall back to.
       console.error(`Failed to load ${locale} release notes`, error);
-      if (locale === "en") return;
-      try {
-        const fallback = await loadChangelogCatalog("en");
-        if (!cancelled) setLoadedCatalog({ locale, entries: fallback });
-      } catch (fallbackError) {
-        console.error("Failed to load English release notes fallback", fallbackError);
-      }
     });
     return () => {
       cancelled = true;
