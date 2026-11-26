@@ -33,6 +33,7 @@ import { useSessionTiming } from "../features/chat/context-usage/useSessionTimin
 import { ContextCostKpis } from "../features/chat/context-usage/ContextCostKpis";
 import { api } from "../lib/api";
 import { IconSparkles } from "../components/icons";
+import { ContextPayloadPanel } from "../features/chat/context-view/ContextPayloadPanel";
 
 const CONTEXT_RING_RADIUS = 9;
 const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
@@ -70,6 +71,7 @@ export function ContextUsageInspector({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [payloadOpen, setPayloadOpen] = useState(false);
   const [popoverPosition, setPopoverPosition] =
     useState<ContextInspectorPlacement | null>(null);
   const sessionId = useAppStore((state) => state.activeSessionId);
@@ -473,6 +475,20 @@ export function ContextUsageInspector({
           <button
             type="button"
             className="context-inspector-compact-now"
+            onClick={() => {
+              setOpen(false);
+              setPayloadOpen(true);
+            }}
+          >
+            {t("chat.contextPayloadOpen")}
+          </button>
+        </div>
+      ) : null}
+      {sessionId ? (
+        <div className="context-inspector-manual-compaction">
+          <button
+            type="button"
+            className="context-inspector-compact-now"
             disabled={isSessionRunning}
             onClick={async () => {
               try {
@@ -541,6 +557,12 @@ export function ContextUsageInspector({
       {popover && typeof document !== "undefined"
         ? portalToBody(popover)
         : null}
+      {payloadOpen && sessionId ? (
+        <ContextPayloadPanel
+          sessionId={sessionId}
+          onClose={() => setPayloadOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

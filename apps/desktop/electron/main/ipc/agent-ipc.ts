@@ -1,6 +1,8 @@
 import { backgroundContinuationOrigin, backgroundCompletionMessage } from "../runtime/background-continuations";
+import { listContextEvents } from "../context-lifecycle";
 import { expandMcpInvocation } from "../composer-mcp";
 import { IPC, ErrorCodes, compactionRecordId, composeMentionPrompt, findSkillMentions, isGlobalPermissionMode, isRpcTimeoutError, type AgentEventEnvelope, type AgentPromptRequest, type AgentSteerRequest, type UiMessage, type AgentQueuePushRequest, type AgentStopRequest, type AgentStopSubagentsRequest, type AskToolResolution, type GlobalPermissionMode, type MessageUsage, type PendingInteractiveRequests, type PlanExecutionFinishStatus, type PlanResolutionResult, type PlanResolveRequest, type VoiceOrigin } from "@xueer/shared";
+import type { ContextSegmentPage, ContextViewSnapshot } from "@xueer/shared";
 import type { FinishTurn } from "../runtime/plans";
 import { modeContinuationOrigin, type ModeRunCoordinator, type PreparedModeTurn } from "../runtime/mode-runs";
 import { goalPromptMode, goalStartRequested } from "../runtime/goal-start";
@@ -889,6 +891,25 @@ export function registerAgentIpc({
     if (!sidecar) throw new Error("sidecar unavailable");
     return sidecar.call("agent.getStatus", { sessionId });
   });
+
+  // Read-only context view. The runtime owns assembly order and holds the
+  // snapshot bodies; main only forwards, so no payload state lives here.
+  handle(IPC.invoke.agentContextView, async (req: { sessionId: string }) => {
+    if (!sidecar) throw new Error("sidecar unavailable");
+    return sidecar.call<ContextViewSnapshot>("agent.contextView", req);
+  });
+
+  // Capability switches the user flipped, in click order. Process-local and
+  // bounded; see context-lifecycle.ts.
+  handle(IPC.invoke.agentContextEvents, async () => ({ events: listContextEvents() }));
+
+  handle(
+    IPC.invoke.agentContextSegment,
+    async (req: { sessionId: string; segmentId: string; offset?: number; limit?: number }) => {
+      if (!sidecar) throw new Error("sidecar unavailable");
+      return sidecar.call<ContextSegmentPage>("agent.contextSegment", req);
+    },
+  );
 
   // The Host-owned turn queue (D375 / D386). The renderer mirrors it; the
   // headless module admits, orders, and drains it.

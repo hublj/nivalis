@@ -1,4 +1,7 @@
 import { appendLocalFileReferenceContext } from "@xueer/shared";
+import type { ContextSegmentPage, ContextViewSnapshot } from "@xueer/shared";
+import type { ContextPayloadChange, ContextSegmentFingerprint, ContextSubagentSummary, ContextToolSource } from "@xueer/shared";
+import { buildContextView, diffPayloadSignatures, fingerprintSegments, messageChars, summarizeSubagents, type BuiltContextView, type PayloadBaseline, type PayloadSignature } from "./context-view.js";
 import { buildJobTools } from "./background-job-tools.js";
 import {
   MAX_MUTATION_RECOVERY_FAILURES, BASH_PATCH_FAILURE_KEY,
@@ -1092,6 +1095,11 @@ export type PluginToolDef = {
 
 export type AgentRuntimeOptions = {
   host: RuntimeHost;
+  /**
+   * Per-session request-shape memory. Passed in rather than created here so a
+   * rebuilt runtime keeps the previous request to compare against.
+   */
+  payloadBaseline?: PayloadBaseline;
   sessionId: string;
   mode: Mode;
   /**
@@ -2124,6 +2132,34 @@ export class DesktopAgentRuntime {
   private readonly uniqueToolCalls: ReturnType<typeof createToolCallIdentity>;
   private readonly systemJournal = new SystemTranscriptJournal();
   private composedSections: Record<string, string> = {};
+  /** Read-only payload view; derived state, dropped on close and dispose. */
+  private contextView?: BuiltContextView;
+  private contextViewGeneration = 0;
+  /** Previous snapshot's segment weights, so a later open can report movement. */
+  private contextViewFingerprints?: ContextSegmentFingerprint[];
+  private contextViewCapturedAt?: string;
+  /** Memory block injected ahead of the user message this turn, for the payload view. */
+  private lastInjectedMemory?: string;
+  /** How many memory lines that block carried. */
+  private lastInjectedMemoryLines = 0;
+  /**
+   * Request shape at the previous model call, for change detection. Owned by
+   * the caller (sidecar) so it survives a runtime rebuild.
+   */
+  private readonly payloadBaseline: PayloadBaseline;
+  /** Delegates started during the current turn; recomputed on every read. */
+  private turnSubagentStats?: { count: number; agents: string[]; tokens?: number };
+  /**
+   * Cache accounting across every request this session made. An accumulator,
+   * not history: compaction rewrites the transcript but must not reset the
+   * running total, or a single compaction would erase the session's reuse.
+   */
+  private readonly sessionCacheTotals = {
+    requests: 0,
+    input: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+  };
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
   private compactionTriggerRatio: number;
@@ -2197,6 +2233,7 @@ export class DesktopAgentRuntime {
     this.streamSink = createStreamCoalescer(opts.onEvent);
     this.onEvent = (envelope) => this.streamSink.push(envelope);
     this.pluginTools = opts.pluginTools ?? [];
+    this.payloadBaseline = opts.payloadBaseline ?? {};
     this.pluginSkills = [...(opts.pluginSkills ?? [])].sort((left, right) => left.id.localeCompare(right.id));
     this.trustedExtensionSpecs = opts.trustedExtensions ?? [];
     this.subagents = opts.subagents ?? [];
@@ -2297,6 +2334,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     this.agent = new Agent({
       identity: DESKTOP_AGENT_IDENTITY,
       streamFn: (m, context, options) => {
+        this.capturePayloadSignature();
         this.setAgentActivity({ phase: "waiting-model", since: Date.now() });
         this.providerResponseStatus = undefined;
         this.providerRetryHeaders = undefined;
@@ -2410,7 +2448,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
               : this.models.streamSimple(m, input, timedOptions), {
               providerId: this.provider.id,
               nativeCost: this.provider.modelConfig?.nativeCost,
-              onUsage: (usage) => this.emit({ type: "usage", usage }, usageTurnId),
+              onUsage: (usage) => {
+                this.accountSessionCache(usage);
+                this.emit({ type: "usage", usage }, usageTurnId);
+              },
             });
           return withStreamIdleTimeout(stream, m, streamIdleTimeoutMs(), () => stallAbort.abort());
         };
@@ -9818,8 +9859,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         this.memoryBlock(durableMemoryPrompt, freshMounted),
         this.memoryBlock(retrievalMemoryPrompt, extra),
       ].filter(Boolean).join("\n\n");
-      const rawContent = promptContent(modelInput);
-      const content = memoryText
+      // Kept only so the payload view can price the injected lines separately
+      // from what the user typed. It never feeds back into the request.
+      this.lastInjectedMemory = memoryText.length > 0 ? memoryText : undefined;
+      this.lastInjectedMemoryLines = freshMounted.length + extra.length;
+      const rawContent = promptContent(modelInput);      const content = memoryText
         ? typeof rawContent === "string"
           ? `${memoryText}\n\n${rawContent}`
           : [{ type: "text" as const, text: memoryText }, ...rawContent]
@@ -10161,6 +10205,137 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     return { requested: true };
   }
 
+  /**
+   * Read-only snapshot of the payload the next model request would carry.
+   *
+   * Assembly order mirrors the provider request: prompt sections first, then
+   * tool declarations, then transcript rows. Bodies stay in memory and are
+   * dropped when the next snapshot opens or the session disposes.
+   */
+  /**
+   * Snapshot the request shape (tools, skills, memory lines, model) and diff it
+   * against the previous request. Called per provider request, so the panel
+   * reports one turn of movement rather than an accumulated pile.
+   */
+  private capturePayloadSignature(): void {
+    const next: PayloadSignature = {
+      tools: this.agent.state.tools.map((tool) => tool.name).sort(),
+      skills: this.pluginSkills.map((skill) => skill.id).sort(),
+      memoryLines: this.lastInjectedMemoryLines,
+      model: this.provider.modelId,
+    };
+    const baseline = this.payloadBaseline;
+    baseline.request = (baseline.request ?? 0) + 1;
+    if (baseline.signature) {
+      const diff = diffPayloadSignatures(baseline.signature, next);
+      if (diff.length > 0) {
+        baseline.changes = diff;
+        baseline.history = [
+          ...(baseline.history ?? []),
+          { request: baseline.request, changes: diff },
+        ].slice(-30);
+      }
+    }
+    baseline.signature = next;
+  }
+
+  /**
+   * Delegate runs this session has spawned.
+   *
+   * A delegate keeps its own context and discards it when it settles, so the
+   * parent's payload view can only report the accounting that survives: agent,
+   * model, status, turns, tool calls, tokens, compactions, report size.
+   */
+  private accountSessionCache(usage: MessageUsage): void {
+    const finite = (value: number | undefined): number =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+    this.sessionCacheTotals.requests += 1;
+    this.sessionCacheTotals.input += finite(usage.inputTokens);
+    this.sessionCacheTotals.cacheRead += finite(usage.cacheReadTokens);
+    this.sessionCacheTotals.cacheWrite += finite(usage.cacheWriteTokens);
+  }
+
+  private contextSubagents(): ContextSubagentSummary[] {
+    const summaries = summarizeSubagents([...this.delegations.values()]);
+    const thisTurn: string[] = [];
+    let tokens = 0;
+    for (const summary of summaries) {
+      const record = this.delegations.get(summary.delegationId);
+      if (!record || record.startedEpoch !== this.turnEpoch) continue;
+      summary.currentTurn = true;
+      thisTurn.push(record.agentName);
+      const used = record.result?.usage?.totalTokens;
+      if (typeof used === "number" && Number.isFinite(used)) tokens += used;
+    }
+    this.turnSubagentStats =
+      thisTurn.length === 0
+        ? undefined
+        : { count: thisTurn.length, agents: thisTurn, ...(tokens > 0 ? { tokens } : {}) };
+    return summaries;
+  }
+
+  /**
+   * Where a declared tool comes from. The runtime owns its plugin and MCP
+   * catalog, so the view asks instead of guessing from a name prefix.
+   */
+  private contextToolSource(toolName: string): ContextToolSource {
+    const def = this.pluginTools.find((candidate) => candidate.name === toolName);
+    if (!def) return "builtin";
+    return def.mcpServerId ? "mcp" : "custom";
+  }
+
+  readContextView(): ContextViewSnapshot {
+    if (this.disposed) throw new Error("runtime disposed");
+    this.contextView?.release();
+    this.contextViewGeneration += 1;
+    const built = buildContextView({
+      sessionId: this.sessionId,
+      messages: this.agent.state.messages,
+      tools: this.agent.state.tools,
+      model: this.model,
+      snapshotId: `context-${this.sessionId}-${this.contextViewGeneration}`,
+      resolveToolSource: (name) => this.contextToolSource(name),
+      ...(this.contextViewFingerprints ? { previous: this.contextViewFingerprints } : {}),
+      ...(this.contextViewCapturedAt ? { previousCapturedAt: this.contextViewCapturedAt } : {}),
+      ...(this.lastInjectedMemory ? { injectedMemory: this.lastInjectedMemory } : {}),
+      ...(this.payloadBaseline.lastRequestDeltaChars === undefined
+        ? {}
+        : { requestDelta: { chars: this.payloadBaseline.lastRequestDeltaChars } }),
+    });
+    if (this.payloadBaseline.changes) {
+      built.snapshot.payloadChanges = this.payloadBaseline.changes;
+    }
+    if (this.payloadBaseline.history?.length) {
+      built.snapshot.payloadHistory = this.payloadBaseline.history;
+    }
+    const subagents = this.contextSubagents();
+    if (subagents.length > 0) built.snapshot.subagents = subagents;
+    if (this.turnSubagentStats) built.snapshot.turnSubagents = this.turnSubagentStats;
+    const totals = this.sessionCacheTotals;
+    if (totals.requests > 0) {
+      const prompt = totals.input + totals.cacheRead;
+      built.snapshot.sessionCache = {
+        requests: totals.requests,
+        inputTokens: totals.input,
+        cacheReadTokens: totals.cacheRead,
+        ...(totals.cacheWrite > 0 ? { cacheWriteTokens: totals.cacheWrite } : {}),
+        ...(prompt > 0 ? { rate: Math.round((totals.cacheRead / prompt) * 100) } : {}),
+      };
+    }
+    this.contextView = built;
+    this.contextViewFingerprints = fingerprintSegments(built.snapshot.segments);
+    this.contextViewCapturedAt = built.snapshot.capturedAt;
+    return built.snapshot;
+  }
+
+  /** One page of a snapshot segment's body. */
+  readContextSegment(segmentId: string, offset: number, limit?: number): ContextSegmentPage {
+    if (this.disposed) throw new Error("runtime disposed");
+    const page = this.contextView?.readBody(segmentId, offset, limit);
+    if (!page) throw new Error("context view is not open for this session");
+    return page;
+  }
+
   getStatus(): AgentStatus {
     return {
       sessionId: this.sessionId,
@@ -10181,6 +10356,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
 
   async dispose(): Promise<void> {
     if (this.disposed) return;
+    this.contextView?.release();
+    this.contextView = undefined;
     const runner = this.extensionRunner;
     this.extensionRunner = undefined;
     const closingExtensions = runner?.dispose();

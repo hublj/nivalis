@@ -1,4 +1,5 @@
 import { app, dialog, shell } from "electron";
+import { recordContextEvent } from "../context-lifecycle";
 import { importSkillFolders, readLastSkillImportDirectory, writeLastSkillImportDirectory } from "../skill-folder-import";
 import { ErrorCodes, IPC, type ActivationScope, type AgentCapabilityMove, type AgentCapabilityQuery, type BuiltinSkillRecord, type UserSkillRecord, type UserSubagentRecord } from "@xueer/shared";
 import { loadSubagentDefinitions, type UserSubagentDocument } from "@xueer/agent-runtime";
@@ -181,6 +182,14 @@ export function registerSkillsIpc({
         id: payload.id,
         enabled: payload.enabled,
       });
+      // Built-in skills are toggled through their own channel; without this
+      // the switch log misses every bundled skill (imagen, visualize, ...).
+      recordContextEvent({
+        kind: "skill",
+        action: payload.enabled ? "on" : "off",
+        name: payload.id,
+        detail: "builtin",
+      });
       sendToRenderer(IPC.event.pluginChanged, { reason: "skill" });
       return result;
     },
@@ -288,6 +297,11 @@ export function registerSkillsIpc({
     async (payload: { id: string; enabled: boolean } & Partial<AgentCapabilityQuery>) => {
       if (!host) throw new Error("host unavailable");
       const res = await host.call("skills.setEnabled", payload);
+      recordContextEvent({
+        kind: "skill",
+        action: payload.enabled ? "on" : "off",
+        name: payload.id,
+      });
       sendToRenderer(IPC.event.pluginChanged,{ reason: "skill" });
       return res;
     },
@@ -298,6 +312,12 @@ export function registerSkillsIpc({
     async (payload: { id: string; scope: ActivationScope }) => {
       if (!host) throw new Error("host unavailable");
       const res = await host.call("skills.setScope", payload);
+      recordContextEvent({
+        kind: "skill",
+        action: "on",
+        name: payload.id,
+        detail: String(payload.scope),
+      });
       sendToRenderer(IPC.event.pluginChanged,{ reason: "skill" });
       return res;
     },

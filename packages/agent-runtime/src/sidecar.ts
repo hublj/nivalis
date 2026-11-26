@@ -18,6 +18,7 @@ import {
   type RuntimePromptAttachment,
   type RuntimeProviderConfig,
 } from "./runtime.js";
+import type { PayloadBaseline } from "./context-view.js";
 import type { PluginSkillDef } from "./plugin-skills-prompt.js";
 import type { SessionMessageOrigin, TrustedExtensionSpec } from "@xueer/shared";
 import type { ProjectInstructions } from "./project-instructions.js";
@@ -72,6 +73,12 @@ function nativeProjectPaths(params: { projectPaths?: unknown } | undefined): str
 }
 
 const runtimes: RuntimeMap = new Map();
+/**
+ * Per-session request-shape baseline. Kept here rather than inside the runtime
+ * so a runtime rebuilt by a config change (tools, MCP, skills, model) still has
+ * one previous request to compare against.
+ */
+const payloadBaselines = new Map<string, PayloadBaseline>();
 const hostProxy = new ParentHostProxy();
 const testRuntimeIds = new WeakMap<DesktopAgentRuntime, string>();
 function testRuntimeIdentity(sessionId: string) {
@@ -325,8 +332,11 @@ async function runtimeFor(
       history = history.slice(0, -1);
     }
   }
+  const payloadBaseline = payloadBaselines.get(sessionId) ?? {};
+  payloadBaselines.set(sessionId, payloadBaseline);
   const runtime = new DesktopAgentRuntime({
     host: hostProxy,
+    payloadBaseline,
     ...(params.pluginModelContextEnabled === true ? {
       readPluginModelContext: (input, signal) => signal?.aborted
         ? Promise.resolve(undefined)
@@ -662,6 +672,34 @@ async function handle(method: string, params: any): Promise<unknown> {
           pendingToolConfirmations: 0,
         },
       };
+    }
+    case "agent.contextView": {
+      const sessionId = String(params.sessionId);
+      const runtime = runtimes.get(sessionId);
+      if (!runtime) {
+        throw Object.assign(new Error("runtime not found for session"), {
+          rpcCode: -32000,
+          errorCode: "RUNTIME_NOT_FOUND",
+        });
+      }
+      return runtime.readContextView();
+    }
+    case "agent.contextSegment": {
+      const sessionId = String(params.sessionId);
+      const runtime = runtimes.get(sessionId);
+      if (!runtime) {
+        throw Object.assign(new Error("runtime not found for session"), {
+          rpcCode: -32000,
+          errorCode: "RUNTIME_NOT_FOUND",
+        });
+      }
+      const offset = Number(params.offset ?? 0);
+      const limit = params.limit === undefined ? undefined : Number(params.limit);
+      return runtime.readContextSegment(
+        String(params.segmentId ?? ""),
+        Number.isFinite(offset) && offset > 0 ? offset : 0,
+        typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? limit : undefined,
+      );
     }
     case "agent.disposeSession": {
       const sessionId = String(params.sessionId);

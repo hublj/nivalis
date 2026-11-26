@@ -1,4 +1,5 @@
 import { dialog } from "electron";
+import { recordContextEvent } from "../context-lifecycle";
 import { IPC, type ActivationScope } from "@xueer/shared";
 import { isTemplateName, scaffold } from "@xueer/plugin-devkit";
 import type { AgentExtensionBridge } from "../agent-extensions";
@@ -379,6 +380,7 @@ export function registerPluginIpc({
       if (res.plugin.source === "dev") plugins.watchDevPlugin(id);
     }
     logger.app("plugin", "info", "plugin enabled", { pluginId: id });
+    recordContextEvent({ kind: "plugin", action: "on", name: id });
     sendToRenderer(IPC.event.pluginChanged,{ reason: "enable", pluginId: id });
     return res;
   });
@@ -389,6 +391,7 @@ export function registerPluginIpc({
     if (id === BROWSER_PLUGIN_ID) browserHost.disposeGuest();
     await plugins.unload(id);
     logger.app("plugin", "info", "plugin disabled", { pluginId: id });
+    recordContextEvent({ kind: "plugin", action: "off", name: id });
     const res = await host.call("plugins.disable", { id });
     sendToRenderer(IPC.event.pluginChanged,{ reason: "disable", pluginId: id });
     return res;
@@ -427,6 +430,14 @@ export function registerPluginIpc({
       logger.app("plugin", "info", "plugin scope changed", {
         pluginId: payload.id,
         data: { mode: payload.scope?.mode, projects: payload.scope?.projects?.length ?? 0 },
+      });
+      // Scope decides whether the plugin is armed for this project, so it is a
+      // real context change even though the on/off switch did not move.
+      recordContextEvent({
+        kind: "plugin",
+        action: "on",
+        name: payload.id,
+        detail: String(payload.scope?.mode ?? "scope"),
       });
       sendToRenderer(IPC.event.pluginChanged,{ reason: "scope", pluginId: payload.id });
       return res;

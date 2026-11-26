@@ -1,4 +1,4 @@
-import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@xueer/shared";
+import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage, ContextSegmentPage, ContextLifecycleEvent, ContextViewSnapshot } from "@xueer/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
@@ -1303,6 +1303,18 @@ export const api = {
     invoke<{ moved: boolean }>(IPC.invoke.agentQueueReorder, { turnId, direction }),
   getStatus: (sessionId: string) =>
     invoke<{ status: AgentStatus }>(IPC.invoke.agentGetStatus, sessionId),
+  /** Read-only view of the payload the next request would carry. */
+  getContextView: (sessionId: string) =>
+    invoke<ContextViewSnapshot>(IPC.invoke.agentContextView, { sessionId }),
+  /** Capability switches the user flipped, in click order. */
+  getContextEvents: () =>
+    invoke<{ events: ContextLifecycleEvent[] }>(IPC.invoke.agentContextEvents),
+  readContextSegment: (req: {
+    sessionId: string;
+    segmentId: string;
+    offset?: number;
+    limit?: number;
+  }) => invoke<ContextSegmentPage>(IPC.invoke.agentContextSegment, req),
   getAgentInstructions: (projectPath?: string) =>
     invoke<{ global: AgentInstructionFile; project?: AgentInstructionFile }>(
       IPC.invoke.agentInstructionsGet,

@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
 export const APP_ID = "com.xueer.pai";
 export const APP_NAME = "雪儿";
-export const APP_VERSION = "1.4.1";
+export const APP_VERSION = "1.5.0";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -159,6 +159,15 @@ export const IPC = {
     agentQueuePrioritize: "xueer/agent/queue/prioritize",
     agentQueueReorder: "xueer/agent/queue/reorder",
     agentGetStatus: "xueer/agent/getStatus",
+    /**
+     * Read-only view of the payload the next model request would carry:
+     * ordered prompt sections, tool declarations, and transcript rows.
+     * A snapshot is memory-only and released by the runtime on dispose.
+     */
+    agentContextView: "xueer/agent/contextView",
+    agentContextSegment: "xueer/agent/contextSegment",
+    /** The capability switches the user flipped, in click order. */
+    agentContextEvents: "xueer/agent/contextEvents",
     agentInstructionsGet: "xueer/agent/instructions/get",
     agentInstructionsSave: "xueer/agent/instructions/save",
     sessionList: "xueer/session/list",
