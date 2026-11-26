@@ -133,6 +133,12 @@ export interface ContextViewSnapshot {
    * are the only view the parent keeps of what it spent.
    */
   subagents?: ContextSubagentSummary[];
+  /**
+   * Delegates started during the current turn. The turn's own tally, so the
+   * panel can answer "how many did this turn spawn" without the caller
+   * filtering the list.
+   */
+  turnSubagents?: { count: number; agents: string[]; tokens?: number };
 }
 
 export interface ContextSegmentChange {
@@ -206,4 +212,6 @@ export interface ContextSubagentSummary {
   degraded?: boolean;
   /** Characters in the report it handed back. */
   reportChars?: number;
+  /** True when this run started during the turn that is running now. */
+  currentTurn?: boolean;
 }

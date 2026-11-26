@@ -387,3 +387,11 @@
 .context-payload-injected li[data-kind="skill"] b {
   color: var(--ds-info);
 }
+
+.context-payload-injected li[data-kind="subagent"] b {
+  color: var(--ds-purple);
+}
+
+.context-payload-injected li[data-current-turn="true"] {
+  font-weight: var(--font-weight-medium);
+}

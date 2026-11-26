@@ -338,10 +338,19 @@ export function ContextPayloadPanel({
           <div className="context-payload-injected" role="status">
             <span className="context-payload-injected-head">
               {t("chat.contextPayloadSubagents", { count: snapshot.subagents.length })}
+              {snapshot.turnSubagents
+                ? ` · ${t("chat.contextPayloadSubagentsTurn", {
+                    count: snapshot.turnSubagents.count,
+                  })}`
+                : ""}
             </span>
             <ul>
               {snapshot.subagents.map((agent) => (
-                <li key={agent.delegationId} data-kind="subagent">
+                <li
+                  key={agent.delegationId}
+                  data-kind="subagent"
+                  data-current-turn={agent.currentTurn ? "true" : undefined}
+                >
                   <b>{agent.agentName}</b>
                   <span>
                     {agent.status}

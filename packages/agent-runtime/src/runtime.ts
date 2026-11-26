@@ -2147,6 +2147,8 @@ export class DesktopAgentRuntime {
    * the caller (sidecar) so it survives a runtime rebuild.
    */
   private readonly payloadBaseline: PayloadBaseline;
+  /** Delegates started during the current turn; recomputed on every read. */
+  private turnSubagentStats?: { count: number; agents: string[]; tokens?: number };
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
   private compactionTriggerRatio: number;
@@ -10231,7 +10233,22 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * model, status, turns, tool calls, tokens, compactions, report size.
    */
   private contextSubagents(): ContextSubagentSummary[] {
-    return summarizeSubagents([...this.delegations.values()]);
+    const summaries = summarizeSubagents([...this.delegations.values()]);
+    const thisTurn: string[] = [];
+    let tokens = 0;
+    for (const summary of summaries) {
+      const record = this.delegations.get(summary.delegationId);
+      if (!record || record.startedEpoch !== this.turnEpoch) continue;
+      summary.currentTurn = true;
+      thisTurn.push(record.agentName);
+      const used = record.result?.usage?.totalTokens;
+      if (typeof used === "number" && Number.isFinite(used)) tokens += used;
+    }
+    this.turnSubagentStats =
+      thisTurn.length === 0
+        ? undefined
+        : { count: thisTurn.length, agents: thisTurn, ...(tokens > 0 ? { tokens } : {}) };
+    return summaries;
   }
 
   /**
@@ -10270,6 +10287,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     }
     const subagents = this.contextSubagents();
     if (subagents.length > 0) built.snapshot.subagents = subagents;
+    if (this.turnSubagentStats) built.snapshot.turnSubagents = this.turnSubagentStats;
     this.contextView = built;
     this.contextViewFingerprints = fingerprintSegments(built.snapshot.segments);
     this.contextViewCapturedAt = built.snapshot.capturedAt;

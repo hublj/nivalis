@@ -610,6 +610,7 @@ export const tr = {
     contextPayloadEvents: "Switches you flipped",
     contextPayloadCapabilities: "Capabilities in effect",
     contextPayloadSubagents: "Subagents ({{count}})",
+    contextPayloadSubagentsTurn: "{{count}} this turn",
     contextPayloadSubagentTurns: "{{count}} turns",
     contextPayloadSubagentCalls: "{{count}} tool calls",
     contextPayloadSubagentCompactions: "{{count}} compactions",
