@@ -2149,6 +2149,17 @@ export class DesktopAgentRuntime {
   private readonly payloadBaseline: PayloadBaseline;
   /** Delegates started during the current turn; recomputed on every read. */
   private turnSubagentStats?: { count: number; agents: string[]; tokens?: number };
+  /**
+   * Cache accounting across every request this session made. An accumulator,
+   * not history: compaction rewrites the transcript but must not reset the
+   * running total, or a single compaction would erase the session's reuse.
+   */
+  private readonly sessionCacheTotals = {
+    requests: 0,
+    input: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+  };
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
   private compactionTriggerRatio: number;
@@ -2437,7 +2448,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
               : this.models.streamSimple(m, input, timedOptions), {
               providerId: this.provider.id,
               nativeCost: this.provider.modelConfig?.nativeCost,
-              onUsage: (usage) => this.emit({ type: "usage", usage }, usageTurnId),
+              onUsage: (usage) => {
+                this.accountSessionCache(usage);
+                this.emit({ type: "usage", usage }, usageTurnId);
+              },
             });
           return withStreamIdleTimeout(stream, m, streamIdleTimeoutMs(), () => stallAbort.abort());
         };
@@ -10232,6 +10246,15 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * parent's payload view can only report the accounting that survives: agent,
    * model, status, turns, tool calls, tokens, compactions, report size.
    */
+  private accountSessionCache(usage: MessageUsage): void {
+    const finite = (value: number | undefined): number =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+    this.sessionCacheTotals.requests += 1;
+    this.sessionCacheTotals.input += finite(usage.inputTokens);
+    this.sessionCacheTotals.cacheRead += finite(usage.cacheReadTokens);
+    this.sessionCacheTotals.cacheWrite += finite(usage.cacheWriteTokens);
+  }
+
   private contextSubagents(): ContextSubagentSummary[] {
     const summaries = summarizeSubagents([...this.delegations.values()]);
     const thisTurn: string[] = [];
@@ -10288,6 +10311,17 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     const subagents = this.contextSubagents();
     if (subagents.length > 0) built.snapshot.subagents = subagents;
     if (this.turnSubagentStats) built.snapshot.turnSubagents = this.turnSubagentStats;
+    const totals = this.sessionCacheTotals;
+    if (totals.requests > 0) {
+      const prompt = totals.input + totals.cacheRead;
+      built.snapshot.sessionCache = {
+        requests: totals.requests,
+        inputTokens: totals.input,
+        cacheReadTokens: totals.cacheRead,
+        ...(totals.cacheWrite > 0 ? { cacheWriteTokens: totals.cacheWrite } : {}),
+        ...(prompt > 0 ? { rate: Math.round((totals.cacheRead / prompt) * 100) } : {}),
+      };
+    }
     this.contextView = built;
     this.contextViewFingerprints = fingerprintSegments(built.snapshot.segments);
     this.contextViewCapturedAt = built.snapshot.capturedAt;

@@ -105,6 +105,8 @@ export interface ContextViewSnapshot {
   segments: ContextSegmentSummary[];
   /** Cache reuse of the most recent request, as the provider reported it. */
   cache?: ContextCacheStats;
+  /** Weighted cache reuse over every request in this session. */
+  sessionCache?: ContextSessionCacheStats;
   /** Differences against the previous snapshot of this session, if any. */
   changes?: ContextSegmentChange[];
   /**
@@ -214,4 +216,20 @@ export interface ContextSubagentSummary {
   reportChars?: number;
   /** True when this run started during the turn that is running now. */
   currentTurn?: boolean;
+}
+
+/**
+ * Cache reuse across every request this session has made.
+ *
+ * Weighted, not an average of per-turn percentages: a compaction turn that
+ * rewrites the prefix costs real money, and it belongs in the total, while a
+ * cheap run of hits should not be erased by it.
+ */
+export interface ContextSessionCacheStats {
+  requests: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens?: number;
+  /** cacheRead / (input + cacheRead), 0..100. */
+  rate?: number;
 }

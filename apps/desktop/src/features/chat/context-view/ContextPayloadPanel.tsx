@@ -278,6 +278,14 @@ export function ContextPayloadPanel({
                       : `${snapshot.cache.rate}%`}
               </b>
             </span>
+            {snapshot.sessionCache ? (
+              <span className="context-payload-delta">
+                {t("chat.contextPayloadSessionCache", {
+                  rate: snapshot.sessionCache.rate ?? "—",
+                  count: snapshot.sessionCache.requests,
+                })}
+              </span>
+            ) : null}
             {snapshot.delta ? (
               <span className="context-payload-delta">
                 {t("chat.contextPayloadDelta", {

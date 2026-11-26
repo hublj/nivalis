@@ -15231,3 +15231,26 @@ describe("context view: delegate accounting", () => {
     await runtime.dispose();
   });
 });
+
+describe("context view: session cache accounting", () => {
+  it("counts cache reuse across the session, weighted", async () => {
+    const runtime = createRuntime({});
+    const account = (runtime as any).accountSessionCache.bind(runtime);
+    account({ inputTokens: 1000, cacheReadTokens: 9000, outputTokens: 10 });
+    account({ inputTokens: 5000, cacheReadTokens: 0, outputTokens: 10 });
+    const snapshot = runtime.readContextView();
+    expect(snapshot.sessionCache).toEqual({
+      requests: 2,
+      inputTokens: 6000,
+      cacheReadTokens: 9000,
+      rate: 60,
+    });
+    await runtime.dispose();
+  });
+
+  it("omits the figure before the first request settles", async () => {
+    const runtime = createRuntime({});
+    expect(runtime.readContextView().sessionCache).toBeUndefined();
+    await runtime.dispose();
+  });
+});

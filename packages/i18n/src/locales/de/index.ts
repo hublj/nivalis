@@ -582,6 +582,7 @@ export const de = {
     "contextPayloadGroupBuiltin": "Built-in",
     "contextPayloadGroupCustom": "Plugin",
     "contextPayloadCacheFirstTurn": "first turn",
+    "contextPayloadSessionCache": "session hit {{rate}}% ({{count}} requests, weighted)",
     "contextPayloadDelta": "this round {{chars}} chars / {{tokens}} tokens",
     "contextPayloadInjected": "Injected this request (vs the previous one)",
     "contextPayloadInjectedTools": "Tools",
