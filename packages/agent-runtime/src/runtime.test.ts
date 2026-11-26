@@ -15156,3 +15156,78 @@ describe("background Bash job waits in the production runtime", () => {
     }
   });
 });
+
+describe("context view: delegate accounting", () => {
+  it("reports delegate runs in the context view", async () => {
+    const runtime = createRuntime({});
+    const base = {
+      agentName: "explorer",
+      modelId: "test/model",
+      thinkingLevel: "off",
+      startedAt: 1,
+      lastActivityAt: 1,
+      startedEpoch: 1,
+      reportDelivered: false,
+      delegateSessionId: "delegate-s",
+      completion: Promise.resolve(),
+      resolveCompletion: () => {},
+      abort: () => {},
+      stopRequested: false,
+    };
+    (runtime as any).delegations.set("d-running", {
+      ...base,
+      delegationId: "d-running",
+      status: "running",
+      turns: 2,
+      toolCalls: 3,
+    });
+    (runtime as any).delegations.set("d-done", {
+      ...base,
+      delegationId: "d-done",
+      agentName: "reviewer",
+      status: "completed",
+      startedAt: 5,
+      turns: 4,
+      toolCalls: 1,
+      completedAt: 9,
+      result: {
+        agentName: "reviewer",
+        modelId: "test/model",
+        thinkingLevel: "off",
+        status: "completed",
+        report: "all good",
+        turns: 4,
+        toolCalls: 1,
+        usage: { totalTokens: 4321 },
+        contextCompactions: 1,
+      },
+    });
+
+    const snapshot = runtime.readContextView();
+    expect(snapshot.subagents).toHaveLength(2);
+    expect(snapshot.subagents?.[0]).toMatchObject({
+      delegationId: "d-running",
+      agentName: "explorer",
+      status: "running",
+      turns: 2,
+      toolCalls: 3,
+    });
+    expect(snapshot.subagents?.[0]).not.toHaveProperty("tokens");
+    expect(snapshot.subagents?.[1]).toMatchObject({
+      delegationId: "d-done",
+      agentName: "reviewer",
+      status: "completed",
+      tokens: 4321,
+      compactions: 1,
+      reportChars: 8,
+    });
+    await runtime.dispose();
+  });
+
+  it("omits the list when the session never delegated", async () => {
+    const runtime = createRuntime({});
+    const snapshot = runtime.readContextView();
+    expect(snapshot.subagents).toBeUndefined();
+    await runtime.dispose();
+  });
+});

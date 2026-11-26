@@ -21,6 +21,7 @@ import {
   type ContextSegmentKind,
   type ContextSegmentPage,
   type ContextSegmentSummary,
+  type ContextSubagentSummary,
   type ContextToolSource,
   type ContextViewSnapshot,
 } from "@xueer/shared";
@@ -380,6 +381,58 @@ export function messageChars(messages: readonly AgentMessage[]): number {
     }
   }
   return total;
+}
+
+/** The parts of a delegate record the payload view reports. */
+export interface SubagentRecordLike {
+  delegationId: string;
+  agentName: string;
+  modelId: string;
+  status: ContextSubagentSummary["status"];
+  startedAt: number;
+  completedAt?: number;
+  turns: number;
+  toolCalls: number;
+  result?: {
+    usage?: { totalTokens?: number };
+    contextCompactions?: number;
+    contextDegraded?: boolean;
+    report?: string;
+  };
+}
+
+/**
+ * Delegate accounting, oldest first.
+ *
+ * A delegate keeps its own context and discards it on settlement, so the
+ * parent can only report what survives: who ran, on which model, how many
+ * turns and calls, tokens, compactions, and report size.
+ */
+export function summarizeSubagents(
+  records: readonly SubagentRecordLike[],
+): ContextSubagentSummary[] {
+  return [...records]
+    .sort((left, right) => left.startedAt - right.startedAt)
+    .map((record) => {
+      const tokens = record.result?.usage?.totalTokens;
+      const report = record.result?.report;
+      return {
+        delegationId: record.delegationId,
+        agentName: record.agentName,
+        modelId: record.modelId,
+        status: record.status,
+        startedAt: record.startedAt,
+        ...(record.completedAt === undefined ? {} : { completedAt: record.completedAt }),
+        turns: record.turns,
+        toolCalls: record.toolCalls,
+        ...(typeof tokens === "number" && Number.isFinite(tokens) ? { tokens } : {}),
+        ...(record.result?.contextCompactions === undefined
+          ? {}
+          : { compactions: record.result.contextCompactions }),
+        ...(record.result?.contextDegraded ? { degraded: true } : {}),
+        ...(typeof report === "string" ? { reportChars: report.length } : {}),
+      };
+    });
 }
 
 /** The part of a snapshot a later compare needs; cheap to keep in memory. */

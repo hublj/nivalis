@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentMessage, AgentTool } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai";
-import { buildContextView, cacheStatsOf, diffPayloadSignatures, estimateMixedTokens, fingerprintSegments, messageChars } from "./context-view.js";
+import { buildContextView, cacheStatsOf, diffPayloadSignatures, estimateMixedTokens, fingerprintSegments, messageChars, summarizeSubagents } from "./context-view.js";
 import { TOOL_ACTIVATION_SECTION } from "./fixed-tool-declarations.js";
 
 const systemMessage: AgentMessage = {
@@ -320,5 +320,87 @@ describe("history retention", () => {
     });
     built.snapshot.payloadHistory = rounds;
     expect(built.snapshot.payloadHistory).toHaveLength(30);
+  });
+});
+
+describe("summarizeSubagents", () => {
+  it("reports a settled delegate with its cost and report size", () => {
+    const [agent] = summarizeSubagents([
+      {
+        delegationId: "d1",
+        agentName: "reviewer",
+        modelId: "test/model",
+        status: "completed",
+        startedAt: 100,
+        completedAt: 900,
+        turns: 3,
+        toolCalls: 5,
+        result: {
+          usage: { totalTokens: 12_345 },
+          contextCompactions: 1,
+          report: "done",
+        },
+      },
+    ]);
+    expect(agent).toEqual({
+      delegationId: "d1",
+      agentName: "reviewer",
+      modelId: "test/model",
+      status: "completed",
+      startedAt: 100,
+      completedAt: 900,
+      turns: 3,
+      toolCalls: 5,
+      tokens: 12_345,
+      compactions: 1,
+      reportChars: 4,
+    });
+  });
+
+  it("omits figures a running delegate has not reported yet", () => {
+    const [agent] = summarizeSubagents([
+      {
+        delegationId: "d2",
+        agentName: "planner",
+        modelId: "test/model",
+        status: "running",
+        startedAt: 50,
+        turns: 1,
+        toolCalls: 0,
+      },
+    ]);
+    expect(agent).not.toHaveProperty("tokens");
+    expect(agent).not.toHaveProperty("compactions");
+    expect(agent).not.toHaveProperty("completedAt");
+  });
+
+  it("keeps delegates in start order and flags degradation", () => {
+    const agents = summarizeSubagents([
+      {
+        delegationId: "late",
+        agentName: "b",
+        modelId: "m",
+        status: "failed",
+        startedAt: 200,
+        turns: 0,
+        toolCalls: 0,
+        result: { contextDegraded: true },
+      },
+      {
+        delegationId: "early",
+        agentName: "a",
+        modelId: "m",
+        status: "completed",
+        startedAt: 100,
+        turns: 1,
+        toolCalls: 1,
+      },
+    ]);
+    expect(agents.map((agent) => agent.delegationId)).toEqual(["early", "late"]);
+    expect(agents[1]!.degraded).toBe(true);
+  });
+
+  it("returns nothing when the session never delegated", () => {
+    expect(summarizeSubagents([])).toEqual([]);
   });
 });

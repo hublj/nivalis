@@ -1,7 +1,7 @@
 import { appendLocalFileReferenceContext } from "@xueer/shared";
 import type { ContextSegmentPage, ContextViewSnapshot } from "@xueer/shared";
-import type { ContextPayloadChange, ContextSegmentFingerprint, ContextToolSource } from "@xueer/shared";
-import { buildContextView, diffPayloadSignatures, fingerprintSegments, type BuiltContextView, type PayloadBaseline, type PayloadSignature } from "./context-view.js";
+import type { ContextPayloadChange, ContextSegmentFingerprint, ContextSubagentSummary, ContextToolSource } from "@xueer/shared";
+import { buildContextView, diffPayloadSignatures, fingerprintSegments, messageChars, summarizeSubagents, type BuiltContextView, type PayloadBaseline, type PayloadSignature } from "./context-view.js";
 import { buildJobTools } from "./background-job-tools.js";
 import {
   MAX_MUTATION_RECOVERY_FAILURES, BASH_PATCH_FAILURE_KEY,
@@ -10224,6 +10224,17 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   }
 
   /**
+   * Delegate runs this session has spawned.
+   *
+   * A delegate keeps its own context and discards it when it settles, so the
+   * parent's payload view can only report the accounting that survives: agent,
+   * model, status, turns, tool calls, tokens, compactions, report size.
+   */
+  private contextSubagents(): ContextSubagentSummary[] {
+    return summarizeSubagents([...this.delegations.values()]);
+  }
+
+  /**
    * Where a declared tool comes from. The runtime owns its plugin and MCP
    * catalog, so the view asks instead of guessing from a name prefix.
    */
@@ -10257,6 +10268,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     if (this.payloadBaseline.history?.length) {
       built.snapshot.payloadHistory = this.payloadBaseline.history;
     }
+    const subagents = this.contextSubagents();
+    if (subagents.length > 0) built.snapshot.subagents = subagents;
     this.contextView = built;
     this.contextViewFingerprints = fingerprintSegments(built.snapshot.segments);
     this.contextViewCapturedAt = built.snapshot.capturedAt;

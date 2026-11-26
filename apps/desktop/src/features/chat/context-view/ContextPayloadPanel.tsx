@@ -334,6 +334,35 @@ export function ContextPayloadPanel({
           </div>
         ) : null}
 
+        {snapshot?.subagents && snapshot.subagents.length > 0 ? (
+          <div className="context-payload-injected" role="status">
+            <span className="context-payload-injected-head">
+              {t("chat.contextPayloadSubagents", { count: snapshot.subagents.length })}
+            </span>
+            <ul>
+              {snapshot.subagents.map((agent) => (
+                <li key={agent.delegationId} data-kind="subagent">
+                  <b>{agent.agentName}</b>
+                  <span>
+                    {agent.status}
+                    {" · "}
+                    {t("chat.contextPayloadSubagentTurns", { count: agent.turns })}
+                    {" · "}
+                    {t("chat.contextPayloadSubagentCalls", { count: agent.toolCalls })}
+                    {agent.tokens === undefined
+                      ? ""
+                      : ` · ${formatTokens(agent.tokens)} tokens`}
+                    {agent.compactions
+                      ? ` · ${t("chat.contextPayloadSubagentCompactions", { count: agent.compactions })}`
+                      : ""}
+                    {agent.degraded ? ` · ${t("chat.contextPayloadSubagentDegraded")}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {events.length > 0 ? (
           <div className="context-payload-injected" role="status">
             <span className="context-payload-injected-head">

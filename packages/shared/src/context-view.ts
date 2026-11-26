@@ -1,3 +1,5 @@
+import type { SubagentRunStatus } from "./types/messages.js";
+
 /**
  * Read-only view of the payload a model request would carry right now.
  *
@@ -125,6 +127,12 @@ export interface ContextViewSnapshot {
    * over several turns (one server off, another on) stays visible together.
    */
   payloadHistory?: ContextPayloadChangeRound[];
+  /**
+   * Delegates this session has spawned, newest last. A delegate runs in its
+   * own context, so it never appears among the segments above; these numbers
+   * are the only view the parent keeps of what it spent.
+   */
+  subagents?: ContextSubagentSummary[];
 }
 
 export interface ContextSegmentChange {
@@ -173,4 +181,29 @@ export interface ContextLifecycleEvent {
   label?: string;
   /** Extra context, e.g. the scope an MCP server was switched to. */
   detail?: string;
+}
+
+/**
+ * One delegate run as the parent knows it. A delegate's own context is not
+ * kept after it settles, so this is the accounting the parent can still see:
+ * which agent, which model, how many turns and calls, and what it cost.
+ */
+export interface ContextSubagentSummary {
+  delegationId: string;
+  agentName: string;
+  modelId: string;
+  /** `running` before settlement; afterwards the delegate's own outcome. */
+  status: "running" | SubagentRunStatus | "stopped";
+  startedAt: number;
+  completedAt?: number;
+  turns: number;
+  toolCalls: number;
+  /** Provider tokens this delegate spent, when it reported usage. */
+  tokens?: number;
+  /** In-memory context compactions the delegate needed. */
+  compactions?: number;
+  /** True when the delegate had to drop history without a summary. */
+  degraded?: boolean;
+  /** Characters in the report it handed back. */
+  reportChars?: number;
 }
