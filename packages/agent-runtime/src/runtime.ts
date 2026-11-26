@@ -1,4 +1,7 @@
 import { appendLocalFileReferenceContext } from "@xueer/shared";
+import type { ContextSegmentPage, ContextViewSnapshot } from "@xueer/shared";
+import type { ContextPayloadChange, ContextSegmentFingerprint, ContextToolSource } from "@xueer/shared";
+import { buildContextView, diffPayloadSignatures, fingerprintSegments, type BuiltContextView, type PayloadBaseline, type PayloadSignature } from "./context-view.js";
 import { buildJobTools } from "./background-job-tools.js";
 import {
   MAX_MUTATION_RECOVERY_FAILURES, BASH_PATCH_FAILURE_KEY,
@@ -1092,6 +1095,11 @@ export type PluginToolDef = {
 
 export type AgentRuntimeOptions = {
   host: RuntimeHost;
+  /**
+   * Per-session request-shape memory. Passed in rather than created here so a
+   * rebuilt runtime keeps the previous request to compare against.
+   */
+  payloadBaseline?: PayloadBaseline;
   sessionId: string;
   mode: Mode;
   /**
@@ -2124,6 +2132,21 @@ export class DesktopAgentRuntime {
   private readonly uniqueToolCalls: ReturnType<typeof createToolCallIdentity>;
   private readonly systemJournal = new SystemTranscriptJournal();
   private composedSections: Record<string, string> = {};
+  /** Read-only payload view; derived state, dropped on close and dispose. */
+  private contextView?: BuiltContextView;
+  private contextViewGeneration = 0;
+  /** Previous snapshot's segment weights, so a later open can report movement. */
+  private contextViewFingerprints?: ContextSegmentFingerprint[];
+  private contextViewCapturedAt?: string;
+  /** Memory block injected ahead of the user message this turn, for the payload view. */
+  private lastInjectedMemory?: string;
+  /** How many memory lines that block carried. */
+  private lastInjectedMemoryLines = 0;
+  /**
+   * Request shape at the previous model call, for change detection. Owned by
+   * the caller (sidecar) so it survives a runtime rebuild.
+   */
+  private readonly payloadBaseline: PayloadBaseline;
   private activeCompaction?: ContextCompactionRecord;
   private compactionEnabled: boolean;
   private compactionTriggerRatio: number;
@@ -2197,6 +2220,7 @@ export class DesktopAgentRuntime {
     this.streamSink = createStreamCoalescer(opts.onEvent);
     this.onEvent = (envelope) => this.streamSink.push(envelope);
     this.pluginTools = opts.pluginTools ?? [];
+    this.payloadBaseline = opts.payloadBaseline ?? {};
     this.pluginSkills = [...(opts.pluginSkills ?? [])].sort((left, right) => left.id.localeCompare(right.id));
     this.trustedExtensionSpecs = opts.trustedExtensions ?? [];
     this.subagents = opts.subagents ?? [];
@@ -2297,6 +2321,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     this.agent = new Agent({
       identity: DESKTOP_AGENT_IDENTITY,
       streamFn: (m, context, options) => {
+        this.capturePayloadSignature();
         this.setAgentActivity({ phase: "waiting-model", since: Date.now() });
         this.providerResponseStatus = undefined;
         this.providerRetryHeaders = undefined;
@@ -9818,8 +9843,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         this.memoryBlock(durableMemoryPrompt, freshMounted),
         this.memoryBlock(retrievalMemoryPrompt, extra),
       ].filter(Boolean).join("\n\n");
-      const rawContent = promptContent(modelInput);
-      const content = memoryText
+      // Kept only so the payload view can price the injected lines separately
+      // from what the user typed. It never feeds back into the request.
+      this.lastInjectedMemory = memoryText.length > 0 ? memoryText : undefined;
+      this.lastInjectedMemoryLines = freshMounted.length + extra.length;
+      const rawContent = promptContent(modelInput);      const content = memoryText
         ? typeof rawContent === "string"
           ? `${memoryText}\n\n${rawContent}`
           : [{ type: "text" as const, text: memoryText }, ...rawContent]
@@ -10161,6 +10189,88 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     return { requested: true };
   }
 
+  /**
+   * Read-only snapshot of the payload the next model request would carry.
+   *
+   * Assembly order mirrors the provider request: prompt sections first, then
+   * tool declarations, then transcript rows. Bodies stay in memory and are
+   * dropped when the next snapshot opens or the session disposes.
+   */
+  /**
+   * Snapshot the request shape (tools, skills, memory lines, model) and diff it
+   * against the previous request. Called per provider request, so the panel
+   * reports one turn of movement rather than an accumulated pile.
+   */
+  private capturePayloadSignature(): void {
+    const next: PayloadSignature = {
+      tools: this.agent.state.tools.map((tool) => tool.name).sort(),
+      skills: this.pluginSkills.map((skill) => skill.id).sort(),
+      memoryLines: this.lastInjectedMemoryLines,
+      model: this.provider.modelId,
+    };
+    const baseline = this.payloadBaseline;
+    baseline.request = (baseline.request ?? 0) + 1;
+    if (baseline.signature) {
+      const diff = diffPayloadSignatures(baseline.signature, next);
+      if (diff.length > 0) {
+        baseline.changes = diff;
+        baseline.history = [
+          ...(baseline.history ?? []),
+          { request: baseline.request, changes: diff },
+        ].slice(-30);
+      }
+    }
+    baseline.signature = next;
+  }
+
+  /**
+   * Where a declared tool comes from. The runtime owns its plugin and MCP
+   * catalog, so the view asks instead of guessing from a name prefix.
+   */
+  private contextToolSource(toolName: string): ContextToolSource {
+    const def = this.pluginTools.find((candidate) => candidate.name === toolName);
+    if (!def) return "builtin";
+    return def.mcpServerId ? "mcp" : "custom";
+  }
+
+  readContextView(): ContextViewSnapshot {
+    if (this.disposed) throw new Error("runtime disposed");
+    this.contextView?.release();
+    this.contextViewGeneration += 1;
+    const built = buildContextView({
+      sessionId: this.sessionId,
+      messages: this.agent.state.messages,
+      tools: this.agent.state.tools,
+      model: this.model,
+      snapshotId: `context-${this.sessionId}-${this.contextViewGeneration}`,
+      resolveToolSource: (name) => this.contextToolSource(name),
+      ...(this.contextViewFingerprints ? { previous: this.contextViewFingerprints } : {}),
+      ...(this.contextViewCapturedAt ? { previousCapturedAt: this.contextViewCapturedAt } : {}),
+      ...(this.lastInjectedMemory ? { injectedMemory: this.lastInjectedMemory } : {}),
+      ...(this.payloadBaseline.lastRequestDeltaChars === undefined
+        ? {}
+        : { requestDelta: { chars: this.payloadBaseline.lastRequestDeltaChars } }),
+    });
+    if (this.payloadBaseline.changes) {
+      built.snapshot.payloadChanges = this.payloadBaseline.changes;
+    }
+    if (this.payloadBaseline.history?.length) {
+      built.snapshot.payloadHistory = this.payloadBaseline.history;
+    }
+    this.contextView = built;
+    this.contextViewFingerprints = fingerprintSegments(built.snapshot.segments);
+    this.contextViewCapturedAt = built.snapshot.capturedAt;
+    return built.snapshot;
+  }
+
+  /** One page of a snapshot segment's body. */
+  readContextSegment(segmentId: string, offset: number, limit?: number): ContextSegmentPage {
+    if (this.disposed) throw new Error("runtime disposed");
+    const page = this.contextView?.readBody(segmentId, offset, limit);
+    if (!page) throw new Error("context view is not open for this session");
+    return page;
+  }
+
   getStatus(): AgentStatus {
     return {
       sessionId: this.sessionId,
@@ -10181,6 +10291,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
 
   async dispose(): Promise<void> {
     if (this.disposed) return;
+    this.contextView?.release();
+    this.contextView = undefined;
     const runner = this.extensionRunner;
     this.extensionRunner = undefined;
     const closingExtensions = runner?.dispose();

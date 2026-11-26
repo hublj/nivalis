@@ -1,4 +1,5 @@
 import { IPC, parseMcpImport, type ActivationScope, type AgentCapabilityMove, type AgentCapabilityQuery, type MarketSource, type McpServerInput, type McpServerRecord, type McpServerStatus } from "@xueer/shared";
+import { recordContextEvent } from "../context-lifecycle";
 import type { McpOAuthManager } from "../mcp-oauth";
 import type { HostProcess } from "../host-process";
 import type { McpRegistrySearchResult } from "../mcp-registry-catalog";
@@ -116,6 +117,11 @@ handle(IPC.invoke.mcpList, async (query: Partial<AgentCapabilityQuery> = {}) => 
     async (payload: { id: string; enabled: boolean } & Partial<AgentCapabilityQuery>) => {
       if (!host) throw new Error("host unavailable");
       const res = await host.call("mcp.setEnabled", payload);
+      recordContextEvent({
+        kind: "mcp",
+        action: payload.enabled ? "on" : "off",
+        name: payload.id,
+      });
       await refreshAllWorkspaces();
       sendToRenderer(IPC.event.pluginChanged,{ reason: "mcp", pluginId: payload.id });
       return res;
@@ -127,6 +133,12 @@ handle(IPC.invoke.mcpList, async (query: Partial<AgentCapabilityQuery> = {}) => 
     async (payload: { id: string; scope: ActivationScope }) => {
       if (!host) throw new Error("host unavailable");
       const res = await host.call("mcp.setScope", payload);
+      recordContextEvent({
+        kind: "mcp",
+        action: "on",
+        name: payload.id,
+        detail: String(payload.scope),
+      });
       await refreshAllWorkspaces();
       sendToRenderer(IPC.event.pluginChanged,{ reason: "mcp", pluginId: payload.id });
       return res;

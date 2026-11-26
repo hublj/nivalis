@@ -159,6 +159,15 @@ export const IPC = {
     agentQueuePrioritize: "xueer/agent/queue/prioritize",
     agentQueueReorder: "xueer/agent/queue/reorder",
     agentGetStatus: "xueer/agent/getStatus",
+    /**
+     * Read-only view of the payload the next model request would carry:
+     * ordered prompt sections, tool declarations, and transcript rows.
+     * A snapshot is memory-only and released by the runtime on dispose.
+     */
+    agentContextView: "xueer/agent/contextView",
+    agentContextSegment: "xueer/agent/contextSegment",
+    /** The capability switches the user flipped, in click order. */
+    agentContextEvents: "xueer/agent/contextEvents",
     agentInstructionsGet: "xueer/agent/instructions/get",
     agentInstructionsSave: "xueer/agent/instructions/save",
     sessionList: "xueer/session/list",
