@@ -1,5 +1,10 @@
-# The packaged host-core child must start on a clean Windows installation.
-# Statically link the MSVC CRT so the NSIS package does not require a separate
-# Visual C++ Redistributable installation before the local service can boot.
+# ── MSVC 静态链接（Windows 安装包不需 VC++ Redistributable） ────────────
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# ── GNU toolchain 硬锁 gcc 路径（MSYS2） ────────────────────────────────
+# 默认 toolchain 是 stable-x86_64-pc-windows-gnu。写死 linker 和 ar 路径，
+# 不管 PATH 里有没有 D:\msys64\mingw64\bin，cargo 都能编 host-core。
+[target.x86_64-pc-windows-gnu]
+linker = "D:/msys64/mingw64/bin/gcc.exe"
+ar = "D:/msys64/mingw64/bin/ar.exe"
