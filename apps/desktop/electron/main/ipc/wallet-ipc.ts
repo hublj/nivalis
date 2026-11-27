@@ -18,11 +18,17 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 type ProviderRow = {
   id?: string;
-  /** Host serializes provider rows in snake_case. */
-  base_url?: string;
+  /**
+   * `providers.list` returns host-core's `ProviderPublic`, which is declared
+   * with `#[serde(rename_all = "camelCase")]` — so the wire field is
+   * `baseUrl`, not `base_url`. Reading the snake_case name here silently
+   * matched nothing and the wallet reported "no key configured" even for a
+   * correctly saved DeepSeek provider.
+   */
+  baseUrl?: string;
   enabled?: boolean;
   /** True when an API key or OAuth credential is stored for this row. */
-  has_secret?: boolean;
+  hasSecret?: boolean;
 };
 
 type BalanceBody = {
@@ -36,7 +42,7 @@ type BalanceBody = {
 };
 
 function isDeepSeek(row: ProviderRow): boolean {
-  const baseUrl = (row.base_url ?? "").toLowerCase();
+  const baseUrl = (row.baseUrl ?? "").toLowerCase();
   return baseUrl.includes(DEEPSEEK_HOST);
 }
 
@@ -82,9 +88,7 @@ export function registerWalletIpc({
       const listed = await host.call<{ providers?: ProviderRow[] }>("providers.list", {
         includeDisabled: false,
       });
-      const row = (listed?.providers ?? []).find(
-        (candidate) => candidate.enabled !== false && isDeepSeek(candidate) && candidate.has_secret,
-      );
+      const row = selectDeepSeekProviderRow(listed?.providers ?? []);
       if (row?.id) {
         providerId = row.id;
         key = await readSecret(host, providerSecretRef(row.id));
@@ -145,4 +149,18 @@ export function registerWalletIpc({
       fetchedAt: Date.now(),
     } satisfies WalletBalanceSnapshot;
   });
+}
+
+/**
+ * The enabled DeepSeek row that holds a credential — the one the balance
+ * lookup reads its key from. Exported so the wire field names stay pinned by a
+ * test: `providers.list` speaks camelCase, and a snake_case read silently
+ * matched nothing (the wallet then reported an unconfigured account).
+ */
+export function selectDeepSeekProviderRow(
+  rows: readonly ProviderRow[],
+): ProviderRow | undefined {
+  return rows.find(
+    (candidate) => candidate.enabled !== false && isDeepSeek(candidate) && candidate.hasSecret,
+  );
 }
