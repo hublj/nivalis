@@ -662,7 +662,7 @@ export const de = {
     "walletSave": "Speichern",
     "walletBalanceHint": "Einmal eingeben; die Ausgaben der Sitzung werden davon abgezogen. Schätzwert.",
     "walletBalanceUnavailable": "Nicht verbunden (DeepSeek-API-Schlüssel nötig)",
-    "walletUnit": "Aktueller Preis: Eingabe ${{input}} / Ausgabe ${{output}} pro 1 Mio. Token",
+    "walletUnit": "Aktueller Preis: Eingabe ¥{{input}} / Ausgabe ¥{{output}} pro 1 Mio. Token",
     "walletNote": "Schätzung nach DeepSeek-Listenpreisen; CNY mit festem Umrechnungskurs.",
     "walletLabel": "Ausgaben und Preiszeitraum",
     "walletTurn": "Zug",

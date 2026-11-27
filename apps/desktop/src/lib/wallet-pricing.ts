@@ -42,11 +42,11 @@ export const DEEPSEEK_V4_PRO_PRICES: WalletPriceBook = {
 
 /**
  * Fixed conversion used only to render the estimate in CNY. DeepSeek bills the
- * topped-up balance in CNY while its list prices are published in USD, so the
- * figure is an estimate either way; the rate is a constant rather than a live
- * quote so a currency request can never gate the status line.
+ * topped-up balance in CNY while its list prices are published in USD. The rate
+ * is the one a 430-turn bill reconciliation produced, and it stays a constant
+ * rather than a live quote so a currency request can never gate the status line.
  */
-export const USD_TO_CNY = 7.2;
+export const USD_TO_CNY = 6.67;
 
 /** Price row for a model id, or undefined when the model is not priced here. */
 export function deepSeekPriceBook(modelId: string | undefined): WalletPriceBook | undefined {

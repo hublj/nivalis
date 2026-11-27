@@ -676,7 +676,7 @@ export const ko = {
     walletSave: "저장",
     walletBalanceHint: "한 번만 입력하면 세션 지출이 차감됩니다. 추정치입니다.",
     walletBalanceUnavailable: "미연결 (DeepSeek API 키 필요)",
-    walletUnit: "현재 단가: 입력 ${{input}} / 출력 ${{output}} / 100만 토큰",
+    walletUnit: "현재 단가: 입력 ¥{{input}} / 출력 ¥{{output}} / 100만 토큰",
     walletNote: "DeepSeek 공식 가격 기준 추정이며 CNY는 고정 환율로 환산합니다.",
     walletLabel: "지출 및 가격 구간",
     walletTurn: "턴",

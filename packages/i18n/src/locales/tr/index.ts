@@ -676,7 +676,7 @@ export const tr = {
     walletSave: "Kaydet",
     walletBalanceHint: "Bir kez girin; oturum harcaması bundan düşülür. Tahminidir.",
     walletBalanceUnavailable: "Bağlı değil (DeepSeek API anahtarı gerekir)",
-    walletUnit: "Güncel fiyat: giriş ${{input}} / çıkış ${{output}} / 1M token",
+    walletUnit: "Güncel fiyat: giriş ¥{{input}} / çıkış ¥{{output}} / 1M token",
     walletNote: "DeepSeek liste fiyatlarına göre tahmindir; CNY sabit kurla çevrilir.",
     walletLabel: "Harcama ve fiyat aralığı",
     walletTurn: "Tur",

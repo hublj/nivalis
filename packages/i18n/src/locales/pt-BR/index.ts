@@ -666,7 +666,7 @@ export const ptBR = {
     walletSave: "Salvar",
     walletBalanceHint: "Informe uma vez; o gasto da sessão é descontado. É uma estimativa.",
     walletBalanceUnavailable: "Não conectado (requer chave de API da DeepSeek)",
-    walletUnit: "Preço atual: entrada ${{input}} / saída ${{output}} por 1 M de tokens",
+    walletUnit: "Preço atual: entrada ¥{{input}} / saída ¥{{output}} por 1 M de tokens",
     walletNote: "Estimativa pelos preços de tabela da DeepSeek; o CNY usa conversão fixa.",
     walletLabel: "Gasto e faixa de preço",
     walletTurn: "Turno",

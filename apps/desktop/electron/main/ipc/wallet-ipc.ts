@@ -18,9 +18,11 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 type ProviderRow = {
   id?: string;
-  baseUrl?: string;
-  secretRef?: string;
+  /** Host serializes provider rows in snake_case. */
+  base_url?: string;
   enabled?: boolean;
+  /** True when an API key or OAuth credential is stored for this row. */
+  has_secret?: boolean;
 };
 
 type BalanceBody = {
@@ -34,8 +36,13 @@ type BalanceBody = {
 };
 
 function isDeepSeek(row: ProviderRow): boolean {
-  const baseUrl = (row.baseUrl ?? "").toLowerCase();
+  const baseUrl = (row.base_url ?? "").toLowerCase();
   return baseUrl.includes(DEEPSEEK_HOST);
+}
+
+/** Mirrors `secret_ref_for_provider` in host-core. */
+function providerSecretRef(providerId: string): string {
+  return `secret:provider:${providerId}:api_key`;
 }
 
 async function readSecret(host: HostProcess, secretRef: string): Promise<string | null> {
@@ -76,11 +83,11 @@ export function registerWalletIpc({
         includeDisabled: false,
       });
       const row = (listed?.providers ?? []).find(
-        (candidate) => candidate.enabled !== false && isDeepSeek(candidate) && candidate.secretRef,
+        (candidate) => candidate.enabled !== false && isDeepSeek(candidate) && candidate.has_secret,
       );
-      if (row?.secretRef) {
+      if (row?.id) {
         providerId = row.id;
-        key = await readSecret(host, row.secretRef);
+        key = await readSecret(host, providerSecretRef(row.id));
       }
     } catch (error) {
       logger.log("app", "provider", "warn", "provider lookup failed", {

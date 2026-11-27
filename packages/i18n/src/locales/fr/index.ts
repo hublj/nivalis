@@ -662,7 +662,7 @@ export const fr = {
     "walletSave": "Enregistrer",
     "walletBalanceHint": "Saisissez-le une fois ; la dépense de la session en est déduite. Estimation.",
     "walletBalanceUnavailable": "Non connecté (clé API DeepSeek requise)",
-    "walletUnit": "Tarif actuel : entrée ${{input}} / sortie ${{output}} par million de tokens",
+    "walletUnit": "Tarif actuel : entrée ¥{{input}} / sortie ¥{{output}} par million de tokens",
     "walletNote": "Estimation d'après les tarifs publics de DeepSeek ; le CNY utilise une conversion fixe.",
     "walletLabel": "Dépense et plage tarifaire",
     "walletTurn": "Tour",

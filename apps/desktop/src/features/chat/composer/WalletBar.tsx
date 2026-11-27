@@ -8,6 +8,7 @@ import {
   estimateCostUsd,
   formatCnyFromUsd,
   formatMinutes,
+  USD_TO_CNY,
   walletRateState,
 } from "../../../lib/wallet-pricing";
 
@@ -216,7 +217,10 @@ export function WalletBar({
           </dl>
           {activePrice ? (
             <p className="composer-wallet-note">
-              {t("chat.walletUnit", { input: activePrice.input, output: activePrice.output })}
+              {t("chat.walletUnit", {
+                input: (activePrice.input * USD_TO_CNY).toFixed(2),
+                output: (activePrice.output * USD_TO_CNY).toFixed(2),
+              })}
             </p>
           ) : null}
           <p className="composer-wallet-note">{t("chat.walletSource")}</p>
