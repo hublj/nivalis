@@ -141,13 +141,16 @@ export type TokenAmounts = {
 };
 
 /**
- * 单次请求费用（单位：元）。cacheRead 部分按缓存价，剩余 input 按全价。
+ * 单次请求费用（单位：元）。
+ *
+ * `inputTokens` 已经只包含 cache-miss 的部分，`cacheReadTokens` 是 cache-hit
+ * 的部分，两者相加才是请求的总输入。曾经在这里把 cacheRead 从 inputTokens
+ * 里再减一次，等于把命中缓存的 token 扣了两遍，估算值被压到实际值的几分之一。
  */
 export function estimateCostYuan(usage: TokenAmounts, price: WalletPrice): number {
   const cacheRead = usage.cacheReadTokens ?? 0;
-  const uncachedInput = Math.max(0, usage.inputTokens - cacheRead);
   return (
-    (uncachedInput * price.input +
+    (usage.inputTokens * price.input +
       cacheRead * price.cacheRead +
       usage.outputTokens * price.output) /
     1_000_000
@@ -164,18 +167,17 @@ export const USD_TO_CNY = 6.67;
 export const estimateCostUsd = estimateCostYuan;
 
 /**
- * `$0.0042` → `¥0.03`.
+ * `0.0111` → `¥0.01`, `0.0042` → `¥0.004`.
  *
- * A per-turn cost the runtime reports is USD at the provider's list price; this
- * converts it before formatting. A price-book row already speaks CNY, so it is
- * never passed through here. Dropping the conversion made every figure read
- * 6.67x low.
+ * Display only. Every caller converts to CNY before calling this, because the
+ * two inputs have different origins: a cost the runtime reports is USD at the
+ * provider's list price, while a price-book estimate is already CNY. Folding
+ * the conversion in here forced one of those two paths to be wrong.
  */
-export function formatCnyFromUsd(usd: number): string {
-  const cny = usd * USD_TO_CNY;
-  if (!Number.isFinite(cny) || cny <= 0) return "¥0";
-  if (cny < 0.01) return `¥${cny.toFixed(3)}`;
-  return `¥${cny.toFixed(2)}`;
+export function formatCny(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "¥0";
+  if (amount < 0.01) return `¥${amount.toFixed(3)}`;
+  return `¥${amount.toFixed(2)}`;
 }
 
 /** `95` → `1小时35分`, `25` → `25分`, `4320` → `3天`. */

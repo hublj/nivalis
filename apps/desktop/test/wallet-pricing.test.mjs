@@ -3,8 +3,9 @@ import test from "node:test";
 
 import { DEFAULT_MODEL_PRICES } from "@xueer/shared";
 import {
+  USD_TO_CNY,
   estimateCostYuan,
-  formatCnyFromUsd,
+  formatCny,
   formatMinutes,
   isDeepSeekPeak,
   minutesUntilRateChange,
@@ -45,23 +46,25 @@ test("a Friday evening waits for Monday 01:00 UTC", () => {
   assert.equal(minutesUntilRateChange(at), 62 * 60);
 });
 
-test("cost splits cached and uncached input at the given unit rate", () => {
+test("cost adds cache-miss input and cache-hit input as separate parts", () => {
   // Flash off-peak in the default book: input 1, output 4, cacheRead 0.02,
   // all CNY per 1M tokens.
   const price = { input: 1, output: 4, cacheRead: 0.02 };
   const close = (actual, expected) => {
     assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≉ ${expected}`);
   };
-  // 1M uncached input at 1.
+  // `inputTokens` is the cache-MISS part only, so 1M of it bills at the full rate.
   close(estimateCostYuan({ inputTokens: 1_000_000, outputTokens: 0 }, price), 1);
-  // 1M cached input at 0.02.
+  // A request served entirely from cache reports its hits in `cacheReadTokens`
+  // and no miss at all. Subtracting the hits from `inputTokens` (as this once
+  // did) would bill it as zero.
   close(
-    estimateCostYuan({ inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 1_000_000 }, price),
+    estimateCostYuan({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 1_000_000 }, price),
     0.02,
   );
-  // Half cached, half not: 0.5 + 0.01.
+  // A mixed request: 500k misses at 1 plus 500k hits at 0.02.
   close(
-    estimateCostYuan({ inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 500_000 }, price),
+    estimateCostYuan({ inputTokens: 500_000, outputTokens: 0, cacheReadTokens: 500_000 }, price),
     0.51,
   );
 });
@@ -75,8 +78,17 @@ test("only DeepSeek model ids resolve to a price row", () => {
 });
 
 test("currency and duration formatting stay compact", () => {
-  assert.equal(formatCnyFromUsd(0.0042), "¥0.03");
-  assert.equal(formatCnyFromUsd(0), "¥0");
+  // Display only: callers convert to CNY first.
+  assert.equal(formatCny(0.0111), "¥0.01");
+  assert.equal(formatCny(0.0042), "¥0.004");
+  assert.equal(formatCny(0), "¥0");
+  // The whole chain the wallet uses for a reported cost: USD -> CNY -> text.
+  assert.equal(formatCny(0.001658628 * USD_TO_CNY), "¥0.01");
+  // And the price-book path, which is already CNY: same turn, same figure.
+  assert.equal(
+    formatCny(estimateCostYuan({ inputTokens: 10578, outputTokens: 77, cacheReadTokens: 8576 }, { input: 1, output: 4, cacheRead: 0.02 })),
+    "¥0.01",
+  );
   assert.equal(formatMinutes(25), "25分");
   assert.equal(formatMinutes(79), "1小时19分");
   assert.equal(formatMinutes(4320), "3天");

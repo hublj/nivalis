@@ -10,8 +10,9 @@ import {
 import { api } from "../../../lib/api";
 import { calculateCacheRate } from "../../../lib/context-usage";
 import {
+  USD_TO_CNY,
   estimateCostYuan,
-  formatCnyFromUsd,
+  formatCny,
   formatMinutes,
   resolveWalletPriceBook,
   walletRateState,
@@ -45,7 +46,7 @@ export function WalletBar({
   const [rate, setRate] = useState(() => walletRateState());
   const [priceBook, setPriceBook] = useState<ModelPriceBook>(DEFAULT_MODEL_PRICES);
   const [holidayMap, setHolidayMap] = useState<Record<string, string>>({});
-  const [sessionUsd, setSessionUsd] = useState<number | null>(null);
+  const [sessionCny, setSessionCny] = useState<number | null>(null);
   const [sessionUnpriced, setSessionUnpriced] = useState(false);
   const [balance, setBalance] = useState<WalletBalanceSnapshot | null>(null);
   const [open, setOpen] = useState(false);
@@ -90,7 +91,7 @@ export function WalletBar({
 
   useEffect(() => {
     if (!sessionId) {
-      setSessionUsd(null);
+      setSessionCny(null);
       setSessionUnpriced(false);
       return;
     }
@@ -98,15 +99,17 @@ export function WalletBar({
     void api
       .getSessionUsageCost(sessionId)
       .then((cost) => {
-        if (cancelled) return;
-        const total = cost.providers.reduce((sum, provider) => sum + provider.total, 0);
+        // The host aggregates the stored per-turn costs, which are USD too, so
+        // the session total needs the same conversion the turn does.
+        const total =
+          cost.providers.reduce((sum, provider) => sum + provider.total, 0) * USD_TO_CNY;
         const unpriced = cost.providers.reduce((sum, provider) => sum + provider.unpricedRequests, 0);
-        setSessionUsd(total);
+        setSessionCny(total);
         setSessionUnpriced(total === 0 && unpriced > 0);
       })
       .catch(() => {
         if (cancelled) return;
-        setSessionUsd(null);
+        setSessionCny(null);
         setSessionUnpriced(false);
       });
     return () => {
@@ -115,9 +118,15 @@ export function WalletBar({
   }, [sessionId, turnKey]);
 
   const price = resolveWalletPriceBook(modelId, priceBook);
-  const turnUsd = useMemo(() => {
+  // The runtime reports a turn's cost in USD at the provider's list price; a
+  // price-book estimate below is already CNY. Convert the reported one here so
+  // both paths hand the same unit to the formatter — folding the conversion
+  // into the formatter is what made the two figures disagree.
+  const turnCny = useMemo(() => {
     if (!turnUsage) return undefined;
-    if (turnUsage.cost && turnUsage.costStatus !== "unknown") return turnUsage.cost.total;
+    if (turnUsage.cost && turnUsage.costStatus !== "unknown") {
+      return turnUsage.cost.total * USD_TO_CNY;
+    }
     if (!price) return undefined;
     return estimateCostYuan(turnUsage, rate.peak ? price.peak : price.offPeak);
   }, [price, rate.peak, turnUsage]);
@@ -133,17 +142,17 @@ export function WalletBar({
   const rateLabel = rate.peak ? t("chat.walletPeak") : t("chat.walletOffPeak");
   const activePrice = price ? (rate.peak ? price.peak : price.offPeak) : undefined;
   const turnText =
-    turnUsd === undefined
+    turnCny === undefined
       ? turnUsage
         ? t("chat.walletUnpriced")
         : "—"
-      : formatCnyFromUsd(turnUsd);
+      : formatCny(turnCny);
   const sessionText =
-    sessionUsd === null
+    sessionCny === null
       ? "—"
       : sessionUnpriced
         ? t("chat.walletUnpriced")
-        : formatCnyFromUsd(sessionUsd);
+        : formatCny(sessionCny);
   const balanceClass = (() => {
     if (balance === null || !balance.ok) return "composer-wallet-warn";
     const amount = Number.parseFloat(balance.total);
