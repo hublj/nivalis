@@ -9,8 +9,9 @@
  *
  * Checks (D260, docs/spec/06-delivery/06-release-runbook.md section 4.1):
  *   1. Workspace version surfaces agree: every workspace package.json,
- *      [workspace.package] in Cargo.toml, the host-core Cargo.lock entry, and
- *      APP_VERSION in packages/shared/src/protocol.ts.
+ *      [workspace.package] in Cargo.toml, the host-core Cargo.lock entry,
+ *      APP_VERSION in packages/shared/src/protocol.ts, and — when one exists —
+ *      the compiled APP_VERSION in packages/shared/dist/protocol.js.
  *   2. apps/desktop/resources/models.dev/api.json parses as a provider catalog.
  *   3. packages/shared/src/changelog*.ts has an entry for the version under
  *      every shipped locale, newest-first, with matching highlight counts.
@@ -79,6 +80,20 @@ for (const [relPath, pattern, label] of [
   const found = read(relPath).match(pattern)?.[1];
   if (found !== surfaceVersion) {
     fail(relPath, `${label} is ${found ?? "missing"}, expected ${surfaceVersion}`);
+  }
+}
+
+// The renderer imports the compiled constant, not `src`. A stale dist therefore
+// ships the previous version to the UI while every source file looks correct.
+// Skip the check when dist has not been built yet; require it when it exists.
+const compiledProtocolPath = "packages/shared/dist/protocol.js";
+if (existsSync(path.join(root, compiledProtocolPath))) {
+  const found = read(compiledProtocolPath).match(/export const APP_VERSION = "([^"]+)"/)?.[1];
+  if (found !== surfaceVersion) {
+    fail(
+      compiledProtocolPath,
+      `APP_VERSION is ${found ?? "missing"}, expected ${surfaceVersion}; rebuild @xueer/shared before packaging`,
+    );
   }
 }
 

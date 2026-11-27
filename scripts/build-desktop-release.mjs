@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import process from "node:process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const forwardedArgs = process.argv.slice(2);
 
@@ -21,6 +22,56 @@ if (!["linux", "mac", "win"].includes(target)) {
 }
 
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+
+/**
+ * The renderer imports the compiled `APP_VERSION` from `packages/shared/dist`,
+ * not from `src`. Editing the source without rebuilding `@xueer/shared` ships
+ * an installer whose About surface still shows the previous version, while
+ * every source file and `package.json` look correct. Fail before packaging
+ * rather than trust that the rebuild happened.
+ */
+function assertVersionConstants() {
+  const readVersion = (relPath, pattern) => {
+    const file = path.join(repoRoot, relPath);
+    if (!fs.existsSync(file)) return undefined;
+    return fs.readFileSync(file, "utf8").match(pattern)?.[1];
+  };
+
+  const desktopVersion = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, "apps/desktop/package.json"), "utf8"),
+  ).version;
+  const sourceVersion = readVersion(
+    "packages/shared/src/protocol.ts",
+    /export const APP_VERSION = "([^"]+)"/,
+  );
+  const compiledVersion = readVersion(
+    "packages/shared/dist/protocol.js",
+    /export const APP_VERSION = "([^"]+)"/,
+  );
+
+  if (sourceVersion !== desktopVersion) {
+    throw new Error(
+      `packages/shared/src/protocol.ts APP_VERSION is ${sourceVersion ?? "missing"} but ` +
+        `apps/desktop/package.json is ${desktopVersion}. Align them before packaging.`,
+    );
+  }
+  if (!compiledVersion) {
+    throw new Error(
+      "packages/shared/dist/protocol.js is missing. Run `pnpm build:js` before packaging.",
+    );
+  }
+  if (compiledVersion !== sourceVersion) {
+    throw new Error(
+      `packages/shared/dist/protocol.js still declares ${compiledVersion} while src declares ` +
+        `${sourceVersion}. Run \`pnpm build:js\` before packaging, or the installed app will ` +
+        `show version ${compiledVersion}.`,
+    );
+  }
+}
+
+assertVersionConstants();
 
 // Always start from a clean release directory so no stale half-built
 // artifacts accumulate from a previous interrupted build.
