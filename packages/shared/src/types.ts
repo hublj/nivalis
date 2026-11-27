@@ -29,3 +29,4 @@ export * from "./types/config-sync.js";
 export * from "./types/live-voice.js";
 export * from "./types/launcher.js";
 export * from "./types/wallet.js";
+export * from "./types/model-prices.js";

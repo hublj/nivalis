@@ -102,7 +102,8 @@ export const ptBR = {
     cancel: "Cancelar",
     save: "Salvar",
     saving: "Salvando…",
-    loading: "Carregando…"
+    loading: "Carregando…",
+    delete: "Delete"
   },
   window: {
     minimize: "Minimizar",
@@ -1391,6 +1392,16 @@ export const ptBR = {
     chatDisplay: "Exibição",
     chatDisplayCaption: "Apenas apresentação — nada aqui muda o que o modelo faz.",
     chatInput: "Entrada e links",
+    modelPrices: "Model Pricing",
+    modelPricesCaption: "Input/output/cache prices per model (USD / 1M tokens). Stored as local JSON — the WalletBar reads it automatically.",
+    modelPricesAdd: "Add model",
+    modelPricesReset: "Reset to defaults",
+    modelPricesMatch: "Match (case-insensitive)",
+    modelPricesInput: "Cache-miss input price",
+    modelPricesOutput: "Output price",
+    modelPricesCacheRead: "Cache-hit input price",
+    modelPricesPeak: "Peak multiplier",
+    modelPricesHint: "Prices are saved to the model-prices.json file in your app data dir. Peak rate = off-peak × peak×.",
     sessionDefaults: "Padrões da sessão",
     sessionDefaultsCaption: "Com o que cada nova conversa começa.",
     execution: "Execução",

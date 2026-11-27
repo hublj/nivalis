@@ -3,8 +3,7 @@
 rustflags = ["-C", "target-feature=+crt-static"]
 
 # ── GNU toolchain 硬锁 gcc 路径（MSYS2） ────────────────────────────────
-# 默认 toolchain 是 stable-x86_64-pc-windows-gnu。写死 linker 和 ar 路径，
-# 不管 PATH 里有没有 D:\msys64\mingw64\bin，cargo 都能编 host-core。
+# 默认 toolchain 是 stable-x86_64-pc-windows-gnu。只硬锁 linker，
+# 其余 binutils（ar、dlltool、windres）通过 PATH 注入。
 [target.x86_64-pc-windows-gnu]
 linker = "D:/msys64/mingw64/bin/gcc.exe"
-ar = "D:/msys64/mingw64/bin/ar.exe"

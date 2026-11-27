@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
 export const APP_ID = "com.xueer.pai";
 export const APP_NAME = "雪儿";
-export const APP_VERSION = "1.6.1";
+export const APP_VERSION = "1.6.2";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -92,6 +92,18 @@ export const IPC = {
     backdropCurrent: "xueer/backdrop/current",
     /** 打开背景图目录，用户把图丢进去就换背景。 */
     backdropOpenFolder: "xueer/backdrop/openFolder",
+    /** 读取模型价格表（userDataDir 里的 override，没有就返回默认值）。 */
+    priceBookList: "xueer/priceBook/list",
+    /** 保存模型价格表到 userDataDir。 */
+    priceBookSave: "xueer/priceBook/save",
+    /** 重置模型价格表为默认值（删除 userDataDir 里的 override）。 */
+    priceBookReset: "xueer/priceBook/reset",
+    /** 读取节假日/调休表（默认国务院 2026 全年 + owner override 合并）。 */
+    holidayBookList: "xueer/holidayBook/list",
+    /** 保存节假日/调休 override 到 userDataDir。 */
+    holidayBookSave: "xueer/holidayBook/save",
+    /** 重置节假日/调休为默认值（删除 override）。 */
+    holidayBookReset: "xueer/holidayBook/reset",
     updatesGetState: "xueer/updates/getState",
     updatesCheck: "xueer/updates/check",
     updatesDownload: "xueer/updates/download",

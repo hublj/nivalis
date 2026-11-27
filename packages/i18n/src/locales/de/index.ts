@@ -1,4 +1,4 @@
-import { en, type EnglishCatalog } from "../en/index.js";
+﻿import { en, type EnglishCatalog } from "../en/index.js";
 
 export const de = {
   "worktree": {
@@ -102,7 +102,8 @@ export const de = {
     "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichern…",
-    "loading": "Laden…"
+    "loading": "Laden…",
+    "delete": "Delete"
   },
   "window": {
     "minimize": "Minimieren",
@@ -1578,6 +1579,16 @@ sklm: {
     "chatDisplay": "Darstellung",
     "chatDisplayCaption": "Nur Darstellung – nichts hiervon ändert das Verhalten des Modells.",
     "chatInput": "Eingabe und Links",
+    "modelPrices": "Model Pricing",
+    "modelPricesCaption": "Input/output/cache prices per model (USD / 1M tokens). Stored as local JSON — the WalletBar reads it automatically.",
+    "modelPricesAdd": "Add model",
+    "modelPricesReset": "Reset to defaults",
+    "modelPricesMatch": "Match (case-insensitive)",
+    "modelPricesInput": "Cache-miss input price",
+    "modelPricesOutput": "Output price",
+    "modelPricesCacheRead": "Cache-hit input price",
+    "modelPricesPeak": "Peak multiplier",
+    "modelPricesHint": "Prices are saved to the model-prices.json file in your app data dir. Peak rate = off-peak × peak×.",
     "sessionDefaults": "Standards für neue Unterhaltungen",
     "sessionDefaultsCaption": "Womit jede neue Unterhaltung beginnt.",
     "execution": "Ausführung",

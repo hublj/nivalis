@@ -22,6 +22,7 @@ import {
   SettingsCard,
   SettingsRow,
 } from "../primitives";
+import { ModelPricesEditor } from "../../../components/settings/ModelPricesEditor";
 
 export function ConversationSettings({
   settings,
@@ -79,6 +80,8 @@ export function ConversationSettings({
         <LargePasteThresholdRow settings={settings} saveSettings={saveSettings} />
         <LinkOpenTargetRow settings={settings} saveSettings={saveSettings} />
       </SettingsCard>
+
+      <ModelPricesEditor />
     </div>
   );
 }

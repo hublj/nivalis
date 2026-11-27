@@ -4336,3 +4336,54 @@
     padding: 24px 20px 32px;
   }
 }
+
+/* ─── Model Prices Editor ─── */
+.model-prices-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 12px;
+}
+.model-prices-toolbar-right {
+  display: flex;
+  gap: 8px;
+}
+.model-prices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.model-prices-header {
+  display: grid;
+  grid-template-columns: 2fr repeat(6, 1fr) auto;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+.model-prices-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(6, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.model-prices-row .field-input {
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.model-prices-loading {
+  color: var(--text-muted);
+  padding: 12px 0;
+}
+.model-prices-message {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.model-prices-message.is-ok { color: var(--green, #22c55e); }
+.model-prices-message.is-err { color: var(--red, #ef4444); }
+.model-prices-hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}

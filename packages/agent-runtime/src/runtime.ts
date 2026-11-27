@@ -851,7 +851,8 @@ const AGENT_CORE_TOOL_NAMES = new Set([
   "MemorySave",
   "MemorySearch",
   "FindFiles",
-  // Native Git tools are declared up front so the model never has to discover
+  "ModelPriceBookEdit",
+  "HolidayOverrideEdit",
   // them through ToolSearch and fall back to hand-written git shell commands.
   ...[...GIT_TOOL_NAMES],
 ]);
@@ -3651,6 +3652,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
         case "FindFiles":
           return "Fast indexed lookup of files by name or path fragment inside the workspace. Use this before Glob or a shell find when locating a file by name. Results are workspace-relative; matches in the file name rank above matches in the directory path. The index refreshes itself every few minutes.";
+        case "ModelPriceBookEdit":
+          return "读取或修改模型价格表（data_dir/model-prices.json）。价格单位：人民币元 / 百万 token。list 读当前表；save 覆盖（格式错或负数会被拒绝）；reset 回到源码默认值。只有 input/output 是必填，cacheRead 默认 0，peakMultiplier 默认 2。";
+        case "HolidayOverrideEdit":
+          return "读取或修改节假日/调休 override（data_dir/holidays-override.json）。默认值是国务院 2026 全年放假安排，这里加的是额外覆盖（比如主人请假那天想算平峰填 holiday，调休补班日填 workday）。key 必须 YYYY-MM-DD，value 必须 holiday 或 workday。";
         case "GitStatus":
         case "GitInit":
         case "GitAdd":
@@ -3803,6 +3808,36 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           Type.Union([Type.Literal("global"), Type.Literal("project"), Type.Literal("session")], {
             description: "Defaults to project when the session belongs to one, otherwise global",
           }),
+        ),
+      },
+      ModelPriceBookEdit: {
+        action: Type.Union(
+          [Type.Literal("list"), Type.Literal("save"), Type.Literal("reset")],
+          { description: "list = 读取当前价格表；save = 用新表覆盖（会先校验）；reset = 删除 override 回到源码默认值" },
+        ),
+        book: Type.Optional(
+          Type.Array(
+            Type.Object({
+              match: Type.String({ description: "大小写不敏感的模型名子串匹配词" }),
+              input: Type.Number({ minimum: 0, description: "缓存未命中输入价（元 / 百万 token）" }),
+              output: Type.Number({ minimum: 0, description: "输出价（元 / 百万 token）" }),
+              cacheRead: Type.Optional(
+                Type.Number({ minimum: 0, description: "缓存命中输入价（元 / 百万 token），默认 0" }),
+              ),
+              peakMultiplier: Type.Optional(
+                Type.Number({ minimum: 0, description: "高峰倍率，默认 2" }),
+              ),
+            }),
+          ),
+        ),
+      },
+      HolidayOverrideEdit: {
+        action: Type.Union(
+          [Type.Literal("list"), Type.Literal("save"), Type.Literal("reset")],
+          { description: "list = 读 override；save = 覆盖；reset = 删除回到默认" },
+        ),
+        override: Type.Optional(
+          Type.Record(Type.String(), Type.Union([Type.Literal("holiday"), Type.Literal("workday")])),
         ),
       },
       FindFiles: {
@@ -4401,6 +4436,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             "MemorySearch",
             "MemorySave",
             "FindFiles",
+            "ModelPriceBookEdit",
+            "HolidayOverrideEdit",
             "BrowserPreview",
             "PluginCheck",
             "TodoWrite",

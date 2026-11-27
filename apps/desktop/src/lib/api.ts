@@ -1004,6 +1004,14 @@ export const api = {
       tooLarge?: boolean;
     }>(IPC.invoke.backdropCurrent),
   openBackdropFolder: () => invoke<boolean>(IPC.invoke.backdropOpenFolder),
+  listModelPrices: () => invoke<import("@xueer/shared").ModelPriceBook>(IPC.invoke.priceBookList),
+  saveModelPrices: (book: import("@xueer/shared").ModelPriceBook) =>
+    invoke<{ ok: boolean; error?: string }>(IPC.invoke.priceBookSave, book),
+  resetModelPrices: () => invoke<{ ok: boolean }>(IPC.invoke.priceBookReset),
+  listHolidays: () => invoke<import("@xueer/shared").HolidayMap>(IPC.invoke.holidayBookList),
+  saveHolidays: (map: import("@xueer/shared").HolidayMap) =>
+    invoke<{ ok: boolean; error?: string }>(IPC.invoke.holidayBookSave, map),
+  resetHolidays: () => invoke<{ ok: boolean }>(IPC.invoke.holidayBookReset),
   listCommandShells: () =>
     invoke<CommandShellCatalog>(IPC.invoke.commandShellList),
   reorderProviders: (input: ProviderReorderInput) =>

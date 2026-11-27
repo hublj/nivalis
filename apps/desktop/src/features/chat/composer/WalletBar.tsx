@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatCompactTokenCount, type MessageUsage, type WalletBalanceSnapshot } from "@xueer/shared";
+import {
+  DEFAULT_MODEL_PRICES,
+  formatCompactTokenCount,
+  type MessageUsage,
+  type ModelPriceBook,
+  type WalletBalanceSnapshot,
+} from "@xueer/shared";
 import { api } from "../../../lib/api";
 import { calculateCacheRate } from "../../../lib/context-usage";
 import {
-  deepSeekPriceBook,
-  estimateCostUsd,
+  estimateCostYuan,
   formatCnyFromUsd,
   formatMinutes,
-  USD_TO_CNY,
+  resolveWalletPriceBook,
   walletRateState,
 } from "../../../lib/wallet-pricing";
 
@@ -38,15 +43,28 @@ export function WalletBar({
 }) {
   const { t } = useTranslation();
   const [rate, setRate] = useState(() => walletRateState());
+  const [priceBook, setPriceBook] = useState<ModelPriceBook>(DEFAULT_MODEL_PRICES);
+  const [holidayMap, setHolidayMap] = useState<Record<string, string>>({});
   const [sessionUsd, setSessionUsd] = useState<number | null>(null);
   const [sessionUnpriced, setSessionUnpriced] = useState(false);
   const [balance, setBalance] = useState<WalletBalanceSnapshot | null>(null);
   const [open, setOpen] = useState(false);
 
+  // Load price book from userDataDir (fallback to defaults on first render).
   useEffect(() => {
-    const timer = window.setInterval(() => setRate(walletRateState()), 60_000);
-    return () => window.clearInterval(timer);
+    void api.listModelPrices().then(setPriceBook, () => { /* keep defaults */ });
+    void api.listHolidays().then((m) => setHolidayMap(m as Record<string, string>), () => { /* ignore */ });
   }, []);
+
+  useEffect(() => {
+    const holiday = holidayMap as Record<string, "holiday" | "workday"> | undefined;
+    setRate(walletRateState(new Date(), holiday));
+    const timer = window.setInterval(
+      () => setRate(walletRateState(new Date(), holiday)),
+      60_000,
+    );
+    return () => window.clearInterval(timer);
+  }, [holidayMap]);
 
   const refreshBalance = useCallback(async () => {
     try {
@@ -96,12 +114,12 @@ export function WalletBar({
     };
   }, [sessionId, turnKey]);
 
-  const price = deepSeekPriceBook(modelId);
+  const price = resolveWalletPriceBook(modelId, priceBook);
   const turnUsd = useMemo(() => {
     if (!turnUsage) return undefined;
     if (turnUsage.cost && turnUsage.costStatus !== "unknown") return turnUsage.cost.total;
     if (!price) return undefined;
-    return estimateCostUsd(turnUsage, rate.peak ? price.peak : price.offPeak);
+    return estimateCostYuan(turnUsage, rate.peak ? price.peak : price.offPeak);
   }, [price, rate.peak, turnUsage]);
 
   const cacheRate = turnUsage
@@ -216,12 +234,18 @@ export function WalletBar({
             <dd>{balanceText}</dd>
           </dl>
           {activePrice ? (
-            <p className="composer-wallet-note">
-              {t("chat.walletUnit", {
-                input: (activePrice.input * USD_TO_CNY).toFixed(2),
-                output: (activePrice.output * USD_TO_CNY).toFixed(2),
-              })}
-            </p>
+            <div className="composer-wallet-rates">
+              <div className={`composer-wallet-rate ${rate.peak ? "is-active" : ""}`}>
+                <span className="composer-wallet-rate-label">{t("chat.walletPeak")}</span>
+                <span>¥{price!.peak.input.toFixed(2)}</span>
+                <span>¥{price!.peak.output.toFixed(2)}</span>
+              </div>
+              <div className={`composer-wallet-rate ${rate.peak ? "" : "is-active"}`}>
+                <span className="composer-wallet-rate-label">{t("chat.walletOffPeak")}</span>
+                <span>¥{price!.offPeak.input.toFixed(2)}</span>
+                <span>¥{price!.offPeak.output.toFixed(2)}</span>
+              </div>
+            </div>
           ) : null}
           <p className="composer-wallet-note">{t("chat.walletSource")}</p>
           <p className="composer-wallet-note">{t("chat.walletNote")}</p>

@@ -158,6 +158,9 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.enterToSendDesc",
       "settings.largePasteThreshold",
       "settings.linkOpenTarget",
+      "settings.modelPrices",
+      "settings.modelPricesCaption",
+      "settings.modelPricesMatch",
     ],
   },
   {

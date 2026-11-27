@@ -609,6 +609,25 @@
   line-height: 1.5;
 }
 
+.composer-wallet-rates {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 2px 12px;
+  font-size: var(--text-xs, 11px);
+}
+.composer-wallet-rate {
+  display: contents;
+  opacity: 0.55;
+}
+.composer-wallet-rate.is-active {
+  opacity: 1;
+  font-weight: 600;
+}
+.composer-wallet-rate-label {
+  color: var(--text-muted);
+}
+
 .composer-wallet-balance-form {
   display: flex;
   gap: 6px;

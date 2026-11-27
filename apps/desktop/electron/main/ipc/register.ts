@@ -12,6 +12,8 @@ import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
 import { registerStartupAnimationIpc } from "./startup-animation-ipc";
 import { registerBackdropIpc } from "./backdrop-ipc";
+import { registerPriceBookIpc } from "./price-book-ipc";
+import { registerHolidayBookIpc } from "./holiday-book-ipc";
 import { registerMemoryIpc } from "./memory-ipc";
 import { registerMarketIpc } from "./market-ipc";
 import { registerMcpIpc } from "./mcp-ipc";
@@ -582,6 +584,8 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
 
   registerStartupAnimationIpc({ registrar, dataDir, stripWinLongPrefix });
   registerBackdropIpc({ registrar, dataDir });
+  registerPriceBookIpc({ registrar, dataDir });
+  registerHolidayBookIpc({ registrar, dataDir });
   registerMemoryIpc({ registrar, getHost });
 
 

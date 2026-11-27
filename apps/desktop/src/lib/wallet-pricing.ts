@@ -1,24 +1,15 @@
 /**
- * Wallet pricing for the composer status line.
+ * 钱包条价格计算。
  *
- * Prices are DeepSeek's published list prices (USD per 1M tokens), verified
- * against https://api-docs.deepseek.com/quick_start/pricing on 2026-11-27:
+ * 价格直接从 price book 里读，单位就是人民币元 / 百万 token。
+ * 不再做美元→人民币换算——主人填什么单位就是什么单位，
+ * 默认值是官方人民币价。
  *
- *   deepseek-flash   cache-hit 0.003 / 0.006   cache-miss 0.15 / 0.30   output 0.60 / 1.20
- *   deepseek-v4-pro  cache-hit 0.022 / 0.044   cache-miss 0.66 / 1.32   output 1.98 / 3.96
- *   (off-peak / peak)
- *
- * Peak hours are 01:00-04:00 and 06:00-10:00 UTC, Monday through Friday,
- * excluding Chinese public holidays. Everything else — weekends, holidays, and
- * the gaps between those windows — is off-peak. The holiday exclusion is NOT
- * modelled here: the wallet would need a holiday calendar to be exact, so a
- * Chinese public holiday falling on a weekday is still shown as peak.
- *
- * Only DeepSeek rows get a price. Any other provider is reported as unpriced
- * rather than guessed at.
+ * 高峰/空闲时段逻辑硬编码在这里（DeepSeek 的计费规则，不是价格本身）。
  */
+import type { HolidayMap, ModelPriceBook, ModelPriceRow } from "@xueer/shared";
 
-/** USD per 1M tokens. */
+/** 运行时价格结构，单位与 price book 一致（默认人民币元 / 百万 token）。 */
 export type WalletPrice = {
   cacheRead: number;
   input: number;
@@ -30,31 +21,45 @@ export type WalletPriceBook = {
   offPeak: WalletPrice;
 };
 
-export const DEEPSEEK_FLASH_PRICES: WalletPriceBook = {
-  peak: { cacheRead: 0.006, input: 0.3, output: 1.2 },
-  offPeak: { cacheRead: 0.003, input: 0.15, output: 0.6 },
-};
-
-export const DEEPSEEK_V4_PRO_PRICES: WalletPriceBook = {
-  peak: { cacheRead: 0.044, input: 1.32, output: 3.96 },
-  offPeak: { cacheRead: 0.022, input: 0.66, output: 1.98 },
-};
-
 /**
- * Fixed conversion used only to render the estimate in CNY. DeepSeek bills the
- * topped-up balance in CNY while its list prices are published in USD. The rate
- * is the one a 430-turn bill reconciliation produced, and it stays a constant
- * rather than a live quote so a currency request can never gate the status line.
+ * 从 model id 在 price book 里找匹配行（大小写不敏感的子串匹配）。
+ * 找不到返回 undefined —— 钱包条显示「未定价」。
  */
-export const USD_TO_CNY = 6.67;
-
-/** Price row for a model id, or undefined when the model is not priced here. */
-export function deepSeekPriceBook(modelId: string | undefined): WalletPriceBook | undefined {
+export function lookupPriceRow(
+  modelId: string | undefined,
+  book: ModelPriceBook,
+): ModelPriceRow | undefined {
   if (!modelId) return undefined;
   const id = modelId.toLowerCase();
-  if (id.includes("v4-pro") || id.includes("v4_pro")) return DEEPSEEK_V4_PRO_PRICES;
-  if (id.includes("deepseek")) return DEEPSEEK_FLASH_PRICES;
+  for (const row of book) {
+    if (row.match.trim() === "") continue;
+    if (id.includes(row.match.toLowerCase())) return row;
+  }
   return undefined;
+}
+
+/**
+ * 把一行 price book 数据解析成 off-peak / peak 两份运行时价格。
+ * peak = offPeak × peakMultiplier（默认 2）。
+ */
+export function resolveWalletPriceBook(
+  modelId: string | undefined,
+  book: ModelPriceBook,
+): WalletPriceBook | undefined {
+  const row = lookupPriceRow(modelId, book);
+  if (!row) return undefined;
+  const offPeak: WalletPrice = {
+    input: row.input,
+    output: row.output,
+    cacheRead: row.cacheRead,
+  };
+  const mult = row.peakMultiplier ?? 2;
+  const peak: WalletPrice = {
+    input: row.input * mult,
+    output: row.output * mult,
+    cacheRead: row.cacheRead * mult,
+  };
+  return { peak, offPeak };
 }
 
 const PEAK_WINDOWS_UTC: ReadonlyArray<readonly [number, number]> = [
@@ -62,23 +67,43 @@ const PEAK_WINDOWS_UTC: ReadonlyArray<readonly [number, number]> = [
   [6, 10],
 ];
 
-/** Every peak boundary as UTC minutes-from-midnight. */
 const BOUNDARY_MINUTES_UTC: readonly number[] = PEAK_WINDOWS_UTC.flatMap(
   ([start, end]) => [start * 60, end * 60],
 );
 
-/** Whether `at` is inside a DeepSeek peak window (UTC weekdays only). */
-export function isDeepSeekPeak(at: Date = new Date()): boolean {
-  const day = at.getUTCDay();
-  if (day === 0 || day === 6) return false;
-  const minute = at.getUTCHours() * 60 + at.getUTCMinutes();
-  return PEAK_WINDOWS_UTC.some(([start, end]) => minute >= start * 60 && minute < end * 60);
+function dateKeyUTC(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 /**
- * Minutes until the next peak/off-peak boundary. A weekend is off-peak until
- * Monday 01:00 UTC, so the answer can exceed 24h; callers format it.
+ * DeepSeek 高峰判断（北京时间 9:00-12:00、14:00-18:00 转 UTC）。
+ *
+ * 优先级：
+ *   1. holidayMap 里有 → holiday 永远平峰 / workday 按时段
+ *   2. 否则周六周日平峰
+ *   3. 否则按时段
  */
+export function isDeepSeekPeak(
+  at: Date = new Date(),
+  holidayMap?: HolidayMap,
+): boolean {
+  const kind = holidayMap?.[dateKeyUTC(at)];
+  if (kind === "holiday") return false;
+  if (kind === "workday") {
+    // 调休补班日，按时段
+    const minute = at.getUTCHours() * 60 + at.getUTCMinutes();
+    return PEAK_WINDOWS_UTC.some(([s, e]) => minute >= s * 60 && minute < e * 60);
+  }
+  const day = at.getUTCDay();
+  if (day === 0 || day === 6) return false;
+  const minute = at.getUTCHours() * 60 + at.getUTCMinutes();
+  return PEAK_WINDOWS_UTC.some(([s, e]) => minute >= s * 60 && minute < e * 60);
+}
+
+/** 距离下一次变价还有多少分钟。 */
 export function minutesUntilRateChange(at: Date = new Date()): number {
   const now = at.getUTCHours() * 60 + at.getUTCMinutes();
   const day = at.getUTCDay();
@@ -93,8 +118,6 @@ export function minutesUntilRateChange(at: Date = new Date()): number {
   }
   if (best !== Number.POSITIVE_INFINITY) return best;
 
-  // Past today's last boundary: the next change is tomorrow 01:00 UTC, and a
-  // Friday evening skips the weekend.
   const daysAhead = day === 5 ? 3 : 1;
   return daysAhead * 24 * 60 + firstPeak - now;
 }
@@ -104,8 +127,11 @@ export type WalletRateState = {
   minutesUntilChange: number;
 };
 
-export function walletRateState(at: Date = new Date()): WalletRateState {
-  return { peak: isDeepSeekPeak(at), minutesUntilChange: minutesUntilRateChange(at) };
+export function walletRateState(
+  at: Date = new Date(),
+  holidayMap?: HolidayMap,
+): WalletRateState {
+  return { peak: isDeepSeekPeak(at, holidayMap), minutesUntilChange: minutesUntilRateChange(at) };
 }
 
 export type TokenAmounts = {
@@ -115,11 +141,9 @@ export type TokenAmounts = {
 };
 
 /**
- * Cost of one request in USD. `inputTokens` is the total prompt size as the
- * provider reports it (cached + uncached), so the cached part is charged at the
- * cache-hit rate and only the remainder at the full input rate.
+ * 单次请求费用（单位：元）。cacheRead 部分按缓存价，剩余 input 按全价。
  */
-export function estimateCostUsd(usage: TokenAmounts, price: WalletPrice): number {
+export function estimateCostYuan(usage: TokenAmounts, price: WalletPrice): number {
   const cacheRead = usage.cacheReadTokens ?? 0;
   const uncachedInput = Math.max(0, usage.inputTokens - cacheRead);
   return (
@@ -130,12 +154,17 @@ export function estimateCostUsd(usage: TokenAmounts, price: WalletPrice): number
   );
 }
 
-/** `$0.0042` → `¥0.03`; sub-cent amounts keep three decimals. */
+/** 已弃用：之前从 USD 换算到 CNY，现在价格直接是人民币了。 */
+export const USD_TO_CNY = 6.67;
+
+/** `estimateCostUsd` 别名到 `estimateCostYuan`，兼容旧调用方。 */
+export const estimateCostUsd = estimateCostYuan;
+
+/** `$0.0042` → `¥0.03`；现在输入直接是人民币值，函数名保留。 */
 export function formatCnyFromUsd(usd: number): string {
-  const cny = usd * USD_TO_CNY;
-  if (!Number.isFinite(cny) || cny <= 0) return "¥0";
-  if (cny < 0.01) return `¥${cny.toFixed(3)}`;
-  return `¥${cny.toFixed(2)}`;
+  if (!Number.isFinite(usd) || usd <= 0) return "¥0";
+  if (usd < 0.01) return `¥${usd.toFixed(3)}`;
+  return `¥${usd.toFixed(2)}`;
 }
 
 /** `95` → `1小时35分`, `25` → `25分`, `4320` → `3天`. */

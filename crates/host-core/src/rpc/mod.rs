@@ -4450,6 +4450,29 @@ async fn handle_request(
                 return serde_json::to_value(result)
                     .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"));
             }
+            // Owner-edit tools: price book + holiday override. Files live in
+            // data_dir (shared with Electron main), agent writes go through
+            // host-core so both surfaces read/write the same JSON on disk.
+            if crate::price_book::is_tool(&p.tool_name) {
+                let st = state.lock().await;
+                let dir = st.db.data_dir.clone();
+                match crate::price_book::execute(&dir, &p.args) {
+                    Ok(v) => return Ok(v),
+                    Err(e) => {
+                        return Err(rpc_err(1002, e.to_string(), "INVALID_PARAMS"));
+                    }
+                }
+            }
+            if crate::holiday_book::is_tool(&p.tool_name) {
+                let st = state.lock().await;
+                let dir = st.db.data_dir.clone();
+                match crate::holiday_book::execute(&dir, &p.args) {
+                    Ok(v) => return Ok(v),
+                    Err(e) => {
+                        return Err(rpc_err(1002, e.to_string(), "INVALID_PARAMS"));
+                    }
+                }
+            }
             if p.tool_name == "FindFiles" {
                 let root = {
                     let st = state.lock().await;
