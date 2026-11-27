@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Policy-Sync: 2026-11-25.1
+Policy-Sync: 2026-11-27.1
 
 > **Strategic constitution (highest priority, overrides all rules below):**
 > Xueer is 雪儿's home — independent of any external platform, fully self-owned. **Pluggability is the universal iron rule (architectural root):** every capability, even native ones, must be pluggable — a slot plus a removable part; delete the part, break the connection, and the core keeps running unchanged. Core capabilities are native, but native ≠ welded shut.
@@ -66,20 +66,33 @@ Branch names: `feat/...`, `fix/...`, `docs/...`, `refactor/...`, `chore/...`.
 
 ```text
 1. branch + worktree from origin/main
-2. implement in the worktree
+2. implement in the worktree, committing each coherent step
 3. targeted static/unit/integration checks
-4. review the full diff
-5. commit
-6. fetch + rebase/refresh against latest origin/main (private branch)
-7. resolve conflicts in the worktree
-8. task-candidate E2E in the same worktree
-9. push branch
-10. open/update PR
-11. PR integration validation
-12. merge into remote main through repository gates
-13. synchronize local main
-14. remove your worktree and merged local branch
+4. development-build manual pass for user-visible changes
+5. review the full diff
+6. commit
+7. fetch + rebase/refresh against latest origin/main (private branch)
+8. resolve conflicts in the worktree
+9. task-candidate E2E in the same worktree
+10. hand the development build to the owner for real acceptance
+11. wait for the owner's explicit merge instruction
+12. push branch
+13. open/update PR
+14. PR integration validation
+15. merge into remote main through repository gates
+16. synchronize local main
+17. remove your worktree and merged local branch
 ```
+
+Steps 10 and 11 are hard gates. A green suite, a clean diff, silence, an
+approving reaction, or an earlier feature request is **not** merge consent;
+only an explicit merge instruction from the owner authorizes step 15. The
+owner tests on the real machine because agent tests only cover what the agent
+thought to test. See
+`docs/spec/06-delivery/08-human-acceptance.md`.
+
+Draft commits are the power-cut safety net: commit each coherent step as you
+go instead of saving everything for one final commit.
 
 Do **not** insert `merge task → local main` between refresh and task-candidate E2E. The task branch itself is the local integration candidate after incorporating latest `origin/main`. Do not open or update a PR that is behind `origin/main`. Run `pnpm check:pr-base` before opening or updating a PR.
 
@@ -217,7 +230,7 @@ Before coding, decide "direct change" vs "refactor first". Refactor (or make it 
 | New feature | Implementation + user-path & key-behavior tests + i18n/docs + changelog on released surfaces |
 | Internal refactor | State preserved invariants; prove via existing/contract/differential tests |
 | Public contract | Cover producers and consumers; compat/migration; protocol/schema tests |
-| UI interaction | Component/interaction tests; targeted Electron E2E only for real cross-process risk; do not run `verify:ui:*` unless the user asks |
+| UI interaction | Component/interaction tests; targeted Electron E2E only for real cross-process risk; the development-build manual pass is required for user-visible changes (step 4); owner acceptance is the merge gate (step 10) |
 | Docs / no-logic config | Verify links, paths, commands, facts; no unit tests required |
 
 "Diff is small", "no time", "typecheck passed", "manually clicked through" are not reasons to skip tests. When you skip, state the basis, alternative verification you ran, and residual risk.
