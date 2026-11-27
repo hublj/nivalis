@@ -59,6 +59,7 @@ import { ComposerInput } from "../features/chat/composer/ComposerInput";
 import { useComposerModelMenu } from "../features/chat/composer/hooks/useComposerModelMenu";
 import { useVoiceInput } from "../features/voice/useVoiceInput";
 import { ComposerToolbar } from "../features/chat/composer/ComposerToolbar";
+import { WalletBar } from "../features/chat/composer/WalletBar";
 import { ComposerStatus } from "../features/chat/composer/ComposerStatus";
 
 const EMPTY_QUEUED_PROMPTS: QueuedPrompt[] = [];
@@ -670,6 +671,13 @@ export function Composer({
             workSessionLabel={activeSessionSummary?.title}
           />
         </div>
+        <WalletBar
+          turnUsage={composerContextUsage?.turnUsage ?? null}
+          usage={composerContextUsage?.usage ?? null}
+          contextWindow={composerContextUsage?.contextWindow}
+          modelId={modelId}
+          sessionId={activeSessionId ?? undefined}
+        />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import type { CommandShellId } from "../command-shells.js";
 import type { KeybindingOverrides } from "../keyboard-shortcuts.js";
 import type { NetworkProxySettings } from "../network-proxy.js";
 import type { NetworkPolicySettings } from "../network-policy.js";
-import type { ContextCompactionSettings } from "./sessions.js";
+import type { ContextCompactionSettings, WalletBalanceSettings } from "./sessions.js";
 import type { Mode } from "./common.js";
 import type { GlobalPermissionMode } from "./permissions.js";
 import type { PluginMarketSource } from "./plugins.js";
@@ -214,6 +214,12 @@ export type AppSettings = {
   rollbackFileBackups?: RollbackFileBackupSettings;
   /** User overrides for the shared application shortcut map. */
   keybindings?: KeybindingOverrides;
+  /**
+   * Manually entered account balance (CNY). The wallet subtracts the session's
+   * spend from it; absent means no balance is known, and providers with a
+   * readable balance API ignore it.
+   */
+  walletBalance?: WalletBalanceSettings;
   /** Unlocks the devtools console (settings button, F12, macOS View menu). */
   developerMode?: boolean;
   /** @deprecated Retained for persisted settings compatibility; the marketplace always uses the official source. */

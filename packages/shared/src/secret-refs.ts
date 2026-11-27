@@ -6,6 +6,13 @@
 export const JEV_API_KEY_SECRET_REF = "secret:app:typesafe-jev";
 
 /**
+ * Where the wallet's own DeepSeek key lives. The wallet reads it only to ask
+ * `GET https://api.deepseek.com/user/balance`; the key never reaches the
+ * renderer or a log, and a provider row configured for DeepSeek takes priority.
+ */
+export const WALLET_DEEPSEEK_SECRET_REF = "secret:wallet:deepseek:api_key";
+
+/**
  * The TypeSafe System One endpoint behind Jev, and the classifier it asks.
  *
  * The settings key check calls this address. The Agent's `JevClassify` tool

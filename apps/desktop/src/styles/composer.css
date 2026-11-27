@@ -454,6 +454,193 @@
   min-height: 28px;
 }
 
+/* 钱包：输入框下方单独一行，点击展开明细。 */
+.composer-wallet-row {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  padding: 2px 6px 0;
+}
+
+.composer-wallet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.composer-wallet-bar:hover,
+.composer-wallet-bar[aria-expanded="true"] {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.composer-wallet-bar-item {
+  white-space: nowrap;
+}
+
+.composer-wallet-bar-item strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-wallet-muted {
+  opacity: 0.65;
+}
+
+/* 语义色：绿=便宜/健康，黄=注意，红=贵/危险。改颜色只改这一段。 */
+.composer-wallet-good {
+  color: #3fb950;
+}
+
+.composer-wallet-warn {
+  color: #d29922;
+}
+
+.composer-wallet-danger {
+  color: #f85149;
+}
+
+.composer-wallet-money {
+  font-weight: 600;
+}
+
+/* 余额低于 ¥1：整行呼吸式闪红，提醒赶紧充值，但不用刺眼的高频闪烁。 */
+@keyframes composer-wallet-alert {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.composer-wallet-row.is-critical .composer-wallet-bar {
+  color: #f85149;
+  font-weight: 600;
+  animation: composer-wallet-alert 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-wallet-row.is-critical .composer-wallet-bar {
+    animation: none;
+    text-decoration: underline;
+  }
+}
+
+/* 平峰绿、高峰红：钱包最重要的一眼判断。 */
+.composer-wallet-bar-item.is-offpeak {
+  color: #3fb950;
+}
+
+.composer-wallet-bar-item.is-peak {
+  color: #f85149;
+}
+
+.composer-wallet-popover {
+  position: absolute;
+  left: 6px;
+  bottom: calc(100% + 6px);
+  z-index: 60;
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-md-plus);
+  background: var(--ds-bg-elevated-opaque);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+  font-size: var(--text-sm, 12px);
+}
+
+.composer-wallet-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.composer-wallet-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.composer-wallet-close:hover {
+  opacity: 1;
+}
+
+.composer-wallet-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.composer-wallet-detail dt {
+  opacity: 0.72;
+}
+
+.composer-wallet-detail dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-wallet-note {
+  margin: 10px 0 0;
+  font-size: var(--text-xs, 11px);
+  opacity: 0.72;
+  line-height: 1.5;
+}
+
+.composer-wallet-balance-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.composer-wallet-balance-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.composer-wallet-balance-save {
+  padding: 4px 10px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.composer-wallet-balance-save:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Git 徽标与模型选择器同一行：同字阶、同圆角、同 hover 反馈。 */
 .composer-git-badge {
   display: inline-flex;
