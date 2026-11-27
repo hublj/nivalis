@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
 export const APP_ID = "com.xueer.pai";
 export const APP_NAME = "雪儿";
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.6.0";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -179,6 +179,8 @@ export const IPC = {
     sessionGet: "xueer/session/get",
     sessionCollaboration: "xueer/session/collaboration",
     sessionUsageCost: "xueer/session/usageCost",
+    /** Read the account balance of the configured DeepSeek provider. */
+    walletDeepSeekBalance: "xueer/wallet/deepseekBalance",
     /** Validate and select a durable session from a reviewed host operation. */
     sessionOpen: "xueer/session/open",
     sessionDelete: "xueer/session/delete",

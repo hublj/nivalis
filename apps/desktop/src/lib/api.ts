@@ -195,6 +195,7 @@ import {
   validateNetworkProxy,
   validateSpeechSettings,
   JEV_API_KEY_SECRET_REF,
+  WALLET_DEEPSEEK_SECRET_REF,
 } from "@xueer/shared";
 
 export type ImportSource = "claude-code" | "opencode" | "codex" | "pi";
@@ -939,6 +940,14 @@ export const api = {
   deleteJevApiKey: () => invoke<void>(IPC.invoke.secretsDelete, JEV_API_KEY_SECRET_REF),
   hasJevApiKey: () =>
     invoke<{ has: boolean }>(IPC.invoke.secretsHas, JEV_API_KEY_SECRET_REF).then((result) => result.has),
+  /** DeepSeek account balance for the composer wallet; the key never leaves main. */
+  getWalletDeepSeekBalance: () =>
+    invoke<import("@xueer/shared").WalletBalanceSnapshot>(IPC.invoke.walletDeepSeekBalance, {}),
+  /** Store a wallet-only DeepSeek key; it is never returned to renderer state. */
+  setWalletDeepSeekKey: (value: string) =>
+    invoke<void>(IPC.invoke.secretsSet, { secretRef: WALLET_DEEPSEEK_SECRET_REF, value }),
+  hasWalletDeepSeekKey: () =>
+    invoke<{ has: boolean }>(IPC.invoke.secretsHas, WALLET_DEEPSEEK_SECRET_REF).then((result) => result.has),
   /**
    * Ask TypeSafe whether this key works, without storing anything. Jev keeps
    * a key only after this answered it; the check text is TypeSafe's own.

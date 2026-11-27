@@ -124,6 +124,16 @@ export type ContextCompactionSettings = {
   retainedTurns?: number;
 };
 
+/**
+ * A balance the user typed in by hand, in CNY. Providers that expose a balance
+ * API do not need it; it exists so the wallet can show a number for providers
+ * that have none, by subtracting this session's spend from it.
+ */
+export type WalletBalanceSettings = {
+  amountCny: number;
+  updatedAt: number;
+};
+
 export type ContextCompactionRecord = {
   id: string;
   summary: string;
