@@ -12,3 +12,4 @@
 | [05-change-checklist.md](05-change-checklist.md) | Practical checklist before finishing work |
 | [06-release-runbook.md](06-release-runbook.md) | Desktop release lanes, packaging, and mandatory shipped-locale changelog gate (D164/D345) |
 | [07-remote-control-rollout.md](07-remote-control-rollout.md) | Remote Agent Control rollout and acceptance |
+| [08-human-acceptance.md](08-human-acceptance.md) | Branch-only work, agent self-test, owner acceptance, and the merge gate |

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Policy-Sync: 2026-11-25.1
+Policy-Sync: 2026-11-27.1
 
 > **战略宪法（最高优先级，压过下文一切工程规则）**
 >
@@ -314,22 +314,37 @@ behind `origin/main`.
 
 ```text
 1. create dedicated branch + worktree from current origin/main
-2. implement in the request worktree
+2. implement in the request worktree, committing each coherent step
 3. run targeted static/unit/integration checks
-4. review the task diff
-5. commit the task
-6. refresh the task branch against latest origin/main (`pnpm check:pr-base`)
-7. resolve conflicts inside the task worktree
-8. run required task-candidate E2E in the task worktree
-9. push the request branch
-10. open/update the PR/MR
-11. validate the PR integration candidate
-12. merge into remote main through repository gates
-13. synchronize local main
-14. remove the worktree and merged local branch
+4. run the development-build manual pass for user-visible changes
+5. review the task diff
+6. commit the task
+7. refresh the task branch against latest origin/main (`pnpm check:pr-base`)
+8. resolve conflicts inside the task worktree
+9. run required task-candidate E2E in the task worktree
+10. hand the development build and its screenshots to the owner
+11. wait for the owner's explicit merge instruction
+12. push the request branch
+13. open/update the PR/MR
+14. validate the PR integration candidate
+15. merge into remote main through repository gates
+16. synchronize local main
+17. remove the worktree and merged local branch
 ```
 
-Do not insert `merge task → local main` between steps 6 and 8. The task
+Steps 10 and 11 are hard gates. A green suite, a clean diff, silence, an
+approving reaction, or the owner having asked for the feature earlier is
+not consent to merge; only an explicit merge instruction from the owner
+authorizes step 15. Step 10 means: start the development build, click the
+changed surface, and show screenshots (or the live window) to the owner.
+
+Acceptance has two stages. Stage 1 is the development build before merge.
+Stage 2 is the installed package after merge: a defect found there is fixed
+on a fresh branch and shipped as a patch bump (1.6.1 → 1.6.2), never as a
+rewrite of merged history. See
+`docs/spec/06-delivery/08-human-acceptance.md`.
+
+Do not insert `merge task → local main` between steps 7 and 9. The task
 branch itself becomes the local integration candidate by incorporating
 the latest `origin/main`. Do not open or update a PR that is behind
 `origin/main`.
@@ -710,10 +725,12 @@ and do not skip an applicable gate merely because narrower tests passed.
 
 Never report a skipped command as passing.
 
-`verify:ui:*` starts or attaches to a Desktop instance and must only run
-when the user explicitly asks in the current task. UI / icon / style /
-main-renderer changes do not by themselves authorize it, and do not ask
-the user just because the change is UI-shaped.
+`verify:ui:*` starts or attaches to a Desktop instance. Any change with a
+user-visible surface requires the development-build manual pass in step 4
+of §5; that pass is agent self-test, not owner acceptance. For changes with
+no user-visible surface, do not run it unless the owner asks in the current
+task, and do not ask the owner merely because the diff is UI-shaped. Owner
+acceptance is a separate gate at step 10.
 
 ---
 
