@@ -74,7 +74,7 @@ Branch names: `feat/...`, `fix/...`, `docs/...`, `refactor/...`, `chore/...`.
 7. fetch + rebase/refresh against latest origin/main (private branch)
 8. resolve conflicts in the worktree
 9. task-candidate E2E in the same worktree
-10. hand the development build to the owner for real acceptance
+10. hand the development build and its screenshots to the owner
 11. wait for the owner's explicit merge instruction
 12. push branch
 13. open/update PR
@@ -86,9 +86,14 @@ Branch names: `feat/...`, `fix/...`, `docs/...`, `refactor/...`, `chore/...`.
 
 Steps 10 and 11 are hard gates. A green suite, a clean diff, silence, an
 approving reaction, or an earlier feature request is **not** merge consent;
-only an explicit merge instruction from the owner authorizes step 15. The
-owner tests on the real machine because agent tests only cover what the agent
-thought to test. See
+only an explicit merge instruction from the owner authorizes step 15. Step 10
+means: start the development build, click the changed surface, and show
+screenshots (or the live window) to the owner.
+
+Acceptance has two stages. Stage 1 is the development build before merge.
+Stage 2 is the installed package after merge: a defect found there is fixed on
+a fresh branch and shipped as a patch bump (1.6.1 → 1.6.2), never as a rewrite
+of merged history. See
 `docs/spec/06-delivery/08-human-acceptance.md`.
 
 Draft commits are the power-cut safety net: commit each coherent step as you

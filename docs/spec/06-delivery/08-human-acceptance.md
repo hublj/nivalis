@@ -14,43 +14,78 @@ A merge is effectively irreversible: it lands in history, in the release
 lane, and in what users receive. So the merge decision belongs to the owner,
 not to the agent and not to a green test run.
 
-## The chain
+## Two acceptance stages, not one
 
-1. **Branch.** Never work on `main` or in the primary checkout.
-   One request = one branch + one dedicated worktree, created from current
-   `origin/main`.
-2. **Write in small steps, and commit each step.** Draft commits are allowed
-   and encouraged; they are the power-cut safety net. A feature that exists
-   only in an uncommitted worktree is one outage away from being lost.
-3. **Agent self-test.** Static checks, unit tests, integration tests, plus the
-   development-build manual pass described below.
-4. **Hand over.** Start the development build for the owner and state exactly
-   what to open, what to click, and what "correct" looks like.
-5. **Owner acceptance on the real machine.**
-6. **Owner says merge.** Only an explicit merge instruction from the owner
-   authorizes the merge.
-7. **Merge, then build, then archive.** Packaging and release artifacts follow
-   the merge, not before.
+Acceptance is not a single event. There are two stages, with different
+artifacts and different questions:
 
-## Agent self-test includes the development build
+| Stage | When | Artifact | Question answered |
+|---|---|---|---|
+| 1. Development build | before merge | dev build from the task worktree | is the change right? |
+| 2. Installed package | after merge and packaging | installer / portable exe | does the shipped product work? |
 
-For any change with a user-visible surface, the agent launches the Desktop app
-from the task worktree and clicks through the changed surface before handing
-over:
+Stage 1 decides whether the change enters history. Stage 2 decides whether
+the release is good. A defect found in Stage 2 is a new patch-level fix, not
+a reason to rewrite history.
 
-- start the development build from the task worktree, not from a stale
-  packaged installer;
-- exercise the changed path the way a user would, including the failure and
-  empty states that matter;
-- record what was opened, what was clicked, and what was observed in the
-  delivery report.
+## Stage 1 — development build, seen by the owner
 
-This pass is agent self-test. It does not replace owner acceptance and it does
-not authorize the merge.
+The development build is a test artifact, not a release. It exists so the
+change can be judged before it enters the branch history.
 
-For changes with no user-visible surface (pure internal refactor, docs, tests,
-build scripts), skip it. Do not start a Desktop instance merely because the
-diff touches UI-shaped files.
+1. Create the branch + worktree from current `origin/main`.
+2. Write in small steps, committing each coherent step. Draft commits are
+   allowed and encouraged; they are the power-cut safety net.
+3. Agent self-test: static checks, unit tests, integration tests.
+4. Start the development build from the task worktree, never from a stale
+   packaged installer.
+5. Click through the changed surface the way a user would, including the
+   failure and empty states that matter, and capture screenshots. Show the
+   screenshots to the owner, or keep the window in front of the owner while
+   testing.
+6. The owner looks at it and agrees. Only then can the merge be requested.
+
+The development-build pass is agent self-test plus owner review of the
+screenshots. It is cheap, fast, and reversible: nothing has been merged yet.
+
+For changes with no user-visible surface (pure internal refactor, docs,
+tests, build scripts), skip the build and the screenshots. Do not start a
+Desktop instance merely because the diff touches UI-shaped files.
+
+## Stage 2 — install the packaged build
+
+Packaging happens after the merge, following the release runbook.
+
+1. Merge, then package.
+2. The owner installs the package and uses it for real: real provider key,
+   real balance, real latency, real window.
+3. If a defect appears:
+   - fix it on a new branch, derived from `main`;
+   - run Stage 1 again on the new development build;
+   - bump the patch version before packaging again (see below).
+4. If it is clean, archive the installer and update the changelog.
+
+An installed-build defect does not reopen the merged change. The merged
+change stays in history; the fix is a separate, patch-level commit set.
+
+## Version bump rules
+
+Every packaged build carries a version. Choose the position by what changed:
+
+| Change | Position | Example |
+|---|---|---|
+| Defect found after install | patch | 1.6.1 → 1.6.2 |
+| New feature | minor | 1.6.x → 1.7.0 |
+| Breaking change | major | 1.x → 2.0.0 |
+
+A post-install fix always bumps the patch position, even when the fix is
+one line. Two different installers must never carry the same version.
+
+The version is not one number in one file. It is declared across the JS
+package manifests, `Cargo.toml` / `Cargo.lock`, `APP_VERSION`, the READMEs,
+and the changelog test. Change all of them, rebuild `@xueer/shared`, then run
+the release docs check. The authoritative list lives in the release runbook
+(`docs/spec/06-delivery/06-release-runbook.md`) and the handover card.
 
 ## Owner acceptance is a gate, not a formality
 
@@ -66,7 +101,7 @@ Consent:
 
 - an explicit instruction to merge, in the current conversation.
 
-If the owner cannot test right now, the branch stays open. Never merge "to
+If the owner cannot look right now, the branch stays open. Never merge "to
 unblock" or "because it is obviously correct".
 
 ## Recovery after an unplanned stop
@@ -84,7 +119,8 @@ Power loss, crash, or a forced restart mid-task:
 
 ## Boundaries
 
-- This document governs the merge decision and the human gate.
+- This document governs the two acceptance stages, the merge decision, and
+  the post-merge patch rule.
 - It does not relax §3 (preserve existing behavior), §4 (architecture),
   §11 (security), or §12 (testing minimum bar).
 - It does not authorize merging unreviewed or failing work. A merge
