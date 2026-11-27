@@ -154,17 +154,28 @@ export function estimateCostYuan(usage: TokenAmounts, price: WalletPrice): numbe
   );
 }
 
-/** 已弃用：之前从 USD 换算到 CNY，现在价格直接是人民币了。 */
+/**
+ * Conversion for the USD figures the runtime reports. Applies to a reported
+ * per-turn cost only — never to a price-book row, which is already CNY.
+ */
 export const USD_TO_CNY = 6.67;
 
 /** `estimateCostUsd` 别名到 `estimateCostYuan`，兼容旧调用方。 */
 export const estimateCostUsd = estimateCostYuan;
 
-/** `$0.0042` → `¥0.03`；现在输入直接是人民币值，函数名保留。 */
+/**
+ * `$0.0042` → `¥0.03`.
+ *
+ * A per-turn cost the runtime reports is USD at the provider's list price; this
+ * converts it before formatting. A price-book row already speaks CNY, so it is
+ * never passed through here. Dropping the conversion made every figure read
+ * 6.67x low.
+ */
 export function formatCnyFromUsd(usd: number): string {
-  if (!Number.isFinite(usd) || usd <= 0) return "¥0";
-  if (usd < 0.01) return `¥${usd.toFixed(3)}`;
-  return `¥${usd.toFixed(2)}`;
+  const cny = usd * USD_TO_CNY;
+  if (!Number.isFinite(cny) || cny <= 0) return "¥0";
+  if (cny < 0.01) return `¥${cny.toFixed(3)}`;
+  return `¥${cny.toFixed(2)}`;
 }
 
 /** `95` → `1小时35分`, `25` → `25分`, `4320` → `3天`. */
