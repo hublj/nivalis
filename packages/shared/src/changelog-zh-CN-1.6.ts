@@ -28,7 +28,7 @@ export const zhCNEntries: ChangelogEntry[] = [
     version: "1.6.3",
     date: "2026-11-28",
     highlights: [
-      "【修·钱包余额终于能读出来】providers.list 返回的是 camelCase 字段（baseUrl / hasSecret），钱包却按 base_url / has_secret 去读，两个值永远是 undefined，于是永远显示「未接入（需 DeepSeek 官方 key）」。这个功能从 1.6.0 上线起就没有真正工作过。",
+      "【修·钱包余额终于能读出来｜根因只有一行】钱包读错了字段名：host 发过来的是 camelCase 的 baseUrl，钱包却按 base_url 去读，读出来永远是 undefined，于是不管 DeepSeek 的 key 填得多对，都显示「未接入（需 DeepSeek 官方 key）」，余额一直不出现。把 base_url 改成 baseUrl 这一行之后，余额立刻显示。影响范围：1.6.0 上线起就是坏的，1.6.1、1.6.2 三个正式版都带着这个 bug，1.6.3 修好。以后回溯只看这条记录即可，不要凭记忆判断版本。",
       "【修·金额少显示 6.67 倍】人民币换算被从格式化函数里删掉后，美元数值被当成人民币直接印出来。现在换算在每条调用路径各做一次，格式化只负责显示，单位不会再错。",
       "【修·缓存命中被重复扣减】估算函数把 cacheRead 又从 inputTokens 里减了一遍，而 inputTokens 本来就只包含未命中的部分，结果估算值被压到实际值的几分之一。",
       "【修·本轮与本会话口径统一】两个数字现在都先换算成人民币再显示，不会再出现「本轮 ¥0.02、本会话 ¥0.01」这种自相矛盾。",
