@@ -43,6 +43,8 @@ pub(crate) const PORTABLE_APPLICATION_FIELDS: &[&str] = &[
     "largePasteThreshold",
     "defaultProviderId",
     "defaultModelId",
+    "subagentDefaultProviderId",
+    "subagentDefaultModelId",
     "defaultMode",
     "infiniteProviderRetry",
     "keybindings",

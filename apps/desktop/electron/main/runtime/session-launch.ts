@@ -26,6 +26,8 @@ import {
   type Risk,
   type SessionThinkingLevel,
   ErrorCodes as SharedErrorCodes,
+  subagentModelKey,
+  type SubagentDefinition,
   trustedExtensionAgentKeyFromProviderId,
   type UserSkillRecord,
   type UserSubagentRecord,
@@ -44,6 +46,7 @@ import type { LoadedSkillDocument } from "../skill-document";
 import type { UserMcpRuntime } from "../user-mcp";
 import type { RuntimeState } from "./context";
 import type { RuntimeProvider } from "./provider-catalog";
+import { applyDelegationDefault, delegationDefaultPin } from "./delegation-default";
 
 const ErrorCodes = {
   ...SharedErrorCodes,
@@ -590,36 +593,58 @@ export function createSessionLaunchRuntime({
       // A switched-off builtin is dropped from what this prompt may delegate to.
       disabledBuiltins: await disabledBuiltinSubagents(),
     });
-    const subagentBindings = await resolveSubagentProviders({
-      definitions: subagentCatalog.definitions,
-      providers: providers.providers,
-      getSecret: async (id: string) =>
-        (await runtimeState.host!.call<{ value?: string }>("providers.getSecret", { id })).value,
-      resolveVendorBinding: (pinned, pinnedModelId) =>
-        vendorOAuth.bindingFor(pinned.id, pinnedModelId),
-      resolveModel: async (pinned, pinnedModelId) => {
-        const catalogModelConfig = catalogModelConfigFor(modelsDevCatalog, {
-          providerId: pinned.id,
-          vendorKey: pinned.vendorKey,
-          baseUrl: pinned.baseUrl,
-          apiStyle: pinned.apiStyle,
-          modelId: pinnedModelId,
-        });
-        const configuredProvider = providers.providers.find(
-          (candidate) => candidate.id === pinned.id,
-        );
-        return configuredProvider
-          ? effectiveSubagentModelConfig(
-              configuredProvider,
-              pinnedModelId,
-              catalogModelConfig,
-            )
-          : {
-              modelConfig: catalogModelConfig,
-              capabilities: capabilitiesFromModelConfig(catalogModelConfig),
-            };
-      },
-    });
+    // A delegation default (Settings → Models → Defaults) is a pin the user
+    // chose for every definition that carries none of its own. Definitions with
+    // their own pin keep it: the specific choice outranks the app-wide one.
+    const delegationDefault = delegationDefaultPin(settings);
+    let subagentDefinitions = applyDelegationDefault(
+      subagentCatalog.definitions,
+      delegationDefault,
+    );
+    const resolveBindings = (definitions: readonly SubagentDefinition[]) =>
+      resolveSubagentProviders({
+        definitions,
+        providers: providers.providers,
+        getSecret: async (id: string) =>
+          (await runtimeState.host!.call<{ value?: string }>("providers.getSecret", { id })).value,
+        resolveVendorBinding: (pinned, pinnedModelId) =>
+          vendorOAuth.bindingFor(pinned.id, pinnedModelId),
+        resolveModel: async (pinned, pinnedModelId) => {
+          const catalogModelConfig = catalogModelConfigFor(modelsDevCatalog, {
+            providerId: pinned.id,
+            vendorKey: pinned.vendorKey,
+            baseUrl: pinned.baseUrl,
+            apiStyle: pinned.apiStyle,
+            modelId: pinnedModelId,
+          });
+          const configuredProvider = providers.providers.find(
+            (candidate) => candidate.id === pinned.id,
+          );
+          return configuredProvider
+            ? effectiveSubagentModelConfig(
+                configuredProvider,
+                pinnedModelId,
+                catalogModelConfig,
+              )
+            : {
+                modelConfig: catalogModelConfig,
+                capabilities: capabilitiesFromModelConfig(catalogModelConfig),
+              };
+        },
+      });
+    let subagentBindings = await resolveBindings(subagentDefinitions);
+    if (
+      delegationDefault &&
+      !subagentBindings.providers[subagentModelKey(delegationDefault)]
+    ) {
+      // The chosen delegation default no longer resolves — the provider was
+      // removed or disabled, its key cleared, or the model deleted. Drop the
+      // stamp and fall back to the previous rule (a delegate inherits the
+      // session model) instead of handing every unpinned delegate a pin that
+      // cannot run.
+      subagentDefinitions = subagentCatalog.definitions;
+      subagentBindings = await resolveBindings(subagentDefinitions);
+    }
     // Delegation model catalog: every model binding flagged
     // `availableForSubagents` is pre-resolved so the system prompt can list
     // them and the parent agent can pass them to `Task.model` without an
@@ -846,7 +871,7 @@ export function createSessionLaunchRuntime({
             source: "plugin" as const,
             root: extension.root,
           })),
-        subagents: subagentCatalog.definitions,
+        subagents: subagentDefinitions,
         subagentProviders: subagentBindings.providers,
         subagentModelKeys,
       },

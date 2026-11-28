@@ -1449,6 +1449,16 @@
   min-width: 0;
 }
 
+/*
+ * This row edits its model with the subagent picker, whose trigger is
+ * full-width inside the editor form. In a Settings row it takes the same
+ * flexible column as the other model selects, so the title keeps its space.
+ */
+.settings-row > .provider-service-anchor {
+  flex: 0 1 auto;
+  max-width: min(400px, 60%);
+}
+
 .model-default-copy {
   min-width: 0;
 }

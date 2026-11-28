@@ -33,6 +33,7 @@ import {
   planImageGenerationDefaults,
 } from "./image-generation-default";
 import { copyProviderConfiguration, type ProviderCopyDraft } from "./provider-copy";
+import { DefaultModelRow } from "./DefaultModelRow";
 import { ImageGenerationModelRow } from "./ImageGenerationModelRow";
 import { OAuthLoginDialog } from "./OAuthLoginDialog";
 import { ProviderSetupDialog } from "./ProviderSetupDialog";
@@ -125,6 +126,7 @@ export function ModelConfigPage() {
   const rowBusy = useRowBusy();
   const testingRows = useRowBusy();
   const [changingImageModel, setChangingImageModel] = useState(false);
+  const [changingDefaultModel, setChangingDefaultModel] = useState(false);
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [catalogStatus, setCatalogStatus] = useState<CatalogStatus | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -330,6 +332,35 @@ export function ModelConfigPage() {
     }
   };
 
+  /**
+   * Persist one of the two stored defaults (chat or delegation).
+   *
+   * A cleared delegation default writes `undefined`, which drops the key from
+   * the persisted settings — the runtime reads an absent pair as "follow the
+   * session model", so clearing really does restore inheritance.
+   */
+  const setStoredDefault = async (patch: {
+    defaultProviderId?: string;
+    defaultModelId?: string;
+    subagentDefaultProviderId?: string;
+    subagentDefaultModelId?: string;
+  }) => {
+    if (changingDefaultModel) return;
+    setChangingDefaultModel(true);
+    try {
+      const nextSettings = { ...settings, ...patch };
+      await api.setSettings(nextSettings);
+      useAppStore.setState({ settings: nextSettings });
+      showToast(t("settings.defaultModelSaved"), { variant: "success" });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), {
+        variant: "error",
+      });
+    } finally {
+      setChangingDefaultModel(false);
+    }
+  };
+
   const toggleEnabled = async (provider: ProviderPublic) => {
     if (!rowBusy.begin(provider.id)) return;
     try {
@@ -452,6 +483,60 @@ export function ModelConfigPage() {
 
   return (
     <div className="settings-stack model-config-page">
+      <section className="settings-card-block">
+        <div className="model-config-section-head">
+          <div className="settings-card-heading-line">
+            <h3 className="settings-card-heading">{t("settings.defaultsTitle")}</h3>
+          </div>
+        </div>
+        <div className="settings-panel model-default-panel">
+          <DefaultModelRow
+            title={t("settings.defaultModel")}
+            hint={t("settings.defaultModelHint")}
+            providers={providers}
+            imageGeneration={imageGenerationCandidates}
+            discovered={providerModels}
+            value={{
+              providerId: settings.defaultProviderId,
+              modelId: settings.defaultModelId,
+            }}
+            busy={changingDefaultModel}
+            onChange={(next) => {
+              if (next) {
+                void setStoredDefault({
+                  defaultProviderId: next.providerId,
+                  defaultModelId: next.modelId,
+                });
+              }
+            }}
+          />
+          <DefaultModelRow
+            title={t("settings.subagentDefaultModel")}
+            hint={t("settings.subagentDefaultModelHint")}
+            providers={providers}
+            imageGeneration={imageGenerationCandidates}
+            discovered={providerModels}
+            value={{
+              providerId: settings.subagentDefaultProviderId,
+              modelId: settings.subagentDefaultModelId,
+            }}
+            allowFollowSession
+            busy={changingDefaultModel}
+            onChange={(next) => {
+              void setStoredDefault(next
+                ? {
+                    subagentDefaultProviderId: next.providerId,
+                    subagentDefaultModelId: next.modelId,
+                  }
+                : {
+                    subagentDefaultProviderId: undefined,
+                    subagentDefaultModelId: undefined,
+                  });
+            }}
+          />
+        </div>
+      </section>
+
       <section className="settings-card-block">
         <div className="model-config-section-head">
           <div className="settings-card-heading-line">

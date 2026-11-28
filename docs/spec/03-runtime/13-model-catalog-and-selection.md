@@ -121,6 +121,31 @@ selection, or one whose provider or model is gone. A default the user can
 still run stays where it is until they repoint it. No storage schema or IPC
 contract changes are required.
 
+### Defaults in Settings
+
+Settings → Models opens with a **Defaults** card that names, in plain words,
+which service and model are actually in force, and lets the user change them:
+
+* **Default model** — the app pair (`defaultProviderId` / `defaultModelId`) a
+  new conversation starts from. The picker offers every model of every
+  runnable provider: enabled, credentialed, and serving at least one non-image
+  model. A pure image-generation endpoint is not offered. A pick persists the
+  pair immediately; new conversations follow it, while a conversation that
+  already stores its own model keeps it.
+* **Subagent default model** — the pair
+  `subagentDefaultProviderId` / `subagentDefaultModelId`. It applies to
+  delegation definitions that pin no model of their own; leaving it empty
+  keeps the previous rule, in which a delegate inherits the session model. A
+  definition with its own pin keeps it, because the specific choice outranks
+  the app-wide default.
+
+Both fields are optional additions to the stored settings, so an older
+settings document stays valid and an older build ignores them. Session launch
+stamps the delegation default onto unpinned definitions and resolves it like
+any other pin; when it no longer resolves — provider removed or disabled, its
+key cleared, the model dropped — launch drops the stamp and falls back to
+inheritance rather than handing every unpinned delegate a pin that cannot run.
+
 ### Discovery precedence
 
 `providers.listModels` resolves in this order, and the order is load-bearing:

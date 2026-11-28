@@ -72,6 +72,13 @@ export type AppSettings = {
   imageGenerationModels?: import("../image-generation.js").ImageGenerationBinding[] | null;
   defaultProviderId?: string;
   defaultModelId?: string;
+  /**
+   * Model a delegation runs on when its definition pins no model of its own.
+   * Absent means a delegate inherits the session model, which is what every
+   * install did before this setting existed.
+   */
+  subagentDefaultProviderId?: string;
+  subagentDefaultModelId?: string;
   /** Per-install update behavior; absent uses the package's safe default. */
   updatePreference?: UpdatePreference;
   /** Last manually announced release; kept local to avoid repeating notices. */
