@@ -1,6 +1,6 @@
 {
   "name": "@xueer/agent-runtime",
-  "version": "1.6.6",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
