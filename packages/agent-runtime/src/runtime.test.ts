@@ -9947,10 +9947,12 @@ describe("DesktopAgentRuntime plugin skills (D174)", () => {
     expect(prompt).not.toContain("Skill: Release notes");
     // The catalog is useless behind a search: the tool is callable on turn one.
     expect(agent.state.tools.some((tool: any) => tool.name === "Skill")).toBe(true);
-    // The user's own instructions come last, so they keep the final word.
-    expect(prompt.indexOf("# Skills")).toBeLessThan(
-      prompt.indexOf("# Project instructions"),
-    );
+    // The catalog rides the tail as its own delta message, so the cached prefix
+    // survives a catalog change (交付卡3). The leading message keeps the user's
+    // own instructions instead of swallowing the catalog.
+    const head = (agent.state.messages as any[]).find((message) => message.role === "system");
+    expect(JSON.stringify(head.sections ?? {})).not.toContain("# Skills");
+    expect(JSON.stringify(agent.state.messages.at(-1))).toContain("# Skills");
 
     await runtime.dispose();
   });

@@ -87,10 +87,11 @@ describe("system state through the Desktop user path", () => {
       expect(getCurrentTools(after).some((tool) => tool.name === "BrowserPreview")).toBe(true);
       const activation = after.findIndex((message) => message.role === "toolResult" && message.toolName === "ToolSearch");
       expect(after.slice(activation + 1)).toContainEqual(expect.objectContaining({ role: "system", toolsAdded: expect.arrayContaining([expect.objectContaining({ name: "BrowserPreview" })]) }));
-      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(2);
+      // head + one catalog delta: the catalog rides the tail, not the prefix.
+      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(3);
       await f.prompt("same-runtime-user");
       expect(getCurrentTools(f.requests[2]).some((tool) => tool.name === "BrowserPreview")).toBe(true);
-      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(2);
+      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(3);
       const restored = fixture(structuredClone(f.rows));
       try {
         await restored.prompt("user-2");
@@ -100,7 +101,7 @@ describe("system state through the Desktop user path", () => {
         expect(resultIndex).toBeGreaterThan(0);
         expect(replay.slice(resultIndex + 1)).toContainEqual(after.at(-1));
         expect(getCurrentTools(restored.requests[0]).some((tool) => tool.name === "BrowserPreview")).toBe(true);
-        expect(restored.rows.filter((row) => row.modelSystem)).toHaveLength(2);
+        expect(restored.rows.filter((row) => row.modelSystem)).toHaveLength(3);
       } finally { await restored.runtime.dispose(); }
     } finally { await f.runtime.dispose(); }
   });
@@ -172,7 +173,7 @@ describe("system state through the Desktop user path", () => {
       expect(after.slice(0, before.length)).toEqual(before);
       expect(getCurrentSystemPrompt(after)).toContain("Updated catalog");
       expect(getCurrentSystemPrompt(after)).not.toContain("First catalog");
-      expect(after.filter((message) => message.role === "system")).toHaveLength(2);
+      expect(after.filter((message) => message.role === "system")).toHaveLength(3);
       const updates = after.filter((message) => message.role === "system");
       expect(updates.at(-1)?.sections).toEqual({ "skill:fixture/notes": "- `fixture/notes` — Updated catalog: Summarize notes" });
       expect(getCurrentSystemPrompt(after)).toContain("Unchanged entry");
@@ -185,7 +186,7 @@ describe("system state through the Desktop user path", () => {
       await f.prompt("user-3");
       expect(getCurrentSystemPrompt(f.requests[2])).not.toContain("Updated catalog");
       // Revocation includes a section delta and Pi's executable-tool removal.
-      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(4);
+      expect(f.rows.filter((row) => row.modelSystem)).toHaveLength(5);
       expect(getCurrentTools(f.requests[2]).some((tool) => tool.name === "Skill")).toBe(false);
     } finally { await f.runtime.dispose(); }
   });

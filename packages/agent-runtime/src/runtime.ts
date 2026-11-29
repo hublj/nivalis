@@ -63,6 +63,7 @@ import {
   type Model,
   type Models,
   type SimpleStreamOptions,
+  type Tool,
   type ToolResultMessage,
   type Usage,
   type UserMessage,
@@ -194,6 +195,7 @@ import type {
 import {
   initialSystemTranscript,
   CONTEXT_BUDGET_SECTION,
+  isTailOnlySection,
   syncSystemSections,
   systemTranscriptCheckpoint,
   removeTrailingAssistantMessages,
@@ -2133,6 +2135,8 @@ export class DesktopAgentRuntime {
   private readonly uniqueToolCalls: ReturnType<typeof createToolCallIdentity>;
   private readonly systemJournal = new SystemTranscriptJournal();
   private composedSections: Record<string, string> = {};
+  /** Cacheable head sections; volatile catalog sections never land here. */
+  private headSections: Record<string, string> = {};
   /** Read-only payload view; derived state, dropped on close and dispose. */
   private contextView?: BuiltContextView;
   private contextViewGeneration = 0;
@@ -2522,7 +2526,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         model,
         tools: [],
         thinkingLevel: agentThinkingLevel(this.thinkingLevel),
-        messages: initialSystemTranscript(this.composeSystemPrompt(), tools, this.liveSessionContext().messages, this.composedSections),
+        messages: this.initialTranscript(tools),
       },
       // Plan transitions must be the only tool call in an assistant batch.
       // Sequential execution also makes the host-confirmed mode change visible
@@ -2730,6 +2734,29 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       : this.agent.state.systemPrompt;
   }
 
+  /**
+   * Baseline transcript for a run. The head keeps only replay-critical, cacheable
+   * sections; the plugin skill catalog rides the tail as its own delta, so a
+   * rebuilt head (new session, journal replay) stays byte identical for the
+   * prefix the provider caches (ADR 0337).
+   */
+  private initialTranscript(tools: readonly Tool[]): AgentMessage[] {
+    const restored = this.liveSessionContext().messages;
+    const resumed = restored.some((message) => message.role === "system");
+    // A resumed transcript already owns its tail deltas. Sync against the full
+    // section set so restoring a session never clears them.
+    const base = initialSystemTranscript(
+      this.composeSystemPrompt(),
+      tools,
+      restored,
+      resumed ? this.composedSections : this.headSections,
+    );
+    if (resumed) return base;
+    // A fresh transcript starts with the head alone. Declare the volatile
+    // sections once at the tail so the very first request already carries them.
+    return syncSystemSections(base, this.composedSections);
+  }
+
   private composeSystemPrompt(): string {
     const projectPrompt = projectInstructionsPrompt(this.projectInstructions);
     const memoryPrompt = projectMemoryPrompt(this.projectMemory);
@@ -2767,6 +2794,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         "3. 正文用中文作答；代码、命令、日志、路径、标识符保留原文。",
       ].join("\n"),
     };
+    this.headSections = Object.fromEntries(
+      Object.entries(this.composedSections).filter(([name]) => !isTailOnlySection(name)),
+    );
     const composed = Object.values(this.composedSections).filter(Boolean).join("\n\n");
     this.composedSystemPrompt = composed;
     return composed;

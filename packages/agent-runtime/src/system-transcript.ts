@@ -36,9 +36,21 @@ function currentSystemMessage(messages: readonly AgentMessage[]): SystemMessage 
 export const CONTEXT_BUDGET_SECTION = "context_budget";
 
 function desktopSectionNames(sections: Record<string, unknown>): string[] {
-  return ["runtime", TOOL_ACTIVATION_SECTION, "skills", ...Object.keys(sections)
+  return ["runtime", "operations", TOOL_ACTIVATION_SECTION, "skills", ...Object.keys(sections)
     .filter((name) => name.startsWith(SKILL_SECTION_PREFIX))
-    .sort((a, b) => a.localeCompare(b)), "context"];
+    .sort((a, b) => a.localeCompare(b)), "context", "anchor"];
+}
+
+/**
+ * Sections that are the skill catalog. A catalog entry is added or edited at
+ * conversation speed and it is not replay-critical state, so it belongs in the
+ * tail of the transcript: a provider caches the request prefix byte for byte,
+ * and a section that moves inside the leading message invalidates every token
+ * after it. The tool activation snapshot stays in the head instead, because it
+ * is the durable baseline a restarted session replays its declarations from.
+ */
+export function isTailOnlySection(name: string): boolean {
+  return name === "skills" || name.startsWith(SKILL_SECTION_PREFIX);
 }
 
 export function systemPromptContent(messages: readonly AgentMessage[]): string {

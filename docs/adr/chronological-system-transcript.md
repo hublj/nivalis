@@ -32,6 +32,15 @@ once at continuation, catalog-only skill changes refresh an idle runtime, body
 loading and permission checks stay at the existing Host bridge, and a tool schema
 change never reuses an idle runtime on identical names.
 
+The skill catalog is therefore never part of the leading system message: a new
+session declares `runtime`, `operations`, `tool_activation`, `context` and the
+closing anchor there, and the `skills`/`skill:<id>` catalog rides its own tail
+delta message. A catalog entry added mid-session appends one delta, so the
+provider-cached prefix stays byte identical, and a transcript rebuilt from the
+journal reproduces the same head. The `tool_activation` baseline stays in the
+head because a restart replays its declarations from it; later activation
+changes append deltas as before.
+
 The published model, API, and endpoint identity is retained before account
 overrides, and transcript capability opt-ins are accepted only when that identity
 matches the actual request route, letting Pi adapt partial support instead of
