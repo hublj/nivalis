@@ -1995,3 +1995,42 @@
   padding: 0;
   margin: 2px 2px 0 0;
 }
+
+/* The turn clock above the composer shell. It reuses the transcript
+   status-row parts (icon / label / separator / duration) so the same wording
+   reads identically in both places; only the container is local to the dock. */
+.turn-timer-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  /* Centered between the composer's two edges: the left half stays free for the
+     dock, mode and queue rows, and the clock never collides with them. */
+  justify-content: center;
+  margin: 0 0 4px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs-plus);
+  line-height: var(--leading-normal);
+}
+
+/* Live runs read in the design system's own purple, so "still working" is
+   distinguishable from "done" at a glance without reading the word. */
+.turn-timer-bar.running .tool-activity-icon,
+.turn-timer-bar.running .tool-activity-label,
+.turn-timer-bar.running .turn-duration,
+.turn-timer-bar.running .activity-marker {
+  color: var(--ds-purple);
+}
+
+.turn-timer-bar.running .activity-marker {
+  background: var(--ds-purple);
+}
+
+/* The settled clock is a completed state: its icon and its duration both carry
+   the success tone. The live state keeps the muted icon the transcript rows
+   use, so green means "done" and nothing else. */
+.turn-timer-bar:not(.running) .tool-activity-icon,
+.turn-timer-bar:not(.running) .turn-duration {
+  color: var(--ds-success);
+}

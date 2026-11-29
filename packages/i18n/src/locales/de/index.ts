@@ -798,6 +798,8 @@ export const de = {
     "thinkingFor": "Nachdenken · {{time}}",
     "thoughtFor": "Nachgedacht für {{time}}",
     "processRunning": "Läuft",
+    "turnTimerRunning": "Läuft",
+    "turnTimerDone": "Fertig",
     "processRunningFor": "Läuft · {{time}}",
     "processCompleted": "Abgeschlossen",
     "processCompletedFor": "Abgeschlossen in {{time}}",

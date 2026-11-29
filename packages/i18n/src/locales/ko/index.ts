@@ -809,6 +809,8 @@ export const ko = {
     thinkingFor: "생각 중 · {{time}}",
     thoughtFor: "{{time}} 동안 생각함",
     processRunning: "실행 중",
+    turnTimerRunning: "실행 중",
+    turnTimerDone: "완료됨",
     processRunningFor: "실행 중 · {{time}}",
     processCompleted: "실행 완료",
     processCompletedFor: "실행 완료, {{time}}",

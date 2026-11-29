@@ -799,6 +799,8 @@ export const ptBR = {
     thinkingFor: "Pensando · {{time}}",
     thoughtFor: "Pensado durante {{time}}",
     processRunning: "Executando",
+    turnTimerRunning: "Executando",
+    turnTimerDone: "Concluído",
     processRunningFor: "Executando · {{time}}",
     processCompleted: "Concluído",
     processCompletedFor: "Concluído em {{time}}",

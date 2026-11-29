@@ -61,6 +61,7 @@ import { useVoiceInput } from "../features/voice/useVoiceInput";
 import { ComposerToolbar } from "../features/chat/composer/ComposerToolbar";
 import { WalletBar } from "../features/chat/composer/WalletBar";
 import { ComposerStatus } from "../features/chat/composer/ComposerStatus";
+import { TurnTimerBar } from "../features/chat/composer/TurnTimerBar";
 
 const EMPTY_QUEUED_PROMPTS: QueuedPrompt[] = [];
 
@@ -577,6 +578,7 @@ export function Composer({
           dismissDroppedDirectories={dismissDroppedDirectories}
         />
         {activeSessionId ? <TurnRollbackBar sessionId={activeSessionId} /> : null}
+        <TurnTimerBar />
         <div
           ref={composerShellRef}
           className={`composer-shell${inputBlocked ? " is-gated" : ""}${

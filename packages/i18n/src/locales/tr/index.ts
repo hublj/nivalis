@@ -809,6 +809,8 @@ export const tr = {
     thinkingFor: "Düşünülüyor · {{time}}",
     thoughtFor: "{{time}} düşünüldü",
     processRunning: "Çalışıyor",
+    turnTimerRunning: "Çalışıyor",
+    turnTimerDone: "Tamamlandı",
     processRunningFor: "Çalışıyor · {{time}}",
     processCompleted: "Tamamlandı",
     processCompletedFor: "{{time}} içinde tamamlandı",
