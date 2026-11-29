@@ -40,7 +40,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 >
 > Modified since 2026-11-22 · Full source: https://github.com/hublj/nivalis-public
 
-> **Current release line: 1.7.x.**
+> **Current release line: 1.8.x.**
 
 ---
 
