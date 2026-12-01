@@ -1,4 +1,4 @@
-import { zhCNEntries } from "./changelog-zh-CN-1.8.js";
+import { zhCNEntries } from "./changelog-zh-CN-1.9.js";
 import { normalizeChangelogVersion, resolveChangelogLocale } from "./changelog-runtime.js";
 
 export { normalizeChangelogVersion, resolveChangelogLocale } from "./changelog-runtime.js";
