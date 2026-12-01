@@ -1,5 +1,5 @@
 import type { ReviewChangeStatus, UiMessage } from "@xueer/shared";
-import { reviewChangeFromMessage } from "./workspace-review.ts";
+import { reviewChangesFromMessage } from "./workspace-review.ts";
 
 /** Rows shown before the per-turn summary folds the rest into `+N more`. */
 export const TURN_CHANGES_VISIBLE_LIMIT = 12;
@@ -39,29 +39,31 @@ export function summarizeTurnChanges(tools: readonly UiMessage[]): TurnChangesSu
   const byPath = new Map<string, TurnChangedFile>();
   const created = new Set<string>();
   for (const message of tools) {
-    const change = reviewChangeFromMessage(message);
-    if (!change) continue;
-    const rolledBack = change.state === "rolledBack";
-    if (change.status === "added") created.add(change.path);
-    const existing = byPath.get(change.path);
-    if (!existing) {
-      byPath.set(change.path, {
-        path: change.path,
-        status: change.status,
-        additions: change.additions,
-        deletions: change.deletions,
-        rolledBack,
-        snapshotIds: [change.snapshotId],
-      });
-      continue;
+    // One tool message can own several files: a shell command reports every
+    // file it changed, a Write/Edit reports exactly one.
+    for (const change of reviewChangesFromMessage(message)) {
+      const rolledBack = change.state === "rolledBack";
+      if (change.status === "added") created.add(change.path);
+      const existing = byPath.get(change.path);
+      if (!existing) {
+        byPath.set(change.path, {
+          path: change.path,
+          status: change.status,
+          additions: change.additions,
+          deletions: change.deletions,
+          rolledBack,
+          snapshotIds: [change.snapshotId],
+        });
+        continue;
+      }
+      existing.additions += change.additions;
+      existing.deletions += change.deletions;
+      existing.rolledBack &&= rolledBack;
+      existing.snapshotIds.push(change.snapshotId);
+      existing.status = change.status === "deleted"
+        ? "deleted"
+        : created.has(change.path) ? "added" : "modified";
     }
-    existing.additions += change.additions;
-    existing.deletions += change.deletions;
-    existing.rolledBack &&= rolledBack;
-    existing.snapshotIds.push(change.snapshotId);
-    existing.status = change.status === "deleted"
-      ? "deleted"
-      : created.has(change.path) ? "added" : "modified";
   }
   const files = [...byPath.values()];
   return {

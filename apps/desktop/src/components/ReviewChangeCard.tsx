@@ -37,12 +37,14 @@ export function reviewDiffText(change: Pick<ReviewChange, "hunks">): string {
     .join("\n");
 }
 
-export function ReviewChangeDetails({ message, compact = false, contextLines = 3, sessionId, onChanged, numbered = false, actions = true }: {
-  message: UiMessage; compact?: boolean; contextLines?: ReviewContextLines;
+export function ReviewChangeDetails({ message, record, compact = false, contextLines = 3, sessionId, onChanged, numbered = false, actions = true }: {
+  message: UiMessage; record?: ReviewChange; compact?: boolean; contextLines?: ReviewContextLines;
   sessionId?: string; onChanged?: () => void; numbered?: boolean; actions?: boolean;
 }) {
   const { t } = useTranslation();
-  const change = reviewChangeFromMessage(message);
+  // A shell command's message owns one record per changed file, so the caller
+  // that already picked one must say which; otherwise the first record wins.
+  const change = record ?? reviewChangeFromMessage(message);
   const localToolsAllowed = useChatSessionCapability("canUseLocalTools");
   const rollback = useAppStore((state) => state.rollbackWorkspaceChange);
   const { copied, copy } = useCopy();
