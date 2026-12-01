@@ -5,6 +5,36 @@
 
 export type WorktreeStatus = "creating" | "active" | "conflict" | "merged" | "missing";
 
+/**
+ * One checkout in the project's worktree list (`worktree.list`).
+ *
+ * Unlike the rest of this file, these shapes deliberately carry the absolute
+ * path: the overview exists so the reader can see and open each checkout, and
+ * a path they cannot see is not an overview. The list is read-only; no action
+ * on this surface takes a path back.
+ */
+export type WorktreeEntry = {
+  path: string;
+  /** Short branch name; absent for a detached HEAD. */
+  branch?: string;
+  /** Short commit id. */
+  head?: string;
+  detached: boolean;
+  bare: boolean;
+  locked: boolean;
+  /** The checkout the project itself opens, not a session worktree. */
+  isProjectRoot: boolean;
+  /** Git still lists it, but the directory is gone. */
+  missing: boolean;
+  /** Uncommitted files in this checkout. */
+  dirtyCount: number;
+};
+
+export type WorktreeOverview = {
+  repoName?: string;
+  worktrees: WorktreeEntry[];
+};
+
 export type WorktreeSetupStatus = "none" | "running" | "ok" | "failed";
 
 /** Badge data attached to `SessionSummary.worktree` for isolated sessions. */

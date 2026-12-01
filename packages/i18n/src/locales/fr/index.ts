@@ -3,6 +3,18 @@
 export const fr = {
   "worktree": {
     "menu": { "group": "Git" },
+    "overviewMenu": "Afficher tous les worktrees",
+    "overviewTitle": "Worktrees de {{name}}",
+    "overviewSubtitle": "{{count}} checkouts",
+    "overviewLoading": "Lecture…",
+    "overviewError": "Impossible de lire la liste des worktrees",
+    "overviewEmpty": "Ce projet n'a qu'un seul checkout",
+    "overviewRetry": "Relire",
+    "overviewClose": "Fermer",
+    "overviewDetached": "HEAD détaché",
+    "overviewClean": "propre",
+    "overviewDirty": "{{count}} non validés",
+    "overviewMissing": "le dossier n'existe plus",
     "newIsolatedSession": "Nouvelle session isolée",
     "uncommittedNotIncluded": "Les modifications non validées du projet ne sont pas incluses dans la session isolée.",
     "reveal": "Afficher le dossier du worktree",

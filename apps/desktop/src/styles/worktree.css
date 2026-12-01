@@ -39,3 +39,63 @@
   background: var(--ds-bg-inset);
   font-size: var(--text-sm);
 }
+
+/* Worktree overview: one row per checkout of the project. */
+.worktree-overview-note {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+}
+
+.worktree-overview-list {
+  max-height: 320px;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-xs);
+  background: var(--ds-bg-inset);
+}
+
+.worktree-overview-row {
+  display: grid;
+  grid-template-columns: 16px minmax(90px, 160px) 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px;
+  font-size: var(--text-sm);
+}
+
+.worktree-overview-row[data-state="root"] .worktree-overview-branch {
+  font-weight: 600;
+}
+
+.worktree-overview-row[data-state="missing"] {
+  color: var(--ds-text-muted);
+}
+
+.worktree-overview-mark {
+  color: var(--ds-text-muted);
+  font-size: 10px;
+}
+
+.worktree-overview-branch {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worktree-overview-path {
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.worktree-overview-work {
+  color: var(--ds-text-muted);
+  white-space: nowrap;
+}

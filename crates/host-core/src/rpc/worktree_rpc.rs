@@ -130,6 +130,23 @@ pub(super) async fn handle(
                 .map_err(to_rpc)?;
             Ok(json!({ "outcome": outcome }))
         }
+        "worktree.list" => {
+            // Read-only: the reader asks which checkouts this project has. No
+            // path is created, moved or removed by this call.
+            let project = str_param(&params, "projectPath")?;
+            let path = Path::new(project);
+            if !path.exists() {
+                return Err(rpc_err(
+                    1002,
+                    "projectPath does not exist",
+                    "INVALID_PARAMS",
+                ));
+            }
+            let state = crate::session_worktrees::overview::overview(&git, path)
+                .await
+                .map_err(|error| rpc_err(1000, error.to_string(), "INTERNAL"))?;
+            serde_json::to_value(state).map_err(|error| rpc_err(1000, error.to_string(), "INTERNAL"))
+        }
         "worktree.pendingWork" => {
             let session_id = str_param(&params, "sessionId")?;
             let pending = lifecycle::pending_work(state, &git, session_id)

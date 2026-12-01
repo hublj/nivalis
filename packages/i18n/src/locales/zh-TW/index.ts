@@ -3,6 +3,18 @@ import { en, type EnglishCatalog } from "../en/index.js";
 export const zhTW = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "查看所有工作樹",
+    overviewTitle: "{{name}} 的工作樹",
+    overviewSubtitle: "共 {{count}} 個檢出目錄",
+    overviewLoading: "正在讀取…",
+    overviewError: "讀取失敗",
+    overviewEmpty: "這個專案只有一個檢出目錄",
+    overviewRetry: "重新讀取",
+    overviewClose: "關閉",
+    overviewDetached: "游離 HEAD",
+    overviewClean: "乾淨",
+    overviewDirty: "{{count}} 個檔案未提交",
+    overviewMissing: "資料夾已不存在",
     newIsolatedSession: "新增隔離工作階段",
     uncommittedNotIncluded: "專案中未提交的變更不會帶入隔離工作階段。",
     reveal: "顯示 worktree 資料夾",

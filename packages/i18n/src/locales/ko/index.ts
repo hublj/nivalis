@@ -3,6 +3,18 @@ import { en, type EnglishCatalog } from "../en/index.js";
 export const ko = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "모든 워크트리 보기",
+    overviewTitle: "{{name}}의 워크트리",
+    overviewSubtitle: "체크아웃 {{count}}개",
+    overviewLoading: "읽는 중…",
+    overviewError: "워크트리 목록을 읽지 못했습니다",
+    overviewEmpty: "이 프로젝트에는 체크아웃이 하나뿐입니다",
+    overviewRetry: "다시 읽기",
+    overviewClose: "닫기",
+    overviewDetached: "분리된 HEAD",
+    overviewClean: "깨끗함",
+    overviewDirty: "커밋되지 않은 파일 {{count}}개",
+    overviewMissing: "폴더가 없습니다",
     newIsolatedSession: "새 격리 세션",
     uncommittedNotIncluded: "프로젝트의 커밋되지 않은 변경 사항은 격리 세션에 포함되지 않습니다.",
     reveal: "worktree 폴더 보기",

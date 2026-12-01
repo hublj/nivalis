@@ -114,6 +114,7 @@ import type {
   WorktreeSyncOutcome,
   WorktreeBehindCounts,
   WorktreeProbeResult,
+  WorktreeOverview,
   WorktreeSetupLog,
   GitBadgeState,
   GitHistoryState,
@@ -822,6 +823,9 @@ export const api = {
   /** Isolated sessions in git worktrees (ADR 0329). No call returns a path. */
   probeWorktree: (projectPath: string) =>
     invoke<WorktreeProbeResult>(IPC.invoke.worktreeProbe, { projectPath }),
+  /** Every checkout of the project, read-only, for the worktree overview. */
+  listWorktrees: (projectPath: string) =>
+    invoke<WorktreeOverview>(IPC.invoke.worktreeList, { projectPath }),
   /** Git state for the composer badge; never fabricates a branch (ADR 0017). */
   gitBadge: (projectPath: string) =>
     invoke<GitBadgeState>(IPC.invoke.gitBadge, { projectPath }),
