@@ -128,6 +128,14 @@ Codex as a visual reference. The identity contract is deliberately small:
   (ADR 0125). `BrandLogo` imports those
   through Vite so the renderer bundle, development Dock, and packaged
   application all use the same visual asset.
+- The master and every derived icon must stay legible at taskbar size: the
+  mark is authored recognisably darker than the light tile, and `icon.ico`
+  ships 16/20/24/32/40/48/64/96/128/256 so Windows never has to average the
+  mark away. `scripts/make-icon.py` derives the tray template from the same
+  master, and `apps/desktop/test/icon-visibility.test.mjs` fails when that
+  contrast or the template transparency regresses. A light tile whose mark
+  sits within a few luminance steps of it reads as a blank white square on
+  the Windows taskbar.
 - On macOS, both development and packaged launches expose `Xueer` as the
   native application-menu name. The native About panel uses the Xueer
   name, version, and canonical icon; no stock Electron name or icon is visible.
