@@ -135,7 +135,9 @@ Codex as a visual reference. The identity contract is deliberately small:
   master, and `apps/desktop/test/icon-visibility.test.mjs` fails when that
   contrast or the template transparency regresses. A light tile whose mark
   sits within a few luminance steps of it reads as a blank white square on
-  the Windows taskbar.
+  the Windows taskbar. The renderer marks under `src/assets/brand/` follow the
+  same rule at their own scale: 192x192 per ADR 0125, with the mark dark
+  enough to read at the 20px sidebar size, not only at the 64px splash size.
 - On macOS, both development and packaged launches expose `Xueer` as the
   native application-menu name. The native About panel uses the Xueer
   name, version, and canonical icon; no stock Electron name or icon is visible.
