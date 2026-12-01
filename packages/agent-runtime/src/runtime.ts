@@ -852,6 +852,7 @@ const AGENT_CORE_TOOL_NAMES = new Set([
   // the optional plugin memory tool, which asks the user to enable the plugin.
   "MemorySave",
   "MemorySearch",
+  "MemoryDelete",
   "FindFiles",
   "ModelPriceBookEdit",
   "HolidayOverrideEdit",
@@ -3680,6 +3681,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           return "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session. Start with the user's own wording; if that returns nothing relevant, retry once with the everyday synonyms a person would use for the same idea.";
         case "MemorySave":
           return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
+        case "MemoryDelete":
+          return "Delete one durable memory by id, the same store the Memory settings page shows. Use it to correct or consolidate entries the agent itself wrote, or when asked to remove one. Call MemorySearch first for the exact id and title, and confirm before deleting an entry that was written by hand rather than by the agent. Deleting a mounted memory removes it from every future turn.";
         case "FindFiles":
           return "Fast indexed lookup of files by name or path fragment inside the workspace. Use this before Glob or a shell find when locating a file by name. Results are workspace-relative; matches in the file name rank above matches in the directory path. The index refreshes itself every few minutes.";
         case "ModelPriceBookEdit":
@@ -3839,6 +3842,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             description: "Defaults to project when the session belongs to one, otherwise global",
           }),
         ),
+      },
+      MemoryDelete: {
+        id: Type.String({ description: "Exact memory id from MemorySearch results" }),
       },
       ModelPriceBookEdit: {
         action: Type.Union(
@@ -4465,6 +4471,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             // to be constructed here or the model never sees it.
             "MemorySearch",
             "MemorySave",
+            "MemoryDelete",
             "FindFiles",
             "ModelPriceBookEdit",
             "HolidayOverrideEdit",

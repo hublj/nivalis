@@ -3486,6 +3486,18 @@ pub fn builtin_tool_defs() -> Value {
             }
         },
         {
+            "name": "MemoryDelete",
+            "description": "Delete one durable memory by id, the same store the Memory settings page shows. Use it to correct or consolidate entries the agent itself wrote, or when the Master asks for one to be removed. Call MemorySearch first to get the exact id and title, and confirm the title with the Master before deleting an entry he wrote. Deleting a mounted memory removes it from every future turn.",
+            "risk": "low",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Exact memory id from MemorySearch results" }
+                },
+                "required": ["id"]
+            }
+        },
+        {
             "name": "GitStatus",
             "description": "Inspect a git repository without changing anything. Returns isRepository, branch, head, hasCommits, staged/unstaged/untracked counts, and a `files` list with one-letter statuses. Outside a repository it returns {isRepository: false} instead of an error. Use this to answer 'what changed'; use Write/Edit to change file contents and GitAdd to stage them — never shell out to `git status`.",
             "risk": "low",

@@ -660,10 +660,10 @@ pub(crate) fn note_memories_used(db: &Database, ids: &[String]) {
     }
 }
 
-/// The agent-facing memory tools. Both are host-executed because the store is
-/// host-owned; Main never forwards them to a plugin.
+/// The agent-facing memory tools. All of them are host-executed because the
+/// store is host-owned; Main never forwards them to a plugin.
 pub(crate) fn is_memory_tool(name: &str) -> bool {
-    matches!(name, "MemorySearch" | "MemorySave")
+    matches!(name, "MemorySearch" | "MemorySave" | "MemoryDelete")
 }
 
 /// Execute one memory tool call.
@@ -729,6 +729,14 @@ pub(crate) fn execute_memory_tool(
                 "mounted": false,
                 "hint": "Saved as unmounted. The user must mount it on the Memory settings page before it is injected on every turn.",
             }))
+        }
+        "MemoryDelete" => {
+            let id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(|| anyhow!("id required"))?;
+            let deleted = delete_memory(db, id)?;
+            Ok(json!({ "id": id, "deleted": deleted }))
         }
         other => Err(anyhow!("unknown memory tool {other}")),
     };
@@ -963,5 +971,16 @@ mod tests {
         assert!(delete_memory(&db, &entry.id).unwrap());
         assert!(!delete_memory(&db, &entry.id).unwrap());
         assert!(list_memories(&db, None, None, true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_agent_facing_delete_tool_is_routed_to_memory() {
+        assert!(is_memory_tool("MemorySearch"));
+        assert!(is_memory_tool("MemorySave"));
+        assert!(is_memory_tool("MemoryDelete"));
+        assert!(
+            !is_memory_tool("GitStatus"),
+            "unrelated tools must not be routed to the memory store"
+        );
     }
 }
