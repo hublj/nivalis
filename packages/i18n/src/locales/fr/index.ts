@@ -2443,6 +2443,7 @@ sklm: {
     "memoryEmpty": "Aucune mémoire pour l'instant",
     "memoryEntryTitle": "Titre de la mémoire",
     "memoryEntryContent": "Que doit retenir ce projet ?",
+    "memoryEdit": "Modifier le souvenir",
     "memoryRemove": "Supprimer la mémoire",
     "memoryHint": "Utilisée dans les chats de ce projet. Restez concis et factuel.",
     "memorySave": "Enregistrer la mémoire",

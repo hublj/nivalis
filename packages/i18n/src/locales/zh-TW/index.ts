@@ -2438,6 +2438,7 @@ sklm: {
     memoryEmpty: "尚無記憶",
     memoryEntryTitle: "記憶標題",
     memoryEntryContent: "這個專案應該記住什麼？",
+    memoryEdit: "編輯記憶",
     memoryRemove: "刪除記憶",
     memoryHint: "會用於此專案的聊天。請保持簡潔、客觀。",
     memorySave: "保存記憶",

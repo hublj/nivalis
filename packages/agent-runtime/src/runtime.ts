@@ -3680,7 +3680,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         case "MemorySearch":
           return "Search the user's durable memories by keyword. This is the built-in memory tool and needs no plugin or enhancement switch. Returns mounted and unmounted entries visible to this project and session. Start with the user's own wording; if that returns nothing relevant, retry once with the everyday synonyms a person would use for the same idea.";
         case "MemorySave":
-          return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
+          return "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. Without an `id` it creates a new entry, saved unmounted and injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints. Always fill `keywords` with the everyday words and near-synonyms a future question might use for the same subject, so retrieval still finds the entry when the user phrases it differently; this costs no extra model call.";
         case "MemoryDelete":
           return "Delete one durable memory by id, the same store the Memory settings page shows. Use it to correct or consolidate entries the agent itself wrote, or when asked to remove one. Call MemorySearch first for the exact id and title, and confirm before deleting an entry that was written by hand rather than by the agent. Deleting a mounted memory removes it from every future turn.";
         case "FindFiles":
@@ -3829,6 +3829,12 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         limit: Type.Optional(Type.Number({ minimum: 1, description: "Max entries (default 8, max 50)" })),
       },
       MemorySave: {
+        id: Type.Optional(
+          Type.String({
+            description:
+              "Id of an existing memory to edit in place. The entry keeps its id, scope and mount state; title, content and keywords are replaced. Omit to create a new unmounted entry.",
+          }),
+        ),
         title: Type.Optional(Type.String({ description: "Short label" })),
         content: Type.String({ description: "The memory itself" }),
         keywords: Type.Optional(

@@ -3472,15 +3472,16 @@ pub fn builtin_tool_defs() -> Value {
         },
         {
             "name": "MemorySave",
-            "description": "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. The entry is saved unmounted and is injected on every turn only after the user mounts it in Settings → Memory. Keep it short, factual, and stable — preferences, decisions, constraints.",
+            "description": "Propose a durable memory for the user. This is the built-in memory tool: it needs no plugin or enhancement switch. Without an `id` it creates a new entry, saved unmounted and injected on every turn only after the user mounts it in Settings → Memory. With an `id` it edits that entry in place: the id stays, and the entry keeps its own scope and mount state. Keep it short, factual, and stable — preferences, decisions, constraints.",
             "risk": "low",
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "id": { "type": "string", "description": "Id of an existing memory to edit in place. The entry keeps its id, scope and mount state; title, content and keywords are replaced. Omit to create a new unmounted entry." },
                     "title": { "type": "string", "description": "Short label" },
                     "content": { "type": "string", "description": "The memory itself" },
                     "keywords": { "type": "string", "description": "Optional synonyms or related words (space/comma separated) that bridge lexical gaps in retrieval. e.g. if the memory is about '猫咪', include '动物 pet animal 猫科' so queries with those words still hit it." },
-                    "scope": { "type": "string", "enum": ["global", "project", "session"], "description": "Defaults to project when the session belongs to one, otherwise global" }
+                    "scope": { "type": "string", "enum": ["global", "project", "session"], "description": "Defaults to project when the session belongs to one, otherwise global. An edit keeps the entry's current scope unless this is set." }
                 },
                 "required": ["content"]
             }

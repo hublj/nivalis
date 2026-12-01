@@ -12,7 +12,7 @@ import type { MemoryEntry } from "@xueer/shared";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";
 import { Button, Input, SegmentedControl, SettingsToggle, Textarea, TooltipButton } from "../../../components/ui";
-import { IconPlus, IconTrash } from "../../../components/icons";
+import { IconCheck, IconClose, IconPencil, IconPlus, IconTrash } from "../../../components/icons";
 import { SettingsCard, SettingsRow } from "../primitives";
 
 type EditableScope = "global" | "project";
@@ -40,6 +40,9 @@ export function MemorySettings() {
   const [content, setContent] = useState("");
   const [keywords, setKeywords] = useState("");
   const [scope, setScope] = useState<EditableScope>("global");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftContent, setDraftContent] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -95,6 +98,46 @@ export function MemorySettings() {
       await refresh();
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), { variant: "error" });
+    }
+  };
+
+  const startEdit = (entry: MemoryEntry) => {
+    setEditingId(entry.id);
+    setDraftTitle(entry.title);
+    setDraftContent(entry.content);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setDraftTitle("");
+    setDraftContent("");
+  };
+
+  /**
+   * Editing keeps the entry's identity: the id, its scope and its mount state
+   * stay as they are, and only the title and content are replaced.
+   */
+  const saveEdit = async (entry: MemoryEntry) => {
+    const trimmed = draftContent.trim();
+    if (!trimmed) return;
+    setSaving(true);
+    try {
+      await api.saveMemory({
+        id: entry.id,
+        title: draftTitle.trim(),
+        content: trimmed,
+        keywords: entry.keywords,
+        scope: entry.scope,
+        ...(entry.scope === "project" && projectPath ? { projectPath } : {}),
+        source: entry.source,
+      });
+      cancelEdit();
+      await refresh();
+      showToast(t("project.memorySaved"), { variant: "success" });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), { variant: "error" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -183,42 +226,92 @@ export function MemorySettings() {
             <span />
           </SettingsRow>
         ) : (
-          entries.map((entry) => (
-            <SettingsRow
-              key={entry.id}
-              title={entry.title || scopeLabel(entry.scope)}
-              detail={
-                <span>
-                  {scopeLabel(entry.scope)} ·{" "}
-                  {entry.source === "agent"
-                    ? t("settings.memorySourceAgent")
-                    : t("settings.memorySourceUser")}
-                  {entry.useCount > 0
-                    ? ` · ${t("settings.memoryHits", { count: entry.useCount })}`
-                    : ""}
-                  {entry.lastUsedAt
-                    ? ` · ${t("settings.memoryLastHit")} ${formatLastHit(entry.lastUsedAt)}`
-                    : ""}
-                  {entry.content ? ` · ${entry.content.slice(0, 80)}` : ""}
-                </span>
-              }
-            >
-              <>
-                <SettingsToggle
-                  checked={entry.enabled}
-                  label={`${t("settings.memoryMount")} ${entry.title || scopeLabel(entry.scope)}`}
-                  onChange={() => void toggle(entry)}
-                />
-                <TooltipButton
-                  className="settings-icon-button"
-                  tooltip={t("project.memoryRemove")}
-                  onClick={() => void remove(entry)}
-                >
-                  <IconTrash size={14} aria-hidden />
-                </TooltipButton>
-              </>
-            </SettingsRow>
-          ))
+          entries.map((entry) =>
+            editingId === entry.id ? (
+              <SettingsRow
+                key={entry.id}
+                title={t("project.memoryEdit")}
+                detail={
+                  <div className="settings-stack">
+                    <Input
+                      value={draftTitle}
+                      onChange={(event) => setDraftTitle(event.target.value)}
+                      placeholder={t("project.memoryEntryTitle")}
+                      aria-label={t("project.memoryEntryTitle")}
+                      maxLength={200}
+                    />
+                    <Textarea
+                      value={draftContent}
+                      onChange={(event) => setDraftContent(event.target.value)}
+                      placeholder={t("project.memoryEntryContent")}
+                      aria-label={t("project.memoryEntryContent")}
+                      rows={3}
+                    />
+                  </div>
+                }
+              >
+                <>
+                  <TooltipButton
+                    className="settings-icon-button"
+                    tooltip={t("common.save")}
+                    disabled={saving || !draftContent.trim()}
+                    onClick={() => void saveEdit(entry)}
+                  >
+                    <IconCheck size={14} aria-hidden />
+                  </TooltipButton>
+                  <TooltipButton
+                    className="settings-icon-button"
+                    tooltip={t("common.cancel")}
+                    onClick={cancelEdit}
+                  >
+                    <IconClose size={14} aria-hidden />
+                  </TooltipButton>
+                </>
+              </SettingsRow>
+            ) : (
+              <SettingsRow
+                key={entry.id}
+                title={entry.title || scopeLabel(entry.scope)}
+                detail={
+                  <span>
+                    {scopeLabel(entry.scope)} ·{" "}
+                    {entry.source === "agent"
+                      ? t("settings.memorySourceAgent")
+                      : t("settings.memorySourceUser")}
+                    {entry.useCount > 0
+                      ? ` · ${t("settings.memoryHits", { count: entry.useCount })}`
+                      : ""}
+                    {entry.lastUsedAt
+                      ? ` · ${t("settings.memoryLastHit")} ${formatLastHit(entry.lastUsedAt)}`
+                      : ""}
+                    {entry.content ? ` · ${entry.content.slice(0, 80)}` : ""}
+                  </span>
+                }
+              >
+                <>
+                  <SettingsToggle
+                    checked={entry.enabled}
+                    label={`${t("settings.memoryMount")} ${entry.title || scopeLabel(entry.scope)}`}
+                    onChange={() => void toggle(entry)}
+                  />
+                  <TooltipButton
+                    className="settings-icon-button"
+                    tooltip={t("project.memoryEdit")}
+                    onClick={() => startEdit(entry)}
+                  >
+                    <IconPencil size={14} aria-hidden />
+                  </TooltipButton>
+                  <TooltipButton
+                    className="settings-icon-button"
+                    tooltip={t("project.memoryRemove")}
+                    onClick={() => void remove(entry)}
+                  >
+                    <IconTrash size={14} aria-hidden />
+                  </TooltipButton>
+                </>
+              </SettingsRow>
+            ),
+          )
         )}
       </SettingsCard>
     </div>

@@ -2454,6 +2454,7 @@ sklm: {
     memoryEmpty: "Henüz bellek yok",
     memoryEntryTitle: "Bellek başlığı",
     memoryEntryContent: "Bu proje neyi hatırlamalı?",
+    memoryEdit: "Anıyı düzenle",
     memoryRemove: "Belleği kaldır",
     memoryHint: "Bu projedeki sohbetlerde kullanılır. Kısa ve gerçeğe dayalı tutun.",
     memorySave: "Belleği kaydet",
