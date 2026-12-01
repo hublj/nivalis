@@ -17,6 +17,7 @@ import {
   type SidebarMenuActionItem,
 } from "../../lib/sidebar-menu";
 import { WorktreeMergeDialog } from "./WorktreeMergeDialog";
+import { WorktreeOverviewDialog } from "./WorktreeOverviewDialog";
 import { WorktreeSetupCommandDialog, WorktreeSetupLogDialog } from "./WorktreeSetupDialogs";
 import {
   createIsolatedSession,
@@ -126,6 +127,16 @@ export function useWorktreeProjectMenuItems({
       onSelect: () => {
         onDone();
         open({ kind: "setupCommand", projectPath, projectName });
+      },
+    }),
+    sidebarMenuAction({
+      id: "worktree-overview",
+      label: t("worktree.overviewMenu"),
+      icon: <IconFolderOpen size={14} />,
+      title: t("worktree.overviewMenu"),
+      onSelect: () => {
+        onDone();
+        open({ kind: "overview", projectPath, projectName });
       },
     }),
   ];
@@ -374,6 +385,15 @@ export function WorktreeDialogs() {
   }
   if (dialog.kind === "setupLog") {
     return <WorktreeSetupLogDialog sessionId={dialog.sessionId} title={dialog.title} onClose={close} />;
+  }
+  if (dialog.kind === "overview") {
+    return (
+      <WorktreeOverviewDialog
+        projectPath={dialog.projectPath}
+        projectName={dialog.projectName}
+        onClose={close}
+      />
+    );
   }
   return (
     <WorktreeSetupCommandDialog

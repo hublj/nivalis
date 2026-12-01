@@ -198,6 +198,8 @@ export const IPC = {
     sessionDelete: "xueer/session/delete",
     /** Isolated sessions in git worktrees (ADR 0329). */
     worktreeProbe: "xueer/worktree/probe",
+    /** Read-only list of the project's checkouts, for the worktree overview. */
+    worktreeList: "xueer/worktree/list",
     worktreePreview: "xueer/worktree/preview",
     worktreeMerge: "xueer/worktree/merge",
     worktreePendingWork: "xueer/worktree/pendingWork",

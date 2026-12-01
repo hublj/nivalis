@@ -1,6 +1,18 @@
 export const en = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "Show all worktrees",
+    overviewTitle: "Worktrees of {{name}}",
+    overviewSubtitle: "{{count}} checkouts",
+    overviewLoading: "Reading…",
+    overviewError: "Could not read the worktree list",
+    overviewEmpty: "This project has a single checkout",
+    overviewRetry: "Read again",
+    overviewClose: "Close",
+    overviewDetached: "detached HEAD",
+    overviewClean: "clean",
+    overviewDirty: "{{count}} uncommitted",
+    overviewMissing: "folder is gone",
     newIsolatedSession: "New isolated session",
     uncommittedNotIncluded: "Uncommitted changes in the project are not included in the isolated session.",
     reveal: "Show worktree folder",

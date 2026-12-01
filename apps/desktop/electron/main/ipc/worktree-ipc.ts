@@ -48,6 +48,11 @@ export function registerWorktreeIpc({
     host().call("worktree.probe", { projectPath: requiredText(input, "projectPath") }),
   );
 
+  // Read-only: the overview lists the project's checkouts for the reader.
+  registrar.handle(IPC.invoke.worktreeList, async (input: unknown) =>
+    host().call("worktree.list", { projectPath: requiredText(input, "projectPath") }),
+  );
+
   registrar.handle(IPC.invoke.worktreePreview, async (input: unknown) => {
     const result = await host().call<{ preview: unknown }>("worktree.preview", {
       sessionId: requiredText(input, "sessionId"),

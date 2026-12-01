@@ -7,6 +7,7 @@ pub mod git;
 pub mod include;
 pub mod lifecycle;
 pub mod merge;
+pub mod overview;
 pub mod probe;
 pub mod registry;
 pub mod remove;
@@ -14,6 +15,8 @@ mod repo_lock;
 
 #[cfg(test)]
 pub(crate) mod test_support;
+#[cfg(test)]
+mod overview_tests;
 
 use git::GitError;
 use probe::ProbeError;

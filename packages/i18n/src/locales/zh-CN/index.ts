@@ -3,6 +3,18 @@ import { en, type EnglishCatalog } from "../en/index.js";
 export const zhCN = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "查看所有工作树",
+    overviewTitle: "{{name}} 的工作树",
+    overviewSubtitle: "共 {{count}} 个检出目录",
+    overviewLoading: "正在读取…",
+    overviewError: "读取失败",
+    overviewEmpty: "这个项目只有一个检出目录",
+    overviewRetry: "重新读取",
+    overviewClose: "关闭",
+    overviewDetached: "游离 HEAD",
+    overviewClean: "干净",
+    overviewDirty: "{{count}} 个文件未提交",
+    overviewMissing: "文件夹已不存在",
     newIsolatedSession: "新建隔离会话",
     uncommittedNotIncluded: "项目中未提交的改动不会带入隔离会话。",
     reveal: "显示 worktree 文件夹",

@@ -3,6 +3,18 @@ import { en, type EnglishCatalog } from "../en/index.js";
 export const tr = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "Tüm worktree'leri göster",
+    overviewTitle: "{{name}} worktree'leri",
+    overviewSubtitle: "{{count}} checkout",
+    overviewLoading: "Okunuyor…",
+    overviewError: "Worktree listesi okunamadı",
+    overviewEmpty: "Bu projede tek checkout var",
+    overviewRetry: "Yeniden oku",
+    overviewClose: "Kapat",
+    overviewDetached: "ayrık HEAD",
+    overviewClean: "temiz",
+    overviewDirty: "{{count}} işlenmemiş",
+    overviewMissing: "klasör yok",
     newIsolatedSession: "Yeni yalıtılmış oturum",
     uncommittedNotIncluded: "Projedeki commit edilmemiş değişiklikler yalıtılmış oturuma dahil edilmez.",
     reveal: "Worktree klasörünü göster",

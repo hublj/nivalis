@@ -3,6 +3,18 @@ import { en, type EnglishCatalog } from "../en/index.js";
 export const ptBR = {
   worktree: {
     menu: { group: "Git" },
+    overviewMenu: "Mostrar todas as worktrees",
+    overviewTitle: "Worktrees de {{name}}",
+    overviewSubtitle: "{{count}} checkouts",
+    overviewLoading: "Lendo…",
+    overviewError: "Não foi possível ler a lista de worktrees",
+    overviewEmpty: "Este projeto tem apenas um checkout",
+    overviewRetry: "Ler novamente",
+    overviewClose: "Fechar",
+    overviewDetached: "HEAD destacado",
+    overviewClean: "limpo",
+    overviewDirty: "{{count}} não confirmados",
+    overviewMissing: "a pasta não existe mais",
     newIsolatedSession: "Nova sessão isolada",
     uncommittedNotIncluded: "Alterações não confirmadas do projeto não são incluídas na sessão isolada.",
     reveal: "Mostrar pasta do worktree",
