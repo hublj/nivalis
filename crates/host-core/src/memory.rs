@@ -701,33 +701,56 @@ pub(crate) fn execute_memory_tool(
                 .ok_or_else(|| anyhow!("content required"))?;
             let title = args.get("title").and_then(Value::as_str).unwrap_or("");
             let keywords = args.get("keywords").and_then(Value::as_str);
+            let target_id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|id| !id.is_empty());
+            // A save that names an existing entry edits it in place: the id
+            // stays, and the entry keeps its original scope and mount state
+            // unless the caller states otherwise. A save without a known id
+            // still creates an unmounted entry, exactly as before.
+            let existing = match target_id {
+                Some(id) => load_entries(db)?.into_iter().find(|entry| entry.id == id),
+                None => None,
+            };
+            let is_edit = existing.is_some();
             let default_scope = if project_path.is_some() {
                 "project"
             } else {
                 "global"
             };
-            let scope = args
-                .get("scope")
-                .and_then(Value::as_str)
-                .unwrap_or(default_scope);
+            let scope_arg = args.get("scope").and_then(Value::as_str);
+            let inherited_scope = existing.as_ref().map(|entry| entry.scope.as_str());
+            let scope = match (scope_arg, inherited_scope) {
+                (Some(explicit), _) => explicit,
+                (None, Some(inherited)) => inherited,
+                (None, None) => default_scope,
+            };
             let record = save_memory(
                 db,
                 MemorySaveInput {
-                    id: None,
+                    id: target_id,
                     title,
                     content,
                     keywords,
                     scope,
                     project_path: project_path.as_deref(),
                     session_id: Some(session_id),
-                    enabled: Some(false),
+                    enabled: if is_edit { None } else { Some(false) },
                     source: "agent",
                 },
             )?;
+            let mounted_after = record.enabled;
             Ok(json!({
                 "entry": record,
-                "mounted": false,
-                "hint": "Saved as unmounted. The user must mount it on the Memory settings page before it is injected on every turn.",
+                "updated": is_edit,
+                "mounted": mounted_after,
+                "hint": if is_edit {
+                    "Updated in place: the memory id and its mount state are unchanged."
+                } else {
+                    "Saved as unmounted. The user must mount it on the Memory settings page before it is injected on every turn."
+                },
             }))
         }
         "MemoryDelete" => {
@@ -971,6 +994,70 @@ mod tests {
         assert!(delete_memory(&db, &entry.id).unwrap());
         assert!(!delete_memory(&db, &entry.id).unwrap());
         assert!(list_memories(&db, None, None, true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn saving_with_an_existing_id_rewrites_in_place() {
+        let db = test_db();
+        let entry = save(&db, "Rule", "Prefer pnpm.", "global");
+        let mounted = set_memory_enabled(&db, &entry.id, true).unwrap();
+        assert!(mounted.enabled);
+
+        let updated = save_memory(
+            &db,
+            MemorySaveInput {
+                id: Some(&entry.id),
+                title: "Rule v2",
+                content: "Prefer pnpm everywhere.",
+                keywords: Some("package manager"),
+                scope: "global",
+                project_path: None,
+                session_id: None,
+                enabled: None,
+                source: "agent",
+            },
+        )
+        .unwrap();
+
+        let all = list_memories(&db, None, None, true).unwrap();
+        assert_eq!(all.len(), 1, "editing must not add a second entry");
+        assert_eq!(updated.id, entry.id, "the id survives an edit");
+        assert_eq!(updated.title, "Rule v2");
+        assert_eq!(updated.content, "Prefer pnpm everywhere.");
+        assert_eq!(
+            updated.created_at, entry.created_at,
+            "creation time is kept"
+        );
+        assert!(
+            updated.enabled,
+            "an edit must not unmount an entry that the user mounted"
+        );
+    }
+
+    #[test]
+    fn saving_with_an_unknown_id_creates_an_unmounted_entry() {
+        let db = test_db();
+        let record = save_memory(
+            &db,
+            MemorySaveInput {
+                id: Some("missing-id"),
+                title: "",
+                content: "New rule.",
+                keywords: None,
+                scope: "global",
+                project_path: None,
+                session_id: None,
+                // The agent tool passes Some(false) for any save that is not an
+                // edit, so an unknown id lands as a new unmounted entry.
+                enabled: Some(false),
+                source: "agent",
+            },
+        )
+        .unwrap();
+
+        assert_eq!(record.id, "missing-id");
+        assert!(!record.enabled, "a newly created entry starts unmounted");
+        assert_eq!(list_memories(&db, None, None, true).unwrap().len(), 1);
     }
 
     #[test]

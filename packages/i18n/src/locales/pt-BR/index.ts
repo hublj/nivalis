@@ -2414,6 +2414,7 @@ export const ptBR = {
     memoryEmpty: "Nenhuma memória ainda",
     memoryEntryTitle: "Título da memória",
     memoryEntryContent: "O que este projeto deve lembrar?",
+    memoryEdit: "Editar memória",
     memoryRemove: "Excluir memória",
     memoryHint: "Usada nas conversas deste projeto. Seja breve e objetivo.",
     memorySave: "Salvar memória",

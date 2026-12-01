@@ -2438,6 +2438,7 @@ sklm: {
     memoryEmpty: "还没有记忆",
     memoryEntryTitle: "记忆标题",
     memoryEntryContent: "这个项目应该记住什么？",
+    memoryEdit: "编辑记忆",
     memoryRemove: "删除记忆",
     memoryHint: "会用于此项目的聊天。请保持简洁、客观。",
     memorySave: "保存记忆",

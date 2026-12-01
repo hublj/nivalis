@@ -2443,6 +2443,7 @@ sklm: {
     "memoryEmpty": "Noch kein Speicher",
     "memoryEntryTitle": "Speichertitel",
     "memoryEntryContent": "Was soll sich dieses Projekt merken?",
+    "memoryEdit": "Erinnerung bearbeiten",
     "memoryRemove": "Speicher entfernen",
     "memoryHint": "Wird in Chats dieses Projekts verwendet. Halten Sie ihn kurz und sachlich.",
     "memorySave": "Speicher sichern",

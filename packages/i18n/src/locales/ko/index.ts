@@ -2460,6 +2460,7 @@ sklm: {
     memoryEmpty: "아직 메모리 없음",
     memoryEntryTitle: "메모리 제목",
     memoryEntryContent: "이 프로젝트가 기억해야 할 내용은 무엇인가요?",
+    memoryEdit: "기억 편집",
     memoryRemove: "메모리 삭제",
     memoryHint: "이 프로젝트의 채팅에 사용됩니다. 간결하고 사실적으로 작성하세요.",
     memorySave: "메모리 저장",

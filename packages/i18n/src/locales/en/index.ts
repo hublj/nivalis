@@ -2470,6 +2470,7 @@ sklm: {
     memoryEmpty: "No memories yet",
     memoryEntryTitle: "Memory title",
     memoryEntryContent: "What should this project remember?",
+    memoryEdit: "Edit memory",
     memoryRemove: "Remove memory",
     memoryHint: "Used in chats in this project. Keep it concise and factual.",
     memorySave: "Save memory",
