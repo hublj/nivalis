@@ -5309,13 +5309,12 @@ async fn handle_request(
                 // action treat both the same way. The exit status is not
                 // consulted: a command that failed halfway still wrote what it
                 // wrote, and that is precisely what the reader must see.
-                if let (Some(baseline), Some(root)) = (bash_baseline.as_ref(), ws_path.as_deref()) {
+                if let Some(baseline) = bash_baseline.as_ref() {
                     let changes = bash_review::collect(
                         &crate::session_worktrees::git::GitRunner::default(),
                         &data_dir,
                         &p.session_id,
                         &p.tool_call_id,
-                        root,
                         baseline,
                     )
                     .await;

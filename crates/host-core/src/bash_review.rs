@@ -11,7 +11,7 @@
 //! working tree to a commit object without touching it, and the later diff is
 //! precisely "what this command changed".
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::review::{self, ReviewChange};
 use crate::session_worktrees::git::GitRunner;
@@ -24,6 +24,10 @@ pub struct Baseline {
     /// Unfinished files that already existed, so a pre-existing untracked file
     /// is not reported as this command's creation.
     untracked: Vec<String>,
+    /// Repository root. A session may be rooted in a subdirectory, and git
+    /// resolves both a diff path and a `show` path against this root, so every
+    /// command and every read here uses it instead of the session root.
+    repo_root: PathBuf,
 }
 
 /// Take the before-picture. `None` means "cannot compare here": not a
@@ -37,20 +41,34 @@ pub async fn baseline(git: &GitRunner, root: &Path) -> Option<Baseline> {
     if inside.trim() != "true" {
         return None;
     }
+    let repo_root = git
+        .run(root, &["rev-parse", "--show-toplevel"])
+        .await
+        .ok()?
+        .trim()
+        .to_string();
+    if repo_root.is_empty() {
+        return None;
+    }
+    let repo_root = PathBuf::from(repo_root);
     // An unborn HEAD has nothing to diff against; `stash create` would still
     // succeed but the marker would be empty and every later read would fail.
-    git.run(root, &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
+    git.run(&repo_root, &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
         .await
         .ok()?;
     let marker = git
-        .run(root, &["stash", "create"])
+        .run(&repo_root, &["stash", "create"])
         .await
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "HEAD".to_string());
-    let untracked = untracked_paths(git, root).await;
-    Some(Baseline { marker, untracked })
+    let untracked = untracked_paths(git, &repo_root).await;
+    Some(Baseline {
+        marker,
+        untracked,
+        repo_root,
+    })
 }
 
 /// Every file this command changed since `baseline`, recorded as review
@@ -61,13 +79,13 @@ pub async fn collect(
     data_dir: &Path,
     session_id: &str,
     message_id: &str,
-    root: &Path,
     baseline: &Baseline,
 ) -> Vec<ReviewChange> {
+    let repo_root = baseline.repo_root.as_path();
     let mut paths: Vec<String> = Vec::new();
     if let Ok(output) = git
         .run(
-            root,
+            repo_root,
             &[
                 "diff",
                 "--name-only",
@@ -86,8 +104,8 @@ pub async fn collect(
         }
     }
     // New files are invisible to `git diff` until they are staged, so the
-    // untracked list supplies them — minus whatever was already there.
-    for path in untracked_paths(git, root).await {
+    // untracked list supplies them - minus whatever was already there.
+    for path in untracked_paths(git, repo_root).await {
         if !baseline.untracked.contains(&path) && !paths.contains(&path) {
             paths.push(path);
         }
@@ -99,13 +117,13 @@ pub async fn collect(
             continue;
         }
         let before = git
-            .run(root, &["show", &format!("{}:{}", baseline.marker, path)])
+            .run(repo_root, &["show", &format!("{}:{}", baseline.marker, path)])
             .await
             .ok()
             // git stores LF; the working tree may not. Normalising both sides
             // keeps a line-ending convention from reading as a whole-file edit.
             .map(|text| text.replace('\r', ""));
-        let after = std::fs::read(root.join(&path))
+        let after = std::fs::read(repo_root.join(&path))
             .ok()
             .and_then(|bytes| String::from_utf8(bytes).ok())
             .map(|text| text.replace('\r', ""));
@@ -118,7 +136,7 @@ pub async fn collect(
             data_dir,
             session_id,
             message_id,
-            root,
+            repo_root,
             &path,
             before.as_deref(),
             after.as_deref(),

@@ -70,7 +70,7 @@ async fn a_shell_edit_keeps_its_lines() {
 
     std::fs::write(dir.path().join("notes.md"), "one\nTWO\nthree\n").unwrap();
 
-    let changes = collect(&git, data.path(), "session", "call", dir.path(), &before).await;
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
     assert_eq!(changes.len(), 1, "one file changed");
     let value = serde_json::to_value(&changes[0]).unwrap();
     assert_eq!(value["path"], "notes.md");
@@ -101,7 +101,7 @@ async fn a_shell_creation_is_an_addition() {
 
     std::fs::write(dir.path().join("fresh.md"), "alpha\nbeta\n").unwrap();
 
-    let changes = collect(&git, data.path(), "session", "call", dir.path(), &before).await;
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
     assert_eq!(changes.len(), 1);
     let value = serde_json::to_value(&changes[0]).unwrap();
     assert_eq!(value["path"], "fresh.md");
@@ -122,7 +122,7 @@ async fn a_shell_deletion_keeps_its_lines() {
 
     std::fs::remove_file(dir.path().join("notes.md")).unwrap();
 
-    let changes = collect(&git, data.path(), "session", "call", dir.path(), &before).await;
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
     assert_eq!(changes.len(), 1);
     let value = serde_json::to_value(&changes[0]).unwrap();
     assert_eq!(value["status"], "deleted");
@@ -140,7 +140,7 @@ async fn a_quiet_command_records_nothing() {
     let git = GitRunner::default();
     let before = baseline(&git, dir.path()).await.expect("repository");
 
-    let changes = collect(&git, data.path(), "session", "call", dir.path(), &before).await;
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
     assert!(changes.is_empty(), "a read-only command leaves no record");
 }
 
@@ -159,7 +159,7 @@ async fn an_existing_untracked_file_is_not_claimed() {
     // present before the call and must not be claimed by it.
     std::fs::write(dir.path().join("notes.md"), "one\ntwo\nthree\nfour\n").unwrap();
 
-    let changes = collect(&git, data.path(), "session", "call", dir.path(), &before).await;
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
     assert_eq!(changes.len(), 1);
     let value = serde_json::to_value(&changes[0]).unwrap();
     assert_eq!(value["path"], "notes.md");
@@ -172,4 +172,32 @@ async fn a_plain_folder_has_no_baseline() {
     }
     let dir = tempfile::tempdir().unwrap();
     assert!(baseline(&GitRunner::default(), dir.path()).await.is_none());
+}
+
+#[tokio::test]
+async fn a_subdirectory_session_reports_repository_paths() {
+    if !git_available() {
+        return;
+    }
+    // A session may be rooted in a subdirectory of the repository. Paths must
+    // still be repository-relative, or a diff path and a `show` path name two
+    // different files and the panel invents a deletion.
+    let dir = repository();
+    let nested = dir.path().join("apps");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("readme.md"), "outer\n").unwrap();
+    run_git(dir.path(), &["add", "-A"]);
+    run_git(dir.path(), &["commit", "-q", "-m", "nested"]);
+    let data = tempfile::tempdir().unwrap();
+    let git = GitRunner::default();
+
+    let before = baseline(&git, &nested).await.expect("repository");
+    std::fs::write(nested.join("readme.md"), "outer\ninner\n").unwrap();
+
+    let changes = collect(&git, data.path(), "session", "call", &before).await;
+    assert_eq!(changes.len(), 1, "only the edited file is reported");
+    let value = serde_json::to_value(&changes[0]).unwrap();
+    assert_eq!(value["path"], "apps/readme.md");
+    assert_eq!(value["status"], "modified");
+    assert_eq!(value["additions"], 1);
 }
