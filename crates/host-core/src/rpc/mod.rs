@@ -33,6 +33,8 @@ mod plugin_reviews_rpc_tests;
 #[cfg(test)]
 mod review_rpc_tests;
 #[cfg(test)]
+mod bash_review_rpc_tests;
+#[cfg(test)]
 mod visualization_tests;
 
 use std::io::{self, BufRead, BufReader as StdBufReader, Read, Write};
@@ -56,6 +58,7 @@ use crate::plans;
 use crate::plugin_sessions;
 use crate::plugin_usage;
 use crate::providers::{self, DiscoveredModelInput, ProviderCreateInput, ProviderUpdateInput};
+use crate::bash_review;
 use crate::review;
 use crate::scratch;
 use crate::sessions::{self, UiMessage};
@@ -5191,6 +5194,29 @@ async fn handle_request(
                     });
                 }
 
+                // A shell command names no file, so its capture compares the
+                // working tree around the call. Any failure here loses only the
+                // capture; the command still runs. A backgrounded command is
+                // skipped: it returns before it writes anything, so the
+                // after-picture would compare the wrong two moments.
+                let bash_baseline = if p.tool_name == "Bash"
+                    && remote_workspace.is_none()
+                    && !p.run_in_background
+                {
+                    match ws_path.as_deref() {
+                        Some(root) => {
+                            bash_review::baseline(
+                                &crate::session_worktrees::git::GitRunner::default(),
+                                root,
+                            )
+                            .await
+                        }
+                        None => None,
+                    }
+                } else {
+                    None
+                };
+
                 let mut result = if p.tool_name == "TodoWrite" {
                     // The checklist body owns its own trusted-transport checks,
                     // the atomic write, and the after-commit notification.
@@ -5274,6 +5300,33 @@ async fn handle_request(
                         }
                     } else {
                         review::discard_change(pending);
+                    }
+                }
+
+                // Compare the working tree against the before-picture and hang
+                // every changed file on this tool message, exactly where a
+                // Write/Edit capture lives, so the work panel and the rollback
+                // action treat both the same way. The exit status is not
+                // consulted: a command that failed halfway still wrote what it
+                // wrote, and that is precisely what the reader must see.
+                if let Some(baseline) = bash_baseline.as_ref() {
+                    let changes = bash_review::collect(
+                        &crate::session_worktrees::git::GitRunner::default(),
+                        &data_dir,
+                        &p.session_id,
+                        &p.tool_call_id,
+                        baseline,
+                    )
+                    .await;
+                    if !changes.is_empty() {
+                        if let Some(object) = result.content.as_object_mut() {
+                            object.insert(
+                                "reviews".to_string(),
+                                serde_json::to_value(&changes).map_err(|error| {
+                                    rpc_err(1000, error.to_string(), "INTERNAL")
+                                })?,
+                            );
+                        }
                     }
                 }
 

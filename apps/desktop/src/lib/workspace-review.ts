@@ -6,7 +6,7 @@ import type {
   UiMessage,
 } from "@xueer/shared";
 
-const REVIEW_CHANGE_TOOLS = new Set(["Write", "Edit"]);
+const REVIEW_CHANGE_TOOLS = new Set(["Write", "Edit", "Bash"]);
 const REVIEW_CHANGE_STATUSES = new Set<ReviewChangeStatus>([
   "added",
   "modified",
@@ -79,18 +79,8 @@ function parseHunks(value: unknown): DiffHunk[] {
  * Read the durable change record embedded in one successful tool message.
  * The message owns this evidence; no current Git state is consulted.
  */
-export function reviewChangeFromMessage(message: UiMessage): ReviewChange | null {
-  if (
-    message.role !== "tool" ||
-    message.toolStatus !== "success" ||
-    !REVIEW_CHANGE_TOOLS.has(message.toolName || "")
-  ) {
-    return null;
-  }
-
-  const details = toolResultDetails(message);
-  if (!details || !["workspace", "scratch", "external", "visualization"].includes(String(details.root))) return null;
-  const review = recordValue(details.review);
+function parseReviewChange(value: unknown): ReviewChange | null {
+  const review = recordValue(value);
   if (!review || review.version !== 1) return null;
 
   const snapshotId = nonEmptyString(review.snapshotId);
@@ -135,13 +125,44 @@ export function reviewChangeFromMessage(message: UiMessage): ReviewChange | null
   };
 }
 
+/**
+ * Read every durable change record embedded in one successful tool message.
+ * A `Write`/`Edit` message owns exactly one (`review`); a shell command owns
+ * the list of files it changed (`reviews`), which is the only way an edit made
+ * from the command line can reach the work panel at all.
+ */
+export function reviewChangesFromMessage(message: UiMessage): ReviewChange[] {
+  if (
+    message.role !== "tool" ||
+    message.toolStatus !== "success" ||
+    !REVIEW_CHANGE_TOOLS.has(message.toolName || "")
+  ) {
+    return [];
+  }
+  const details = toolResultDetails(message);
+  if (!details) return [];
+  const list = Array.isArray(details.reviews) ? details.reviews : [];
+  // A tool-owned capture names the tool root it landed in; a shell capture
+  // names none, so an empty list still has to pass the root check.
+  const rooted = ["workspace", "scratch", "external", "visualization"].includes(
+    String(details.root),
+  );
+  if (list.length === 0 && !rooted) return [];
+  return [details.review, ...list]
+    .map((value) => parseReviewChange(value))
+    .filter((change): change is ReviewChange => change !== null);
+}
+
+export function reviewChangeFromMessage(message: UiMessage): ReviewChange | null {
+  return reviewChangesFromMessage(message)[0] ?? null;
+}
+
 export function reviewChangesFromMessages(
   messages: UiMessage[],
 ): ReviewChangeEntry[] {
-  return messages.flatMap((message) => {
-    const change = reviewChangeFromMessage(message);
-    return change ? [{ message, change }] : [];
-  });
+  return messages.flatMap((message) =>
+    reviewChangesFromMessage(message).map((change) => ({ message, change })),
+  );
 }
 
 export function summarizeReviewChanges(

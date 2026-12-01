@@ -500,6 +500,17 @@ fn make_preview(
     let Ok(after) = String::from_utf8(after) else {
         return (true, false, 0, 0, Vec::new());
     };
+    preview_from_text(&before, &after)
+}
+
+/// The text half of [`make_preview`], shared with callers that already hold
+/// both images. A shell command never names the file it wrote, so its capture
+/// compares the working tree around the call and hands the two texts here
+/// instead of a path pair.
+pub(crate) fn preview_from_text(
+    before: &str,
+    after: &str,
+) -> (bool, bool, usize, usize, Vec<ReviewDiffHunk>) {
     let before_lines: Vec<String> = before.lines().map(str::to_string).collect();
     let after_lines: Vec<String> = after.lines().map(str::to_string).collect();
     if before_lines.len() > MAX_DIFF_LINES || after_lines.len() > MAX_DIFF_LINES {
@@ -580,6 +591,86 @@ pub fn finalize_change(pending: &PendingChange) -> Result<ReviewChange> {
         binary,
         truncated,
         reversible,
+    })
+}
+
+/// Record one file that a shell command changed.
+///
+/// The command named no path, so the caller compares the working tree around
+/// the call and hands both images in. The record still lands in the same
+/// per-session snapshot store as a `Write`/`Edit` capture, so the work panel,
+/// retention and rollback all keep working without a second code path.
+pub fn record_external_change(
+    data_dir: &Path,
+    session_id: &str,
+    message_id: &str,
+    root: &Path,
+    relative: &str,
+    before: Option<&str>,
+    after: Option<&str>,
+) -> Result<ReviewChange> {
+    let snapshot_id = Uuid::new_v4().to_string();
+    let dir = snapshot_dir(data_dir, session_id, &snapshot_id)?;
+    fs::create_dir_all(&dir)?;
+    // The before image is kept so the row can be rolled back exactly like a
+    // tool-owned edit. An oversized image stays reviewable but not reversible.
+    let before_saved = match before {
+        Some(text) if text.len() as u64 <= MAX_SNAPSHOT_BYTES => {
+            fs::write(before_path(&dir), text.as_bytes())?;
+            true
+        }
+        _ => false,
+    };
+    let (binary, truncated, additions, deletions, hunks) =
+        preview_from_text(before.unwrap_or_default(), after.unwrap_or_default());
+    let status = match (before.is_some(), after.is_some()) {
+        (false, true) => ReviewChangeStatus::Added,
+        (true, false) => ReviewChangeStatus::Deleted,
+        _ => ReviewChangeStatus::Modified,
+    };
+    let operation = match status {
+        ReviewChangeStatus::Added => ReviewChangeOperation::Write,
+        ReviewChangeStatus::Deleted => ReviewChangeOperation::Delete,
+        ReviewChangeStatus::Modified => ReviewChangeOperation::Edit,
+    };
+    let root_text = root
+        .canonicalize()
+        .unwrap_or_else(|_| root.to_path_buf())
+        .to_string_lossy()
+        .into_owned();
+    let digest = |text: &str| hex::encode(Sha256::digest(text.as_bytes()));
+    let meta = SnapshotMeta {
+        version: 1,
+        session_id: session_id.to_string(),
+        message_id: message_id.to_string(),
+        path: relative.to_string(),
+        root: Some(root_text.clone()),
+        context_saved: false,
+        context_unavailable: None,
+        operation,
+        before_exists: before.is_some(),
+        before_hash: before.map(digest),
+        after_exists: after.is_some(),
+        after_hash: after.map(digest),
+        reversible: before_saved && after.is_some(),
+        state: ReviewChangeState::Active,
+    };
+    write_meta(&metadata_path(&dir), &meta)?;
+    Ok(ReviewChange {
+        version: 1,
+        snapshot_id,
+        message_id: message_id.to_string(),
+        path: relative.to_string(),
+        root: Some(root_text),
+        operation,
+        status,
+        state: ReviewChangeState::Active,
+        additions,
+        deletions,
+        hunks,
+        binary,
+        truncated,
+        reversible: meta.reversible,
     })
 }
 

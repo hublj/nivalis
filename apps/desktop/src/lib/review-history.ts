@@ -1,5 +1,5 @@
 import type { DiffHunk, DiffLine, ReviewChangesPage, ReviewHistoryChange } from "@xueer/shared";
-import { reviewChangeFromMessage, type ReviewChangeEntry } from "./workspace-review.ts";
+import { reviewChangesFromMessage, type ReviewChangeEntry } from "./workspace-review.ts";
 
 export type NumberedReviewLine = DiffLine & { oldLine: number | null; newLine: number | null };
 export function numberedReviewHunks(hunks: readonly DiffHunk[]): { header: string; lines: NumberedReviewLine[] }[] {
@@ -41,20 +41,22 @@ export function reviewFilePathLabel(path: string): string {
 export function groupReviewFiles(rows: readonly ReviewHistoryChange[]): ReviewFileGroup[] {
   const groups = new Map<string, ReviewFileGroup>(), seen = new Set<string>();
   for (const row of rows) {
-    const change = reviewChangeFromMessage(row.message);
-    if (!change || seen.has(change.snapshotId)) continue;
-    seen.add(change.snapshotId);
-    const root = row.root ?? change.root;
-    // Missing legacy worktree provenance must not collapse into the parent root.
-    const identity = root ?? (row.message.parentToolCallId ? `unknown:${row.message.parentToolCallId}` : "workspace");
-    const id = JSON.stringify([identity, change.path]);
-    let group = groups.get(id);
-    if (!group) {
-      group = { id, path: change.path, root, entries: [], additions: 0, deletions: 0 };
-      groups.set(id, group);
+    // A shell command reports every file it changed on one message; a
+    // Write/Edit reports exactly one.
+    for (const change of reviewChangesFromMessage(row.message)) {
+      if (seen.has(change.snapshotId)) continue;
+      seen.add(change.snapshotId);
+      const root = row.root ?? change.root;
+      const identity = root ?? (row.message.parentToolCallId ? `unknown:${row.message.parentToolCallId}` : "workspace");
+      const id = JSON.stringify([identity, change.path]);
+      let group = groups.get(id);
+      if (!group) {
+        group = { id, path: change.path, root, entries: [], additions: 0, deletions: 0 };
+        groups.set(id, group);
+      }
+      group.entries.push({ message: row.message, change });
+      group.additions += change.additions; group.deletions += change.deletions;
     }
-    group.entries.push({ message: row.message, change });
-    group.additions += change.additions; group.deletions += change.deletions;
   }
   return [...groups.values()].filter(file => file.additions > 0 || file.deletions > 0);
 }

@@ -3,6 +3,9 @@ mod agent_capabilities;
 mod artifacts;
 mod audit;
 mod background_tasks;
+mod bash_review;
+#[cfg(test)]
+mod bash_review_test;
 mod computer;
 mod config_sync;
 mod data_relocation;
