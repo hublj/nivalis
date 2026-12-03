@@ -162,6 +162,66 @@ async fn commit_gate_blocks_secret_content_and_sensitive_file_names() {
 }
 
 #[tokio::test]
+async fn commit_gate_allows_ordinary_code_and_names_the_offending_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let git = HardenedGit::new();
+
+    // 正常代码行：曾经全部被当成密钥拦下。
+    std::fs::write(
+        repo.join("view.tsx"),
+        "export const View = ({ entry, sessionId }: Props) => (\n  <Row key={entry.id} sessionId={sessionId} />\n);\nconst session_id: &str = \"\";\n",
+    )
+    .unwrap();
+    let value = git_commit(
+        &git,
+        &repo,
+        &json!({ "message": "ordinary code", "files": ["view.tsx"] }),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("正常代码被误拦：{error}"));
+    assert_eq!(value["subject"], "ordinary code");
+
+    // 真密钥仍然要拦，并且报错要指出文件与行号。
+    std::fs::write(repo.join("config.rs"), "const API_KEY: &str = \"\";\nconst DB: &str = \"DB_PASSWORD=hunter2\";\n").unwrap();
+    let error = git_commit(
+        &git,
+        &repo,
+        &json!({ "message": "leak", "files": ["config.rs"] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(error.contains("config.rs:2"), "{error}");
+    assert!(!error.contains("hunter2"), "报错不能泄漏密钥原文：{error}");
+}
+
+#[tokio::test]
+async fn commit_gate_skips_the_allowlisted_certificate_fixtures() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = init_repo(dir.path());
+    let git = HardenedGit::new();
+    let fixtures = repo.join("scripts/e2e/fixtures/certificates");
+    std::fs::create_dir_all(&fixtures).unwrap();
+    std::fs::write(
+        fixtures.join("localhost-key.pem"),
+        "-----BEGIN PRIVATE KEY-----\nMIIBVAIBADANBgkqhkiG9w0BAQEFAASCAT4wggE6AgEAAkEA0test\n-----END PRIVATE KEY-----\n",
+    )
+    .unwrap();
+
+    let value = git_commit(
+        &git,
+        &repo,
+        &json!({
+            "message": "tests: refresh the localhost fixture",
+            "files": ["scripts/e2e/fixtures/certificates/localhost-key.pem"]
+        }),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("测试证书被误拦：{error}"));
+    assert_eq!(value["files"][0], "scripts/e2e/fixtures/certificates/localhost-key.pem");
+}
+
+#[tokio::test]
 async fn commit_requires_a_non_empty_bounded_message() {
     let dir = tempfile::tempdir().unwrap();
     let repo = init_repo(dir.path());
