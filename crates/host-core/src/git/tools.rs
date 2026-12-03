@@ -266,6 +266,62 @@ pub async fn git_add(
     Ok(json!({ "added": files }))
 }
 
+/// Lists the added diff lines the secret gate would block, as
+/// `file:line: redacted-snippet`, capped so a large diff stays readable. A
+/// bare refusal gave the model no way to tell a real key from an ordinary
+/// `session_id:` field, so every false positive ended in a Bash workaround.
+fn secret_findings(diff: &str) -> Vec<String> {
+    const MAX_FINDINGS: usize = 5;
+    const MAX_SNIPPET_CHARS: usize = 120;
+    let mut findings = Vec::new();
+    let mut file = String::new();
+    let mut line_number = 0usize;
+    for line in diff.lines() {
+        if let Some(rest) = line.strip_prefix("+++ ") {
+            let path = rest.trim();
+            file = path.strip_prefix("b/").unwrap_or(path).to_string();
+            line_number = 0;
+            continue;
+        }
+        if line.starts_with("@@") {
+            if let Some(plus) = line.split('+').nth(1) {
+                let start: String = plus.chars().take_while(|c| c.is_ascii_digit()).collect();
+                line_number = start.parse().unwrap_or(0);
+            }
+            continue;
+        }
+        if line.starts_with("---") {
+            continue;
+        }
+        if let Some(body) = line.strip_prefix('+') {
+            if secrets::contains_secret(body) {
+                findings.push(format!(
+                    "{file}:{line_number}: {}",
+                    snippet(&secrets::redact(body), MAX_SNIPPET_CHARS)
+                ));
+                if findings.len() >= MAX_FINDINGS {
+                    break;
+                }
+            }
+            line_number += 1;
+        } else if !line.starts_with('-') {
+            line_number += 1;
+        }
+    }
+    findings
+}
+
+/// Trims a finding to a readable length without cutting a UTF-8 character.
+fn snippet(text: &str, limit: usize) -> String {
+    let trimmed = text.trim();
+    if trimmed.chars().count() <= limit {
+        return trimmed.to_string();
+    }
+    let mut out: String = trimmed.chars().take(limit).collect();
+    out.push('…');
+    out
+}
+
 /// Freeze the index, screen the resulting tree, then move HEAD with a
 /// compare-and-swap. A changed fingerprint means somebody else wrote to the
 /// index or HEAD while the gate was running, so the commit is abandoned.
@@ -332,8 +388,11 @@ pub async fn git_commit(
             .file_name()
             .and_then(|value| value.to_str())
             .unwrap_or(name);
+        if secrets::allowlisted_fixture(name) {
+            continue;
+        }
         if secrets::sensitive_file_name(name) || secrets::sensitive_file_name(bare) {
-            return Err("检测到疑似敏感文件，已阻止提交".into());
+            return Err(format!("检测到疑似敏感文件，已阻止提交：{name}"));
         }
     }
 
@@ -341,10 +400,12 @@ pub async fn git_commit(
         .run_screened(dir, &["diff", base, &tree])
         .await
         .map_err(git_failure)?;
-    for line in diff.lines() {
-        if line.starts_with('+') && !line.starts_with("+++") && secrets::contains_secret(line) {
-            return Err("检测到疑似密钥内容，已阻止提交".into());
-        }
+    let findings = secret_findings(&diff);
+    if !findings.is_empty() {
+        return Err(format!(
+            "检测到疑似密钥内容，已阻止提交：{}",
+            findings.join("；")
+        ));
     }
 
     let tree_again = git

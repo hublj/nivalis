@@ -116,6 +116,15 @@ pub fn sensitive_file_name(name: &str) -> bool {
         .any(|ext| lower.ends_with(ext))
 }
 
+/// Test fixtures that `.gitignore` deliberately re-includes (see the
+/// `!scripts/e2e/fixtures/certificates/*.pem` exceptions). A self-signed
+/// localhost certificate used by the E2E suite carries no real secret, and
+/// blocking it made those two files impossible to commit at all.
+pub fn allowlisted_fixture(path: &str) -> bool {
+    let normalized = path.replace('\\', "/").to_lowercase();
+    normalized.starts_with("scripts/e2e/fixtures/certificates/") && normalized.ends_with(".pem")
+}
+
 // ---- credential key classification ----------------------------------------
 
 fn query_unescape(raw: &str) -> Option<String> {
@@ -199,7 +208,124 @@ fn credential_key(raw: &str) -> bool {
     folded
         .split(|b| !b.is_ascii_alphanumeric())
         .filter(|part| !part.is_empty())
-        .any(credential_word)
+        .any(|part| {
+            if !credential_word(part) {
+                return false;
+            }
+            // A bare `key` is an ordinary code field (a map key, a JSX
+            // `key=` prop), not a credential name. Compound names such as
+            // `api_key` / `secret_key` keep matching above.
+            !(folded == b"key" || folded == b"keys")
+        })
+}
+
+/// Whether a value following `name:` / `name=` is a literal credential
+/// instead of code. Treating every non-empty value as secret material is what
+/// blocked ordinary lines such as `key={entry.id}`, `session_id: &str`,
+/// `sessionId={sessionId}` and `const SIGNATURE = [137, 80, 78, 71]`.
+fn credential_literal(raw: &str, quoted: bool) -> bool {
+    let value = raw.trim().trim_matches(|c| c == '\'' || c == '"' || c == '`');
+    if value.len() < 6 {
+        return false;
+    }
+    // Values already masked by this module must survive a second pass.
+    if value == REDACTED || value.contains("**") {
+        return false;
+    }
+    const NOT_SECRET: &[&str] = &[
+        "none", "null", "nil", "true", "false", "undefined", "nan", "str", "string",
+        "number", "bool", "boolean", "unknown", "any", "vec", "option", "default",
+    ];
+    if NOT_SECRET.contains(&value.to_ascii_lowercase().as_str()) {
+        return false;
+    }
+    // Credentials are ASCII; localized UI copy is not.
+    if !value.is_ascii() {
+        return false;
+    }
+    // A literal credential never contains whitespace; sentences, UI copy and
+    // multi-word placeholders do.
+    if value.bytes().any(ascii_space) {
+        return false;
+    }
+    // Reference namespaces such as `secret:wallet:deepseek:api_key` point at
+    // a stored secret instead of carrying one.
+    if value.matches(':').count() >= 2
+        && value.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b':' | b'-' | b'.')
+        })
+    {
+        return false;
+    }
+    // References, type annotations and container/JSX/template syntax.
+    if value.starts_with('&')
+        || value.starts_with('*')
+        || value.starts_with('<')
+        || value.starts_with('/')
+        || value.starts_with("./")
+        || value.starts_with("~/")
+        || value.bytes().any(|b| {
+            matches!(
+                b,
+                b'{' | b'}' | b'(' | b')' | b'[' | b']' | b'<' | b'>' | b'$' | b'\\' | b'`' | b'%'
+            )
+        })
+    {
+        return false;
+    }
+    // Dotted paths and scoped paths are code references (`self.session`,
+    // `crate::paths`, `process.env.X`), never a credential literal.
+    if value.contains('.') || value.contains("::") {
+        return false;
+    }
+    if value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        let has_digit = value.bytes().any(|b| b.is_ascii_digit());
+        let has_alpha = value.bytes().any(|b| b.is_ascii_alphabetic());
+        // An identifier mixing letters and digits looks like a short secret
+        // (`hunter2`). A long quoted all-letter literal (`"abcdefghij"`) is a
+        // password; short quoted words are UI copy (`"Sitzung"`).
+        return (has_digit && has_alpha)
+            || (quoted && has_alpha && !value.contains('_') && value.len() >= 10);
+    }
+    // Kebab/snake identifiers without digits are ids (`delegate-s`,
+    // `wallet_schema`).
+    if value
+        .bytes()
+        .all(|b| b.is_ascii_lowercase() || matches!(b, b'-' | b'_'))
+    {
+        return false;
+    }
+    // Identifiers ending in a number are ids too (`session-1`, `entry-42`); a
+    // short password of the same shape is not distinguishable, and
+    // `hunter2-swordfish` still has its digit in the middle.
+    if value
+        .bytes()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'))
+    {
+        if let Some((head, tail)) = value.rsplit_once('-') {
+            if !head.is_empty()
+                && tail.bytes().all(|b| b.is_ascii_digit())
+                && head
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || matches!(b, b'-' | b'_'))
+            {
+                return false;
+            }
+        }
+    }
+    // RPC method paths and MIME types (`xueer/session/delete`,
+    // `application/x-xueer-session`) are lowercase and short; a real
+    // base64/url-safe secret carrying `/` is 40+ characters.
+    if value.contains('/')
+        && value.len() < 40
+        && !value.bytes().any(|b| b.is_ascii_digit())
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'_' | b'.'))
+    {
+        return false;
+    }
+    true
 }
 
 fn authorization_key(key: &str) -> bool {
@@ -269,6 +395,17 @@ fn redact_key_values(s: &str, out: Option<&mut String>) -> bool {
             sep += 1;
             continue;
         }
+        // `::` is a path separator (Rust/TS scope paths), not a name:value
+        // boundary. Treating it as one turned `crate::session_worktrees` into
+        // a credential named `session_worktrees`.
+        if bytes[sep] == b':' {
+            let prev_colon = sep > 0 && bytes[sep - 1] == b':';
+            let next_colon = bytes.get(sep + 1) == Some(&b':');
+            if prev_colon || next_colon {
+                sep += 1;
+                continue;
+            }
+        }
         let mut key_end = sep;
         while key_end > 0 && ascii_space(bytes[key_end - 1]) {
             key_end -= 1;
@@ -317,12 +454,23 @@ fn redact_key_values(s: &str, out: Option<&mut String>) -> bool {
             value_start = scheme_start;
         }
 
+        // A quoted value is read to its closing quote, so a sentence such as
+        // `"DeepSeek API key (sk-…)"` is judged whole instead of by its first
+        // word. Unquoted values keep the existing word-boundary scan.
+        let open_quote = value_start > 0 && matches!(bytes[value_start - 1], b'\'' | b'"' | b'`');
         let mut value_end = value_start;
-        while value_end < bytes.len()
-            && !ascii_space(bytes[value_end])
-            && !matches!(bytes[value_end], b'\'' | b'"' | b',' | b';')
-        {
-            value_end += 1;
+        if open_quote {
+            let quote = bytes[value_start - 1];
+            while value_end < bytes.len() && bytes[value_end] != quote {
+                value_end += 1;
+            }
+        } else {
+            while value_end < bytes.len()
+                && !ascii_space(bytes[value_end])
+                && !matches!(bytes[value_end], b'\'' | b'"' | b',' | b';')
+            {
+                value_end += 1;
+            }
         }
         if value_end == value_start {
             sep += 1;
@@ -334,6 +482,13 @@ fn redact_key_values(s: &str, out: Option<&mut String>) -> bool {
             continue;
         }
         let value = &s[value_start..value_end];
+        // A name-shaped key alone is not enough: the value must look like a
+        // literal credential, otherwise `session_id: &str` and
+        // `key={entry.id}` are ordinary code.
+        if !credential_literal(value, open_quote) {
+            sep = value_end.max(sep + 1);
+            continue;
+        }
         // Already-masked values must survive a second pass unchanged; the
         // transcript path re-redacts saved text on every load.
         if value != REDACTED && !value.contains("**") {
@@ -397,6 +552,34 @@ fn url_user_info(bytes: &[u8], at: usize) -> Option<(usize, usize)> {
     }
     let end = at_sign?;
     if end == start {
+        return None;
+    }
+    // Template interpolation (`${token()}@host`) is code, not a credential.
+    if bytes[start..end]
+        .iter()
+        .any(|b| matches!(b, b'{' | b'}' | b'$' | b'(' | b')' | b'<' | b'>' | b'`'))
+    {
+        return None;
+    }
+    // Documentation and code use literal placeholders (`user:secret@host`);
+    // a real password never spells out the word for itself.
+    let userinfo = &bytes[start..end];
+    if let Some(colon) = userinfo.iter().position(|&b| b == b':') {
+        let password = userinfo[colon + 1..].to_ascii_lowercase();
+        const PLACEHOLDERS: &[&[u8]] = &[
+            b"secret", b"password", b"passwd", b"pwd", b"token", b"xxx", b"***",
+            b"[redacted]", b"<redacted>", b"pass", b"example",
+        ];
+        if PLACEHOLDERS.iter().any(|word| password == *word) {
+            return None;
+        }
+    } else if userinfo
+        .iter()
+        .all(|&b| b.is_ascii_lowercase() || matches!(b, b'-' | b'_' | b'.'))
+    {
+        // A bare username (`https://user@host`) carries no credential; a
+        // token used as the user (`https://ghp_…@host`) keeps its digits and
+        // is still caught.
         return None;
     }
     Some((start, end))
@@ -1225,6 +1408,68 @@ mod tests {
         // 已经打码但残留尾缀的凭据要进一步收敛。
         let partial = "provider rejected token ****ae54";
         assert!(!redact_credentials(partial).contains("ae54"));
+    }
+
+    #[test]
+    fn code_shapes_are_not_secrets() {
+        // 误报样本：这些都是正常代码，曾经被提交闸门当成密钥拦下来。
+        for line in [
+            "        key={entry.id}",
+            "    sessionId={sessionId}",
+            "        session_id: None,",
+            "    session_id: &str,",
+            "    \"sessionId\": self.session,",
+            "    session: String,",
+            "    use crate::session_worktrees::git::GitRunner;",
+            "        let session = result[\"id\"]",
+            "    const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];",
+            "        session_id = %session_id,",
+            "    let state = crate::session_worktrees::overview::overview(&git, path)",
+            "        key: \"invoice-2026-001\",",
+            "    walletKeyPlaceholder: \"DeepSeek API key (sk-…)\",",
+            "    \"walletKeyHint\": \"只存在本机加密存储，仅用于自动查询余额；不会进日志、不会显示出来。\",",
+            "    walletSession: \"Sitzung\",",
+            "    const WALLET_SECRET_REF = \"secret:wallet:deepseek:api_key\";",
+            "    const authUrl = `https://${token()}@gh-proxy.com/https://github.com/${REPO}.git`;",
+            "密码/令牌从展示给用户的地址里剔除（`https://user:secret@host` → `https://user@host`）",
+        ] {
+            assert!(!contains_secret(line), "误报：{line}");
+        }
+        // 这些值形态明确不是凭据，脱敏也不该改写。
+        for line in ["session_id: None,", "key={entry.id}"] {
+            assert_eq!(redact(line), line, "脱敏改写了正常代码：{line}");
+        }
+    }
+
+    #[test]
+    fn real_credentials_are_still_blocked() {
+        // 收紧误报不能放过真密钥。
+        for line in [
+            "DB_PASSWORD=hunter2",
+            "TOKEN='ab12cd'",
+            "api_key = \"9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c\"",
+            "SECRET_KEY='hunter2-swordfish'",
+            "Authorization: Bearer ghp_abcdefghijklmnopqrstuvwxyz",
+            "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        ] {
+            assert!(contains_secret(line), "漏报：{line}");
+        }
+        assert!(contains_secret("sk-proj-abcdefghijklmnopqrst"));
+        assert!(contains_secret("AKIA1234567890ABCDEF"));
+    }
+
+    #[test]
+    fn certificate_fixtures_are_allowlisted() {
+        // .gitignore 特意放行的 E2E 自签证书，不携带真实机密。
+        assert!(allowlisted_fixture(
+            "scripts/e2e/fixtures/certificates/localhost-key.pem"
+        ));
+        assert!(allowlisted_fixture(
+            "scripts/e2e/fixtures/certificates/localhost-cert.pem"
+        ));
+        // 白名单只覆盖 fixtures 目录，其他 .pem 照拦。
+        assert!(!allowlisted_fixture("certs/production.pem"));
+        assert!(sensitive_file_name("certs/production.pem"));
     }
 
     #[test]
