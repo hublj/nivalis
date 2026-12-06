@@ -32,6 +32,16 @@ const SEARCH_RELATIVE_FLOOR: f64 = 0.45;
 /// A result must carry at least this much evidence even when it is the best
 /// one; guards against a lone common token scoring near zero.
 const SEARCH_MIN_SCORE: f64 = 0.05;
+/// A hit has to carry at least one *distinctive* term. Without this gate a
+/// query only shares a store-wide word ("主人") with an entry and still ranks,
+/// which is exactly how an unrelated memory lands in the prompt. IDF is read
+/// from the same corpus statistics the score uses.
+const SEARCH_MIN_MATCH_IDF: f64 = 1.0;
+/// A term this rare identifies an entry on its own, wherever the entry has it.
+const SEARCH_STRONG_IDF: f64 = 2.0;
+/// Below this many entries a term's document frequency says nothing about how
+/// distinctive it is, so the match gate stays open and the score floors decide.
+const SEARCH_GATE_MIN_DOCUMENTS: f64 = 5.0;
 
 /// Tokens that carry no retrieval signal. Chinese has no stopword segmenter,
 /// so these are the high-frequency words and character pairs a natural
@@ -454,25 +464,22 @@ pub(crate) fn set_memory_enabled(
 fn search_tokens(query: &str) -> Vec<(String, f64)> {
     let lowered = query.to_lowercase();
     let mut tokens: Vec<(String, f64)> = Vec::new();
-    for raw in lowered.split(|character: char| !character.is_alphanumeric()) {
-        // A whole stopword carries no signal, and its internal bigrams ("为什"
-        // from "为什么") are fragments of the same noise, not new evidence.
-        if raw.is_empty() || is_stop_token(raw) {
-            continue;
-        }
-        add_token(&mut tokens, raw, 1.0);
-        // Chinese has no word boundaries and no spaces, so a short related
-        // phrase would never match a memory that states the same words in a
-        // different sentence. Character bigrams bridge that gap without any
-        // embedding model or external call.
-        let characters: Vec<char> = raw.chars().collect();
-        for window in characters.windows(2) {
-            if window.iter().any(|character| is_cjk(*character)) {
-                let bigram: String = window.iter().collect();
-                add_token(&mut tokens, &bigram, 0.8);
-            }
+    let mut word = String::new();
+    let mut run: Vec<char> = Vec::new();
+    for character in lowered.chars() {
+        if is_cjk(character) {
+            flush_word(&mut tokens, &mut word);
+            run.push(character);
+        } else if character.is_alphanumeric() || character == '_' {
+            flush_run(&mut tokens, &mut run);
+            word.push(character);
+        } else {
+            flush_word(&mut tokens, &mut word);
+            flush_run(&mut tokens, &mut run);
         }
     }
+    flush_word(&mut tokens, &mut word);
+    flush_run(&mut tokens, &mut run);
     // Semantic bridge — if any original token hits a bridge key, inject all
     // related words as extra tokens. This lets query "动物" reach memories
     // written as "猫咪" without requiring the user to manually fill in
@@ -489,6 +496,44 @@ fn search_tokens(query: &str) -> Vec<(String, f64)> {
         }
     }
     tokens
+}
+
+/// A run of non-CJK alphanumerics is one word: Latin text has separators, so
+/// the whole run is the term.
+fn flush_word(tokens: &mut Vec<(String, f64)>, word: &mut String) {
+    if word.is_empty() {
+        return;
+    }
+    add_token(tokens, word, 1.0);
+    word.clear();
+}
+
+/// A run of CJK characters is indexed as overlapping bigrams, never as the
+/// whole run. Chinese has no spaces, so "我有哪些偏好" as a single token can
+/// only ever match a memory that repeats that sentence verbatim, while its
+/// bigrams reach the same words written in a different sentence. A lone CJK
+/// character stays a single term so one-character queries still match.
+///
+/// A run that is itself a stopword is dropped together with its fragments:
+/// "为什么" would otherwise leave "为什", a fragment of the same noise.
+fn flush_run(tokens: &mut Vec<(String, f64)>, run: &mut Vec<char>) {
+    if run.is_empty() {
+        return;
+    }
+    let whole: String = run.iter().collect();
+    if is_stop_token(&whole) {
+        run.clear();
+        return;
+    }
+    if run.len() == 1 {
+        add_token(tokens, &whole, 1.0);
+    } else {
+        for window in run.windows(2) {
+            let bigram: String = window.iter().collect();
+            add_token(tokens, &bigram, 1.0);
+        }
+    }
+    run.clear();
 }
 
 /// Corpus-wide facts one query needs: document frequency per query token and
@@ -538,6 +583,70 @@ fn corpus_stats(entries: &[MemoryEntryRecord], tokens: &[(String, f64)]) -> Corp
     }
 }
 
+/// Inverse document frequency for one term, from the corpus the search already
+/// counted. Shared by the score and the match gate so both read the same fact.
+fn token_idf(stats: &CorpusStats, token: &str) -> f64 {
+    let df = stats.document_frequency.get(token).copied().unwrap_or(0.0);
+    (1.0 + (stats.documents - df + 0.5) / (df + 0.5)).ln()
+}
+
+/// The query terms an entry actually contains, in query order.
+fn matched_terms(entry: &MemoryEntryRecord, tokens: &[(String, f64)]) -> Vec<String> {
+    let title = entry.title.to_lowercase();
+    let content = entry.content.to_lowercase();
+    let keywords = entry
+        .keywords
+        .as_deref()
+        .map(str::to_lowercase)
+        .unwrap_or_default();
+    tokens
+        .iter()
+        .filter(|(token, _)| {
+            title.contains(token.as_str())
+                || content.contains(token.as_str())
+                || keywords.contains(token.as_str())
+        })
+        .map(|(token, _)| token.clone())
+        .collect()
+}
+
+/// Reject a hit that rests only on store-wide words.
+///
+/// Every entry in this project mentions "主人", so a query that shares nothing
+/// but that word still scores above zero and would land in the prompt. A hit is
+/// kept only when at least one matched term is rare enough to be evidence.
+///
+/// Document frequency only carries signal once the corpus has enough entries to
+/// compare against: with three entries every term has a frequency of 1 and the
+/// IDF of a real match (0.29) sits below any workable gate. Below the threshold
+/// the gate therefore stays open and the score floors decide.
+fn strong_match(entry: &MemoryEntryRecord, matched: &[String], stats: &CorpusStats) -> bool {
+    if stats.documents < SEARCH_GATE_MIN_DOCUMENTS {
+        return !matched.is_empty();
+    }
+    // A term rare enough to appear in almost no entry is evidence on its own,
+    // wherever it sits: "量子" in a body still identifies the entry.
+    if matched
+        .iter()
+        .any(|term| token_idf(stats, term) >= SEARCH_STRONG_IDF)
+    {
+        return true;
+    }
+    // Below that, a fragment that straddles two words ("人的" from "主人的语音")
+    // is still rare and therefore still carries a high IDF, so rarity alone
+    // cannot separate it from a real term. The title and keywords are
+    // hand-written summaries: a term that appears in neither matched by accident.
+    let title = entry.title.to_lowercase();
+    let keywords = entry
+        .keywords
+        .as_deref()
+        .map(str::to_lowercase)
+        .unwrap_or_default();
+    matched.iter().any(|term| {
+        token_idf(stats, term) >= SEARCH_MIN_MATCH_IDF
+            && (title.contains(term.as_str()) || keywords.contains(term.as_str()))
+    })
+}
 /// BM25 scoring over the memory store.
 /// - title hits are worth 3x a content hit, keywords 2x
 /// - IDF uses the token's real document frequency, so a store-wide word such
@@ -570,10 +679,7 @@ fn score_entry(entry: &MemoryEntryRecord, tokens: &[(String, f64)], stats: &Corp
             continue;
         }
 
-        let df = stats.document_frequency.get(token).copied().unwrap_or(0.0);
-        // Standard BM25 IDF. A token present in every entry converges to ~0,
-        // so generic words stop contributing while rare ones dominate.
-        let idf = (1.0 + (stats.documents - df + 0.5) / (df + 0.5)).ln();
+        let idf = token_idf(stats, token);
 
         let title_norm = title_tf * (k1 + 1.0)
             / (title_tf + k1 * (1.0 - b + b * title_len / stats.avg_title_len));
@@ -614,7 +720,11 @@ pub(crate) fn search_memories(
         .into_iter()
         .filter_map(|entry| {
             let score = score_entry(&entry, &tokens, &stats);
-            (score > 0.0).then_some((score, entry))
+            if score <= 0.0 {
+                return None;
+            }
+            let matched = matched_terms(&entry, &tokens);
+            strong_match(&entry, &matched, &stats).then_some((score, entry))
         })
         .collect();
     scored.sort_by(|left, right| {
@@ -952,6 +1062,38 @@ mod tests {
     }
 
     #[test]
+    fn cjk_tokens_are_bigrams_not_the_whole_run() {
+        let tokens = search_tokens("数据库迁移");
+        let texts: Vec<&str> = tokens.iter().map(|(text, _)| text.as_str()).collect();
+        for expected in ["数据", "据库", "库迁", "迁移"] {
+            assert!(
+                texts.contains(&expected),
+                "missing bigram {expected} in {texts:?}"
+            );
+        }
+        // The whole run can only ever match a memory that repeats the sentence
+        // verbatim, so it must not consume a token slot.
+        assert!(
+            !texts.contains(&"数据库迁移"),
+            "the whole CJK run must not be a token: {texts:?}"
+        );
+    }
+
+    #[test]
+    fn a_lone_cjk_character_stays_a_term() {
+        let tokens = search_tokens("库");
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0].0, "库");
+    }
+
+    #[test]
+    fn a_stopword_run_drops_its_fragments_too() {
+        assert!(search_tokens("为什么").is_empty());
+        assert!(search_tokens("什么").is_empty());
+        assert!(search_tokens("怎么").is_empty());
+    }
+    #[test]
+
     fn stopword_only_queries_return_nothing() {
         let db = test_db();
         save(&db, "闲聊", "你为什么喜欢这个？", "global");

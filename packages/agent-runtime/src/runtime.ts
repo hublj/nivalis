@@ -288,6 +288,7 @@ import { autoCheckpoint, resetAutoCheckpointState } from "./auto-checkpoint.js";
 import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
 import { selectUnseenMemoryLines } from "./memory-injection.js";
+import { buildRetrievalQuery } from "./memory-query.js";
 import {
   pluginSkillsPrompt,
   pluginSkillsPromptSections,
@@ -9911,7 +9912,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       if (modePromptChanged) this.setAgentSystemPrompt(this.composeSystemPrompt());
       const completion = typeof input === "string" ? undefined : input.backgroundCompletion;
       const completionEntries = completion ? this.historyToEntries([completion]) : [];
-      const query = (typeof input === "string" ? input : input.text).trim();
+      const turnText = (typeof input === "string" ? input : input.text).trim();
+      // A bare "继续" carries no retrieval signal of its own; the topic lives
+      // in the previous turns. This only feeds the keyword search — the system
+      // prompt, and therefore the cached prefix, stays byte identical.
+      const query = buildRetrievalQuery(this.agent.state.messages, turnText);
       const scope = {
         ...(this.projectPath ? { projectPath: this.projectPath } : {}),
         sessionId: this.sessionId,
