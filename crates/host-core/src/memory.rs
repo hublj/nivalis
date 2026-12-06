@@ -605,28 +605,21 @@ fn matched_terms(entry: &MemoryEntryRecord, tokens: &[(String, f64)]) -> Vec<Str
 ///
 /// Document frequency only carries signal once the corpus has enough entries to
 /// compare against: with three entries every term sits in one or two of them, so
-/// the IDF of a real match stays below any workable gate. Below the threshold
-/// similarity is judged by position instead: a term the author put in the title
-/// or keywords is a summary of the entry, while a term that only appears in the
-/// body can be a fragment straddling two words.
+/// the IDF of a real match stays below any workable gate. Below the threshold,
+/// where a term sits is not evidence: a body match is a real match. The entry
+/// was written to be found by its content, and a gate that only accepted title
+/// or keyword terms would hide exactly the memories whose title is a summary
+/// rather than the wording the user reaches for.
 ///
-/// This branch is deliberately loose: one title or keyword term is enough, and a
-/// match that lives only in the body is rejected. Tightening it to "two title
-/// terms" was measured against 555 real user turns and did raise precision (158
-/// hits with ~13% off-topic, down to 35 hits all on-topic), but the stricter form
-/// also rejects most genuine body matches, so the loose form stays and the
-/// precision cost is written down instead of paid for silently.
+/// Measured against 555 real user turns with three entries visible, restricting
+/// this branch to title/keyword terms cut 339 hits to 158 and raised measured
+/// precision to ~87%, but it also dropped genuine body matches. The loose form
+/// stays: the precision cost is carried until the store is large enough for the
+/// document-frequency gate to do the work, instead of paying for it by removing
+/// the ability to find an entry by what it says.
 fn strong_match(entry: &MemoryEntryRecord, matched: &[String], stats: &CorpusStats) -> bool {
     if stats.documents < SEARCH_GATE_MIN_DOCUMENTS {
-        let title = entry.title.to_lowercase();
-        let keywords = entry
-            .keywords
-            .as_deref()
-            .map(str::to_lowercase)
-            .unwrap_or_default();
-        return matched
-            .iter()
-            .any(|term| title.contains(term.as_str()) || keywords.contains(term.as_str()));
+        return !matched.is_empty();
     }
     // A term rare enough to appear in almost no entry is evidence on its own,
     // wherever it sits: "量子" in a body still identifies the entry.
@@ -1028,16 +1021,13 @@ mod tests {
     }
 
     #[test]
-    fn a_body_only_match_is_not_evidence_in_a_small_store() {
+    fn a_body_match_counts_when_the_store_is_small() {
         let db = test_db();
-        // Title and keywords say nothing about deploying; only the body does.
-        // "部署" bridges to 发布/上线/deploy/release, none of which is in "规则".
+        // The title says nothing about deploying and there are no keywords, so
+        // the body is the only place the query lands. That still counts.
         save(&db, "规则", "每周五不要部署。", "global");
         let hits = search_memories(&db, "部署", None, None, None).unwrap();
-        assert!(
-            hits.is_empty(),
-            "with fewer entries than the gate, a hit needs a title or keyword term"
-        );
+        assert_eq!(hits.len(), 1, "a body match is a real match");
     }
 
     #[test]
