@@ -18,6 +18,14 @@ This product is run daily on a DeepSeek endpoint and the owner pays these tokens
 directly. The observed peak cache hit rate under the current design is **99.87%**
 (owner-reported across daily use; not independently reproduced in this record).
 
+### Where this came from
+
+The prefix did not arrive fully formed. It grew out of a rejection: the kernel's
+own preamble had to be displaced by the owner's constitution, not supplemented.
+The mechanism that does that is the one-way latch recorded in §8. Everything in
+this record is downstream of that decision, so a reader must understand it before
+reading on.
+
 This record has two purposes:
 
 1. describe the architecture **as it is now**, in enough detail that a reader can
@@ -185,6 +193,45 @@ removing a Git tool changes `tools`, which changes the key once, and the next
 round starts cold before the prefix re-forms.
 
 That is the complete list. Nothing else in the feature surface moves the prefix.
+### 8. The one-way latch: SYSTEM.md replaces the kernel preamble
+
+The prefix invariant is not only about ordering. It exists because the owner's
+constitution had to win outright against the kernel's own preamble.
+
+The kernel builds a default prompt from parts (`defaultSystemPromptParts`,
+`runtime.ts:2294`). The split applied to it is deliberate and irreversible:
+
+```
+baseSystemPrompt = customSystemPrompt?.replace ?? systemPrompt ?? loadSoul(...)
+operationsPrompt = defaultSystemPromptParts.slice(1).join("\n\n")
+```
+— `runtime.ts:2337-2343`
+
+So:
+
+- the kernel's preamble (`defaultSystemPromptParts[0]`) is **discarded**;
+  `loadSoul()` — i.e. `~/.pi/agent/SYSTEM.md` — takes its place as the `runtime`
+  section, first in the head;
+- the kernel's remaining parts are **demoted**, joined into the `operations`
+  section that follows `runtime`.
+
+One direction only. Once SYSTEM.md holds the head position, the kernel preamble
+cannot come back behind it. The owner borrowed the name from hardware latching:
+power-on latch, one way.
+
+This is also what "adding a single punctuation mark invalidates the built-in
+prompt" means in code: any edit to SYSTEM.md changes `runtime`, which makes
+`syncSystemSections` emit a new system message, which rewrites the prefix and
+rebuilds the provider cache from token zero. Under the latch that rebuild is the
+point, not a defect — the built-in content stays displaced.
+
+The decision is recorded in the source comment at `runtime.ts:2335`:
+
+> SYSTEM.md replaces the preamble in full, it is no longer truncated to "only the
+> first section"; the English operational rules move to their own `operations`
+> section, desktop features still work, and the constitution is no longer
+> diluted (2026-11-24 root-cause fix).
+
 
 ## Consequences
 
