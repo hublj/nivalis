@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MEMORY_DEDUPE_TURNS, selectUnseenMemoryLines } from "./memory-injection.js";
+import {
+  MEMORY_DEDUPE_TURNS,
+  excludeMounted,
+  selectUnseenMemoryLines,
+} from "./memory-injection.js";
 
 const deployed = { id: "m1", line: "- 发布窗口: 每周五不要部署。" };
 const preference = { id: "m2", line: "- 回复偏好: 用中文回答。" };
@@ -42,5 +46,29 @@ describe("selectUnseenMemoryLines", () => {
       recent = [picked.map((entry) => entry.line).join("\n")].slice(-MEMORY_DEDUPE_TURNS);
     }
     expect(injected).toEqual([["m1"], [], ["m1"]]);
+  });
+});
+
+describe("excludeMounted", () => {
+  it("drops a retrieved entry that is already injected every turn", () => {
+    const mounted = [{ id: "m1", line: deployed.line }];
+    const retrieved = [
+      { id: "m1", line: deployed.line },
+      { id: "m3", line: "- 检索命中: 只在相关时注入。" },
+    ];
+    expect(excludeMounted(retrieved, mounted)).toEqual([retrieved[1]]);
+  });
+
+  it("keeps an entry with no id, because it cannot be matched to a mounted one", () => {
+    const retrieved: Array<{ id?: string; line: string }> = [{ line: "- 无 id: 保留。" }];
+    const mounted: Array<{ id?: string; line: string }> = [
+      { id: "m1", line: deployed.line },
+    ];
+    expect(excludeMounted(retrieved, mounted)).toEqual(retrieved);
+  });
+
+  it("keeps every retrieved entry when nothing is mounted", () => {
+    const retrieved = [deployed, preference];
+    expect(excludeMounted(retrieved, [])).toEqual(retrieved);
   });
 });

@@ -287,7 +287,7 @@ import { gitContextPrompt, type GitPromptState } from "./git-context.js";
 import { autoCheckpoint, resetAutoCheckpointState } from "./auto-checkpoint.js";
 import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
-import { MEMORY_DEDUPE_TURNS, selectUnseenMemoryLines } from "./memory-injection.js";
+import { MEMORY_DEDUPE_TURNS, excludeMounted, selectUnseenMemoryLines } from "./memory-injection.js";
 import { buildRetrievalQuery } from "./memory-query.js";
 import { applyRecallBudget, countRecallEntries } from "./memory-recall-budget.js";
 import {
@@ -9932,7 +9932,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           ? this.memoryLines("memory.search", { ...scope, query: query.slice(0, 2000), limit: 15 })
           : Promise.resolve([]),
       ]);
-      const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));
+
       // Both blocks are injected at the tail so the stable prefix survives.
       // They also stay in the transcript, so re-sending an unchanged line on the
       // next turn would only pay for a second copy of the same tokens. Only the
@@ -9943,10 +9943,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         .slice(-MEMORY_DEDUPE_TURNS)
         .map(agentMessageText);
       const freshMounted = selectUnseenMemoryLines(mounted, recentUserTexts);
-      const extra = selectUnseenMemoryLines(
-        retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id)),
-        recentUserTexts,
-      );
+      // A mounted entry already rides every turn; excluding it here is what keeps
+      // the same memory from arriving twice in one request.
+      const extra = selectUnseenMemoryLines(excludeMounted(retrieved, mounted), recentUserTexts);
       // Spend the budget in rank order, then read the carried count back out of
       // the assembled text. The count that built the block is not evidence that
       // the model receives it: dedupe, budget, and truncation each drop entries.

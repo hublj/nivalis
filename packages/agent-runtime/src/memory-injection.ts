@@ -25,3 +25,19 @@ export function selectUnseenMemoryLines(
   if (recent.length === 0) return [...lines];
   return lines.filter((entry) => !recent.some((text) => text.includes(entry.line)));
 }
+
+/**
+ * Drop retrieved entries that the always-on block already carries.
+ *
+ * A mounted memory rides every turn, so retrieving it again would put the same
+ * line in the request twice: once as standing context, once as a hit. An entry
+ * without an id cannot be matched to a mounted one and is kept — dropping it
+ * would risk losing a real hit on a host that does not supply ids.
+ */
+export function excludeMounted<T extends { id?: string }>(
+  retrieved: readonly T[],
+  mounted: readonly { id?: string }[],
+): T[] {
+  const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));
+  return retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id));
+}
