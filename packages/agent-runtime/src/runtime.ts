@@ -287,7 +287,7 @@ import { gitContextPrompt, type GitPromptState } from "./git-context.js";
 import { autoCheckpoint, resetAutoCheckpointState } from "./auto-checkpoint.js";
 import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
-import { selectUnseenMemoryLines } from "./memory-injection.js";
+import { MEMORY_DEDUPE_TURNS, selectUnseenMemoryLines } from "./memory-injection.js";
 import { buildRetrievalQuery } from "./memory-query.js";
 import {
   pluginSkillsPrompt,
@@ -9929,16 +9929,18 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       ]);
       const mountedIds = new Set(mounted.flatMap((entry) => (entry.id ? [entry.id] : [])));
       // Both blocks are injected at the tail so the stable prefix survives.
-      // They also stay in the transcript, so re-sending an unchanged line would
-      // only pay for a second copy of the same tokens; skip what history holds.
-      const historyText = this.agent.state.messages
+      // They also stay in the transcript, so re-sending an unchanged line on the
+      // next turn would only pay for a second copy of the same tokens. Only the
+      // last MEMORY_DEDUPE_TURNS user turns suppress a repeat: scanning the whole
+      // session made the first injection permanent.
+      const recentUserTexts = this.agent.state.messages
         .filter((message) => message.role === "user")
-        .map(agentMessageText)
-        .join("\n");
-      const freshMounted = selectUnseenMemoryLines(mounted, historyText);
+        .slice(-MEMORY_DEDUPE_TURNS)
+        .map(agentMessageText);
+      const freshMounted = selectUnseenMemoryLines(mounted, recentUserTexts);
       const extra = selectUnseenMemoryLines(
         retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id)),
-        historyText,
+        recentUserTexts,
       );
       const memoryText = [
         this.memoryBlock(durableMemoryPrompt, freshMounted),
