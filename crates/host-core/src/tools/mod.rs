@@ -3499,6 +3499,22 @@ pub fn builtin_tool_defs() -> Value {
             }
         },
         {
+            "name": "MemoryMerge",
+            "description": "Fold several durable memories into one and keep the identity of the chosen entry: the merged content is written onto that entry in place, the others are deleted. The kept entry keeps its id, creation time, scope and mount state. Use this instead of deleting several entries and saving a new one — a rebuild would give the merged memory a new id and drop the mount switch the user set. Call MemorySearch first for exact ids, and confirm with the Master which entry should keep the identity.",
+            "risk": "medium",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "ids": { "type": "array", "items": { "type": "string" }, "description": "Every id being folded together, including the one to keep" },
+                    "keepId": { "type": "string", "description": "Which of those ids keeps its identity and receives the merged content. Pick the earliest entry unless the Master says otherwise." },
+                    "title": { "type": "string", "description": "Merged title. Empty keeps the entry's current title." },
+                    "content": { "type": "string", "description": "Merged content" },
+                    "keywords": { "type": "string", "description": "Merged keyword line. Omit to keep the entry's current keywords." }
+                },
+                "required": ["ids", "keepId", "content"]
+            }
+        },
+        {
             "name": "GitStatus",
             "description": "Inspect a git repository without changing anything. Returns isRepository, branch, head, hasCommits, staged/unstaged/untracked counts, and a `files` list with one-letter statuses. Outside a repository it returns {isRepository: false} instead of an error. Use this to answer 'what changed'; use Write/Edit to change file contents and GitAdd to stage them — never shell out to `git status`.",
             "risk": "low",

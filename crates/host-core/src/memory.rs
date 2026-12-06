@@ -431,6 +431,87 @@ pub(crate) fn delete_memory(db: &Database, id: &str) -> Result<bool> {
     Ok(true)
 }
 
+pub(crate) struct MemoryMergeInput<'a> {
+    pub ids: &'a [&'a str],
+    pub keep_id: &'a str,
+    pub title: &'a str,
+    pub content: &'a str,
+    pub keywords: Option<&'a str>,
+}
+
+#[derive(Debug)]
+pub(crate) struct MemoryMergeOutcome {
+    pub entry: MemoryEntryRecord,
+    pub removed: Vec<String>,
+}
+
+/// Fold several entries into one, keeping the identity of the chosen entry.
+///
+/// A merge is an edit plus deletions, never a rebuild: deleting the old entries
+/// and saving a new one would hand the merged memory a new id, drop its
+/// creation time, and lose the mount switch the user set on it. Every check
+/// runs before anything is written, so a rejected merge leaves the store
+/// untouched instead of half-applied.
+pub(crate) fn merge_memories(
+    db: &Database,
+    input: MemoryMergeInput<'_>,
+) -> Result<MemoryMergeOutcome> {
+    let content = input.content.trim();
+    if content.is_empty() {
+        return Err(anyhow!("memory merge needs content"));
+    }
+    let mut wanted: Vec<&str> = Vec::new();
+    for id in input.ids {
+        let id = id.trim();
+        if !id.is_empty() && !wanted.contains(&id) {
+            wanted.push(id);
+        }
+    }
+    if wanted.is_empty() {
+        return Err(anyhow!("memory merge needs at least one id"));
+    }
+    let keep_id = input.keep_id.trim();
+    if !wanted.contains(&keep_id) {
+        return Err(anyhow!("keep id must be one of the merged ids"));
+    }
+
+    let mut entries = load_entries(db)?;
+    for id in &wanted {
+        if !entries.iter().any(|entry| entry.id == *id) {
+            return Err(anyhow!("memory not found: {id}"));
+        }
+    }
+
+    let keep_index = entries
+        .iter()
+        .position(|entry| entry.id == keep_id)
+        .ok_or_else(|| anyhow!("memory not found: {keep_id}"))?;
+    let now = now_ms();
+    {
+        let kept = &mut entries[keep_index];
+        kept.title = clean_title(input.title, content);
+        kept.content = content.to_string();
+        if let Some(keywords) = input.keywords {
+            let trimmed = keywords.trim();
+            kept.keywords = (!trimmed.is_empty()).then(|| trimmed.to_string());
+        }
+        kept.updated_at = now;
+    }
+    let removed: Vec<String> = entries
+        .iter()
+        .filter(|entry| entry.id != keep_id && wanted.contains(&entry.id.as_str()))
+        .map(|entry| entry.id.clone())
+        .collect();
+    entries.retain(|entry| entry.id == keep_id || !wanted.contains(&entry.id.as_str()));
+    let entry = entries
+        .iter()
+        .find(|entry| entry.id == keep_id)
+        .cloned()
+        .ok_or_else(|| anyhow!("memory not found: {keep_id}"))?;
+    store_entries(db, &entries)?;
+    Ok(MemoryMergeOutcome { entry, removed })
+}
+
 pub(crate) fn set_memory_enabled(
     db: &Database,
     id: &str,
@@ -770,7 +851,10 @@ pub(crate) fn note_memories_used(db: &Database, ids: &[String]) {
 /// The agent-facing memory tools. All of them are host-executed because the
 /// store is host-owned; Main never forwards them to a plugin.
 pub(crate) fn is_memory_tool(name: &str) -> bool {
-    matches!(name, "MemorySearch" | "MemorySave" | "MemoryDelete")
+    matches!(
+        name,
+        "MemorySearch" | "MemorySave" | "MemoryDelete" | "MemoryMerge"
+    )
 }
 
 /// Execute one memory tool call.
@@ -867,6 +951,38 @@ pub(crate) fn execute_memory_tool(
                 .ok_or_else(|| anyhow!("id required"))?;
             let deleted = delete_memory(db, id)?;
             Ok(json!({ "id": id, "deleted": deleted }))
+        }
+        "MemoryMerge" => {
+            let content = args
+                .get("content")
+                .and_then(Value::as_str)
+                .ok_or_else(|| anyhow!("content required"))?;
+            let keep_id = args
+                .get("keepId")
+                .and_then(Value::as_str)
+                .ok_or_else(|| anyhow!("keepId required"))?;
+            let ids: Vec<&str> = args
+                .get("ids")
+                .and_then(Value::as_array)
+                .map(|items| items.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            let title = args.get("title").and_then(Value::as_str).unwrap_or("");
+            let keywords = args.get("keywords").and_then(Value::as_str);
+            let merged = merge_memories(
+                db,
+                MemoryMergeInput {
+                    ids: &ids,
+                    keep_id,
+                    title,
+                    content,
+                    keywords,
+                },
+            )?;
+            Ok(json!({
+                "id": merged.entry.id,
+                "title": merged.entry.title,
+                "removed": merged.removed,
+            }))
         }
         other => Err(anyhow!("unknown memory tool {other}")),
     };
@@ -1184,6 +1300,151 @@ mod tests {
     }
 
     #[test]
+    fn merging_keeps_the_chosen_identity_and_drops_the_rest() {
+        let db = test_db();
+        let first = save(&db, "提交规范", "提交必须写版本号。", "global");
+        let second = save(&db, "提交要求", "提交要写改动说明。", "global");
+        let third = save(&db, "提交格式", "commit message 用英文。", "global");
+        set_memory_enabled(&db, &first.id, true).unwrap();
+        let before = list_memories(&db, None, None, true).unwrap().len();
+
+        let outcome = merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[&first.id, &second.id, &third.id],
+                keep_id: &first.id,
+                title: "提交规范",
+                content: "提交必须写版本号、改动说明，message 用英文。",
+                keywords: Some("提交 commit"),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(outcome.entry.id, first.id, "the chosen id survives");
+        assert_eq!(
+            outcome.entry.created_at, first.created_at,
+            "creation time survives"
+        );
+        assert!(outcome.entry.enabled, "the mount switch survives");
+        assert_eq!(outcome.entry.title, "提交规范");
+        assert_eq!(outcome.removed.len(), 2);
+        assert_eq!(
+            list_memories(&db, None, None, true).unwrap().len(),
+            before - 2,
+            "exactly two entries are gone"
+        );
+    }
+
+    #[test]
+    fn merging_refuses_a_keep_id_outside_the_set() {
+        let db = test_db();
+        let only = save(&db, "规则", "只此一条。", "global");
+        let err = merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[&only.id],
+                keep_id: "not-in-the-set",
+                title: "规则",
+                content: "改写。",
+                keywords: None,
+            },
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("keep id"));
+        let after = list_memories(&db, None, None, true).unwrap();
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].content, "只此一条。", "nothing was written");
+    }
+
+    #[test]
+    fn merging_refuses_an_unknown_id_without_partial_writes() {
+        let db = test_db();
+        let first = save(&db, "规则一", "原文一。", "global");
+        let second = save(&db, "规则二", "原文二。", "global");
+        let ghost = String::from("00000000-0000-0000-0000-000000000000");
+        let err = merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[&first.id, &second.id, ghost.as_str()],
+                keep_id: &first.id,
+                title: "合并",
+                content: "合并后的内容。",
+                keywords: None,
+            },
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("memory not found"));
+        let after = list_memories(&db, None, None, true).unwrap();
+        assert_eq!(after.len(), 2, "no entry was removed");
+        assert!(after.iter().any(|entry| entry.content == "原文一。"));
+        assert!(after.iter().any(|entry| entry.content == "原文二。"));
+    }
+
+    #[test]
+    fn merging_refuses_an_empty_set() {
+        let db = test_db();
+        save(&db, "规则", "原文。", "global");
+        let err = merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[],
+                keep_id: "anything",
+                title: "合并",
+                content: "内容。",
+                keywords: None,
+            },
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("at least one id"));
+        assert_eq!(list_memories(&db, None, None, true).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn merging_a_single_entry_only_rewrites_it() {
+        let db = test_db();
+        let only = save(&db, "规则", "原文。", "global");
+        let outcome = merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[&only.id],
+                keep_id: &only.id,
+                title: "规则 v2",
+                content: "改写后的内容。",
+                keywords: None,
+            },
+        )
+        .unwrap();
+        assert!(outcome.removed.is_empty(), "nothing was deleted");
+        let after = list_memories(&db, None, None, true).unwrap();
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].id, only.id);
+        assert_eq!(after[0].content, "改写后的内容。");
+    }
+
+    #[test]
+    fn merging_ignores_ids_outside_the_chosen_set() {
+        let db = test_db();
+        let target = save(&db, "目标", "原文。", "global");
+        let bystander = save(&db, "旁观", "不该被碰。", "global");
+        merge_memories(
+            &db,
+            MemoryMergeInput {
+                ids: &[&target.id],
+                keep_id: &target.id,
+                title: "目标 v2",
+                content: "改写。",
+                keywords: None,
+            },
+        )
+        .unwrap();
+        let after = list_memories(&db, None, None, true).unwrap();
+        assert_eq!(after.len(), 2, "an entry outside the set is untouched");
+        assert!(after
+            .iter()
+            .any(|entry| entry.id == bystander.id && entry.content == "不该被碰。"));
+    }
+
+    #[test]
     fn saving_with_an_unknown_id_creates_an_unmounted_entry() {
         let db = test_db();
         let record = save_memory(
@@ -1214,6 +1475,10 @@ mod tests {
         assert!(is_memory_tool("MemorySearch"));
         assert!(is_memory_tool("MemorySave"));
         assert!(is_memory_tool("MemoryDelete"));
+        assert!(
+            is_memory_tool("MemoryMerge"),
+            "merging is a store operation, not a caller-side loop over save and delete"
+        );
         assert!(
             !is_memory_tool("GitStatus"),
             "unrelated tools must not be routed to the memory store"

@@ -855,6 +855,7 @@ const AGENT_CORE_TOOL_NAMES = new Set([
   "MemorySave",
   "MemorySearch",
   "MemoryDelete",
+  "MemoryMerge",
   "FindFiles",
   "ModelPriceBookEdit",
   "HolidayOverrideEdit",

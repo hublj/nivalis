@@ -2498,6 +2498,36 @@ async fn handle_request(
                 .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
             Ok(json!({ "deleted": deleted }))
         }
+        "memory.merge" => {
+            let content = params
+                .get("content")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| rpc_err(1002, "content required", "INVALID_PARAMS"))?;
+            let keep_id = params
+                .get("keepId")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| rpc_err(1002, "keepId required", "INVALID_PARAMS"))?;
+            let ids: Vec<&str> = params
+                .get("ids")
+                .and_then(|v| v.as_array())
+                .map(|items| items.iter().filter_map(|v| v.as_str()).collect())
+                .unwrap_or_default();
+            let title = params.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            let keywords = params.get("keywords").and_then(|v| v.as_str());
+            let st = state.lock().await;
+            let outcome = crate::memory::merge_memories(
+                &st.db,
+                crate::memory::MemoryMergeInput {
+                    ids: &ids,
+                    keep_id,
+                    title,
+                    content,
+                    keywords,
+                },
+            )
+            .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
+            Ok(json!({ "entry": outcome.entry, "removed": outcome.removed }))
+        }
         "memory.setEnabled" => {
             let id = params
                 .get("id")
