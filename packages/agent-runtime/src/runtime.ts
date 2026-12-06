@@ -2152,6 +2152,8 @@ export class DesktopAgentRuntime {
   private lastInjectedMemoryLines = 0;
   /** What the assembled block actually carried, for the payload view (R12). */
   private lastRecallReceipt?: { hits: number; carried: number; omitted: number };
+  /** Titles of the lines the current request carried, for the payload view. */
+  private lastRecallTitles: string[] = [];
   /**
    * Request shape at the previous model call, for change detection. Owned by
    * the caller (sidecar) so it survives a runtime rebuild.
@@ -9965,6 +9967,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         recall.selected.length > 0 || recall.omitted > 0
           ? { hits: recall.selected.length, carried: carriedRecall, omitted: recall.omitted }
           : undefined;
+      // Line shape is "- title: content"; the panel shows the title only.
+      this.lastRecallTitles = recall.selected
+        .map((entry) => entry.line.replace(/^- /, "").split(":")[0]?.trim() ?? "")
+        .filter((title) => title.length > 0)
+        .slice(0, 6);
       // Kept only so the payload view can price the injected lines separately
       // from what the user typed. It never feeds back into the request.
       this.lastInjectedMemory = memoryText.length > 0 ? memoryText : undefined;
@@ -10328,6 +10335,14 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       tools: this.agent.state.tools.map((tool) => tool.name).sort(),
       skills: this.pluginSkills.map((skill) => skill.id).sort(),
       memoryLines: this.lastInjectedMemoryLines,
+      ...(this.lastRecallReceipt
+        ? {
+            memoryReceipt: {
+              ...this.lastRecallReceipt,
+              titles: this.lastRecallTitles,
+            },
+          }
+        : {}),
       model: this.provider.modelId,
     };
     const baseline = this.payloadBaseline;

@@ -322,6 +322,17 @@ export interface PayloadSignature {
   skills: readonly string[];
   memoryLines: number;
   model: string;
+  /**
+   * What this request's memory block carried. Present whenever the runtime
+   * produced a receipt, so the panel can show a hit where there used to be
+   * silence. Absent on older baselines, which fall back to the count diff.
+   */
+  memoryReceipt?: {
+    hits: number;
+    carried: number;
+    omitted: number;
+    titles?: readonly string[];
+  };
 }
 
 /**
@@ -355,7 +366,20 @@ export function diffPayloadSignatures(
 
   compare("tools", previous.tools, current.tools);
   compare("skills", previous.skills, current.skills);
-  if (previous.memoryLines !== current.memoryLines) {
+  // Memory is reported on every request that carries a receipt, not only when
+  // the count moves. "Nothing changed" and "nothing was injected" used to look
+  // identical in the panel, and telling a hit from a silence is the point.
+  const memory = current.memoryReceipt;
+  if (memory) {
+    const delta = current.memoryLines - previous.memoryLines;
+    changes.push({
+      kind: "memory",
+      detail: String(memory.hits > 0 ? current.memoryLines : 0),
+      ...(memory.titles?.length ? { titles: [...memory.titles] } : {}),
+      ...(delta > 0 ? { added: [`+${delta}`] } : null),
+      ...(delta < 0 ? { removed: [`-${Math.abs(delta)}`] } : null),
+    });
+  } else if (previous.memoryLines !== current.memoryLines) {
     const delta = current.memoryLines - previous.memoryLines;
     changes.push({
       kind: "memory",

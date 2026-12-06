@@ -262,6 +262,31 @@ describe("diffPayloadSignatures", () => {
   it("says nothing when the request shape is unchanged", () => {
     expect(diffPayloadSignatures(base, { ...base })).toEqual([]);
   });
+
+  it("reports a memory hit even when the count did not move", () => {
+    // The panel used to stay silent whenever the count was stable, which made a
+    // hit and a silent turn indistinguishable.
+    const receipt = { hits: 2, carried: 2, omitted: 0, titles: ["提交规范", "查证铁律"] };
+    const changes = diffPayloadSignatures(
+      { ...base, memoryLines: 2, memoryReceipt: receipt },
+      { ...base, memoryLines: 2, memoryReceipt: receipt },
+    );
+    expect(changes).toEqual([
+      { kind: "memory", detail: "2", titles: ["提交规范", "查证铁律"] },
+    ]);
+  });
+
+  it("reports a silent turn as zero hits", () => {
+    const changes = diffPayloadSignatures(
+      {
+        ...base,
+        memoryLines: 2,
+        memoryReceipt: { hits: 2, carried: 2, omitted: 0 },
+      },
+      { ...base, memoryLines: 0, memoryReceipt: { hits: 0, carried: 0, omitted: 0 } },
+    );
+    expect(changes).toEqual([{ kind: "memory", detail: "0", removed: ["-2"] }]);
+  });
 });
 
 describe("payload details", () => {

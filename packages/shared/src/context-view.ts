@@ -74,6 +74,8 @@ export interface ContextPayloadChange {
   removed?: string[];
   /** Free-form note, e.g. "3 lines" for memory or the new model id. */
   detail?: string;
+  /** Titles the memory block carried, so a hit is not just a number. */
+  titles?: string[];
 }
 
 /** One request's worth of movement. */

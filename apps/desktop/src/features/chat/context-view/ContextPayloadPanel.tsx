@@ -459,6 +459,9 @@ export function ContextPayloadPanel({
                     {change.kind === "memory" && change.detail
                       ? ` ${t("chat.contextPayloadInjectedLines", { count: change.detail })}`
                       : null}
+                    {change.kind === "memory" && change.titles?.length
+                      ? ` ${change.titles.join("、")}`
+                      : null}
                     {change.kind === "model" && change.detail ? ` ${change.detail}` : null}
                   </span>
                 </li>
