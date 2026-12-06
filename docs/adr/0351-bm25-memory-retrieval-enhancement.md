@@ -1,4 +1,4 @@
-# ADR 0300: BM25 Memory Retrieval Enhancement Without Cache-Prefix Movement
+# ADR 0351: BM25 Memory Retrieval Enhancement Without Cache-Prefix Movement
 
 - Status: Accepted
 - Date: 2026-12-06
@@ -54,6 +54,8 @@ small step without destabilizing the cache-protected prefix.
 - Add a second memory store: rejected, it breaks the low-coupling boundary.
 
 ## Outcome (1.10.0)
+
+Numbered 0351: 0300 was already taken by the host-owned configuration sync ADR.
 
 Implemented as decided. Recorded here because two parts of the plan did not survive
 contact with the data.
