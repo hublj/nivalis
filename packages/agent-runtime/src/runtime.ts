@@ -289,6 +289,7 @@ import { durableMemoryPrompt } from "./durable-memory-prompt.js";
 import { retrievalMemoryPrompt } from "./retrieval-memory-prompt.js";
 import { MEMORY_DEDUPE_TURNS, selectUnseenMemoryLines } from "./memory-injection.js";
 import { buildRetrievalQuery } from "./memory-query.js";
+import { applyRecallBudget, countRecallEntries } from "./memory-recall-budget.js";
 import {
   pluginSkillsPrompt,
   pluginSkillsPromptSections,
@@ -2149,6 +2150,8 @@ export class DesktopAgentRuntime {
   private lastInjectedMemory?: string;
   /** How many memory lines that block carried. */
   private lastInjectedMemoryLines = 0;
+  /** What the assembled block actually carried, for the payload view (R12). */
+  private lastRecallReceipt?: { hits: number; carried: number; omitted: number };
   /**
    * Request shape at the previous model call, for change detection. Owned by
    * the caller (sidecar) so it survives a runtime rebuild.
@@ -9942,14 +9945,30 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         retrieved.filter((entry) => !entry.id || !mountedIds.has(entry.id)),
         recentUserTexts,
       );
+      // Spend the budget in rank order, then read the carried count back out of
+      // the assembled text. The count that built the block is not evidence that
+      // the model receives it: dedupe, budget, and truncation each drop entries.
+      const recall = applyRecallBudget(extra);
       const memoryText = [
         this.memoryBlock(durableMemoryPrompt, freshMounted),
-        this.memoryBlock(retrievalMemoryPrompt, extra),
+        this.memoryBlock(
+          (text) =>
+            retrievalMemoryPrompt(text, {
+              hits: recall.selected.length,
+              omitted: recall.omitted,
+            }),
+          recall.selected,
+        ),
       ].filter(Boolean).join("\n\n");
+      const carriedRecall = countRecallEntries(memoryText);
+      this.lastRecallReceipt =
+        recall.selected.length > 0 || recall.omitted > 0
+          ? { hits: recall.selected.length, carried: carriedRecall, omitted: recall.omitted }
+          : undefined;
       // Kept only so the payload view can price the injected lines separately
       // from what the user typed. It never feeds back into the request.
       this.lastInjectedMemory = memoryText.length > 0 ? memoryText : undefined;
-      this.lastInjectedMemoryLines = freshMounted.length + extra.length;
+      this.lastInjectedMemoryLines = freshMounted.length + recall.selected.length;
       const rawContent = promptContent(modelInput);      const content = memoryText
         ? typeof rawContent === "string"
           ? `${memoryText}\n\n${rawContent}`
