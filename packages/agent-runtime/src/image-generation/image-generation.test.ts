@@ -212,8 +212,19 @@ describe("image generation", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ model: "image-model", prompt: "draw", n: 1 });
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-only");
     expect(new Headers(init?.headers).get("X-Test")).toBe("custom");
+    expect(new Headers(init?.headers).get("User-Agent")).toBe("Xueer/1.0");
     expect(init?.redirect).toBe("error");
     expect(image.mimeType).toBe("image/png");
+  });
+  it("keeps an explicit ASCII User-Agent instead of the default product token", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response());
+    await generateTestImage(
+      { ...endpoint, headers: { "User-Agent": "Custom/2.0" } },
+      "draw",
+      new AbortController().signal,
+      fetchImpl,
+    );
+    expect(new Headers(fetchImpl.mock.calls[0][1]?.headers).get("User-Agent")).toBe("Custom/2.0");
   });
   it("limits concurrency to two and preserves input order through partial failure", async () => {
     const releases: Array<() => void> = [];

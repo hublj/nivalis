@@ -11,6 +11,15 @@ export { generatedImageType, MAX_IMAGE_BYTES } from "./download.js";
 export { createImageBinding, type ImageBinding, type ImageEndpoint } from "./binding.js";
 
 /**
+ * An ASCII product token for every image HTTP request. Electron derives the
+ * default Session User-Agent from the localized app name (雪儿/1.10.1); a
+ * provider gateway can reject that non-ASCII value before routing the request
+ * (SenseNova answers HTTP 503 "user group routing is temporarily unavailable").
+ * A caller-supplied User-Agent still wins.
+ */
+const IMAGE_REQUEST_USER_AGENT = "Xueer/1.0";
+
+/**
  * Merge free-form provider params into a native OpenRouter chat-completions
  * payload. Caller params may adjust any vendor field; the request identity and
  * prompt messages stay runtime-owned.
@@ -123,6 +132,7 @@ export async function generateImageBatch(options: {
                 if (value === null) merged.delete(name);
                 else if (value !== undefined) merged.set(name, value);
               }
+            if (!merged.has("user-agent")) merged.set("user-agent", IMAGE_REQUEST_USER_AGENT);
             return Object.fromEntries(merged);
           },
         }), signal);

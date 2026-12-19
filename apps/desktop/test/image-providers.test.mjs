@@ -37,6 +37,7 @@ test("a standalone image provider runs generation and JSON-reference edits with 
       body,
       authorization: request.headers.authorization,
       contentType: request.headers["content-type"],
+      userAgent: request.headers["user-agent"],
     });
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }));
@@ -91,6 +92,7 @@ test("a standalone image provider runs generation and JSON-reference edits with 
   assert.deepEqual(await readFile(generated.content.results[0].path), png);
   assert.equal(requests[0].url, "/v1/images/generations");
   assert.equal(requests[0].authorization, "Bearer fixture-key");
+  assert.equal(requests[0].userAgent, "Xueer/1.0");
   assert.deepEqual(JSON.parse(requests[0].body), {
     model: "sensenova-u1.5-lite",
     prompt: "cover",

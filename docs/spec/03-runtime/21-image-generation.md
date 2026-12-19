@@ -127,7 +127,10 @@ of being indistinguishable from a network failure.
 
 Each batch snapshots the binding and provider before dispatch, uses two workers,
 and returns results in input order. Each output has a 180-second request budget.
-Requests are never automatically retried. Authentication failure stops queued
+Every image HTTP request carries an ASCII product `User-Agent` (`Xueer/1.0`)
+unless the provider headers set one, so a localized Electron application
+`User-Agent` (for example `雪儿/1.10.1`) cannot be rejected by a provider gateway
+before routing. Requests are never automatically retried. Authentication failure stops queued
 work. Cancellation stops queued work and aborts active HTTP; it cannot promise the
 upstream provider stopped processing or billing. Completed output files survive.
 
