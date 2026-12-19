@@ -16,7 +16,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 <br />
 
-**[Releases](https://github.com/hublj/nivalis-public/releases)** ·
+**[Releases](https://github.com/hublj/nivalis/releases)** ·
 [Build a Plugin](docs/plugin-development.md) ·
 [Screenshots](docs/guide/screenshots.md) ·
 [简体中文](README.zh-CN.md)
@@ -38,7 +38,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 > Upstream is licensed under **LGPL-3.0**; the original copyright notices in [`LICENSE`](LICENSE) are kept unchanged.
 > What this fork changed is listed in [`NOTICE.md`](NOTICE.md) and [`OUR-CHANGES.md`](OUR-CHANGES.md) — the license requires that record, and it is also how this project remembers itself.
 >
-> Modified since 2026-11-22 · Full source: https://github.com/hublj/nivalis-public
+> Modified since 2026-11-22 · Full source: https://github.com/hublj/nivalis
 
 > **Current release line: 1.10.x.**
 
@@ -565,7 +565,7 @@ Agent / Plan / Goal
 
 <div align="center">
 
-### [Download Nivalis →](https://github.com/hublj/nivalis-public/releases)
+### [Download Nivalis →](https://github.com/hublj/nivalis/releases)
 
 **macOS · Windows · Linux**
 
@@ -656,8 +656,8 @@ Plugins can be created and loaded directly as Development Plugins.
 #### Start
 
 ```bash
-git clone https://github.com/hublj/nivalis-public.git
-cd nivalis-public
+git clone https://github.com/hublj/nivalis.git
+cd nivalis
 
 pnpm install
 
@@ -733,7 +733,7 @@ See [LICENSE](LICENSE) for details.
 
 <br />
 
-**[Releases](https://github.com/hublj/nivalis-public/releases)** ·
+**[Releases](https://github.com/hublj/nivalis/releases)** ·
 [Build a Plugin](docs/plugin-development.md)
 
 <br /><br />
