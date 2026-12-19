@@ -33,7 +33,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 ---
 
-> **Nivalis is an unofficial fork of [雪儿](https://github.com/vastsa/雪儿).**
+> **Nivalis is an unofficial fork of 雪儿 by original author [vastsa](https://github.com/vastsa) ([PI-Desktop](https://github.com/vastsa/PI-Desktop)).**
 >
 > Upstream is licensed under **LGPL-3.0**; the original copyright notices in [`LICENSE`](LICENSE) are kept unchanged.
 > What this fork changed is listed in [`NOTICE.md`](NOTICE.md) and [`OUR-CHANGES.md`](OUR-CHANGES.md) — the license requires that record, and it is also how this project remembers itself.
