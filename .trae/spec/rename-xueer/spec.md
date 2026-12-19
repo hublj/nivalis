@@ -6,8 +6,8 @@ Scope: 用户可见名称 + 文件系统路径 + 内部标识（用户已确认�
 
 ## 1. Problem
 
-安装 0.27.1 后，删除的 `C:\Users\yaoyang\.pi-desktop` 在启动时被自动重建；同一时间
-`C:\Users\yaoyang\.pi` 也被重建。产品名是「雪儿」，但数据目录、agent 配置目录仍用
+安装 0.27.1 后，删除的 `%USERPROFILE%\.pi-desktop` 在启动时被自动重建；同一时间
+`%USERPROFILE%\.pi` 也被重建。产品名是「雪儿」，但数据目录、agent 配置目录仍用
 `pi-desktop` / `pi`，这是当前必须修的核心问题。
 
 根因（已核实）：

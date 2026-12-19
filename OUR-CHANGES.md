@@ -55,7 +55,7 @@
 但 `data-theme` 只挂在 `:root`，导致浅色块永不匹配、遮罩越高越看不见；
 已改为 `:root[data-theme="light"] .app-shell.has-custom-backdrop`，
 并补齐漏网实色 token（elevated / raised / dock-raised / 浅色字段底）、拆侧栏叠层。
-等效插件版：`D:\雪儿办公\nivalis-backdrop-glass`；交接单：`D:\雪儿办公\Nivalis透明修复-源码改动交接单.md`。
+等效插件版：`nivalis-backdrop-glass`；交接单：`Nivalis透明修复-源码改动交接单.md`。
 
 ---
 

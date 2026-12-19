@@ -3,7 +3,7 @@
 状态：待批准
 日期：2026-12-06
 基线：main @ 11390a2 (v1.9.3)
-关联：ADR 0300（Proposed）；参考实现 `D:\Reasonix-Project\DeepSeek-Reasonix-studio\internal\state\memory` 与 `internal/base/retrieval`
+关联：ADR 0300（Proposed）；参考实现：DeepSeek-Reasonix-studio 的 `internal/state/memory` 与 `internal/base/retrieval`
 
 ## 引言
 
