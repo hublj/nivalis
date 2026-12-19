@@ -36,8 +36,27 @@ it("never retries native billable failures or falls back to the OpenAI adapter",
     const results = await generateImageBatch({ endpoint: { ...endpoint, vendorKey: "openrouter" }, input, signal: signal(), save, fetchImpl: transport });
     expect(transport).toHaveBeenCalledTimes(1);
     expect(results[0].errorCode).toBe(status === 401 ? "IMAGE_AUTH_FAILED" : `IMAGE_HTTP_${status}`);
-    expect(JSON.stringify(results)).not.toContain("secret");
+    expect(results[0].errorMessage).toBe("secret");
   }
+});
+
+it("merges free-form params into the native OpenRouter payload without replacing identity fields", async () => {
+  const known = openrouterProvider().getAllModels!().find((model): model is ImageModel<string> => model.type === "image");
+  const transport = vi.fn<typeof fetch>().mockResolvedValue(nativeResponse());
+  await generateImageBatch({
+    endpoint: { ...endpoint, vendorKey: "openrouter", modelId: known!.id },
+    input: {
+      params: { image_config: { aspect_ratio: "16:9" }, watermark: false },
+      items: [{ prompt: "draw", params: { model: "override", messages: [], stream: true } }],
+    },
+    signal: signal(), save, fetchImpl: transport,
+  });
+  const body = JSON.parse(String(transport.mock.calls[0][1]?.body));
+  expect(body.model).toBe(known!.id);
+  expect(body.stream).toBe(false);
+  expect(body.messages[0].content[0]).toMatchObject({ type: "text", text: "draw" });
+  expect(body.image_config).toEqual({ aspect_ratio: "16:9" });
+  expect(body.watermark).toBe(false);
 });
 
 it("keeps same-vendor accounts isolated through actual Models auth resolution", async () => {

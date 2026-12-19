@@ -80,11 +80,19 @@ it("rejects more than four reference images before reading files or sending HTTP
   expect({ reads, requests }).toEqual({ reads: 0, requests: 0 });
 });
 
-it("does not leak provider error bodies and bounds JSON before decoding", async () => {
+it("returns bounded provider error text with each failed item and bounds JSON before decoding", async () => {
   for (const status of [401, 403, 429, 500]) {
-    await expect(generateTestImage({ baseUrl: "https://example.invalid", modelId: "gpt-image-2.5" }, "cup", new AbortController().signal,
-      async () => new Response("private upstream token", { status }),
-    )).rejects.toMatchObject({ errorCode: [401, 403].includes(status) ? "IMAGE_AUTH_FAILED" : `IMAGE_HTTP_${status}` });
+    const results = await generateImageBatch({
+      input: { items: [{ prompt: "cup" }] },
+      endpoint: { baseUrl: "https://example.invalid", modelId: "gpt-image-2.5" },
+      signal: new AbortController().signal,
+      save: async () => "unused",
+      fetchImpl: async () => new Response("private upstream token", { status }),
+    });
+    expect(results[0]).toMatchObject({
+      errorCode: [401, 403].includes(status) ? "IMAGE_AUTH_FAILED" : `IMAGE_HTTP_${status}`,
+      errorMessage: "private upstream token",
+    });
   }
   await expect(generateTestImage({ baseUrl: "https://example.invalid", modelId: "gpt-image-2.5" }, "cup", new AbortController().signal,
     async () => new Response("", { headers: { "content-length": "999999999" } }),

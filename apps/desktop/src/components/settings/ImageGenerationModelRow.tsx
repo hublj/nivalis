@@ -8,6 +8,7 @@ import { sameComposerModelId } from "../../lib/composer-models";
 import {
   imageGenerationBindingAvailable,
   imageGenerationPickerCandidates,
+  imageProviderBindingAvailable,
 } from "./image-generation-default";
 import { SettingsMenuSelect } from "./SettingsMenuSelect";
 
@@ -33,10 +34,12 @@ export function ImageGenerationModelRow({
   // falls back to the legacy single binding, and a signed-in vendor account
   // offers the image model it answers with. The settings page validates the
   // user's choice against this same list, so every row shown here is selectable.
+  const imageProviders = settings.imageProviders ?? [];
   const candidates = imageGenerationPickerCandidates(
     settings.imageGenerationModels,
     binding,
     providers,
+    imageProviders,
   );
   if (candidates.length === 0) return null;
 
@@ -46,22 +49,32 @@ export function ImageGenerationModelRow({
       sameComposerModelId(candidate.modelId, binding.modelId),
     )
     : undefined;
-  const provider = binding
+  const standalone = binding
+    ? imageProviders.find((entry) => entry.id === binding.providerId)
+    : undefined;
+  const provider = binding && !standalone
     ? providers.find((entry) => entry.id === binding.providerId)
     : undefined;
-  // The same availability rule that decides whether this binding may stay the
-  // app default, so the row can never claim a pairing the runtime rejects.
-  const valid = !!activeCandidate &&
-    imageGenerationBindingAvailable(provider, activeCandidate.modelId);
-  const options = candidates.map((candidate) => {
-    const candidateProvider = providers.find((entry) => entry.id === candidate.providerId);
-    const available = imageGenerationBindingAvailable(
-      candidateProvider,
+  const candidateAvailable = (candidate: ImageGenerationBinding) => {
+    const candidateStandalone = imageProviders.find((entry) => entry.id === candidate.providerId);
+    if (candidateStandalone) {
+      return imageProviderBindingAvailable(candidateStandalone, candidate.modelId);
+    }
+    return imageGenerationBindingAvailable(
+      providers.find((entry) => entry.id === candidate.providerId),
       candidate.modelId,
     );
+  };
+  // The same availability rule that decides whether this binding may stay the
+  // app default, so the row can never claim a pairing the runtime rejects.
+  const valid = !!activeCandidate && candidateAvailable(activeCandidate);
+  const options = candidates.map((candidate) => {
+    const candidateStandalone = imageProviders.find((entry) => entry.id === candidate.providerId);
+    const candidateProvider = providers.find((entry) => entry.id === candidate.providerId);
+    const available = candidateAvailable(candidate);
     return {
       id: imageModelOptionId(candidate),
-      label: `${candidateProvider?.name ?? candidate.providerId} · ${candidate.modelId}`,
+      label: `${candidateStandalone?.name ?? candidateProvider?.name ?? candidate.providerId} · ${candidate.modelId}`,
       disabled: !available,
     };
   });
@@ -75,9 +88,9 @@ export function ImageGenerationModelRow({
       <div className="settings-row-copy model-default-copy">
         <div className="settings-row-title model-default-label">{t("settings.imageModel")}</div>
         <div className="settings-row-detail model-default-value">
-          {valid && provider && binding ? (
+          {valid && (provider || standalone) && binding ? (
             <>
-              <span className="model-default-provider">{provider.name}</span>
+              <span className="model-default-provider">{standalone?.name ?? provider?.name}</span>
               <span className="model-default-sep" aria-hidden>·</span>
               <span className="model-default-model font-mono">{binding.modelId}</span>
             </>

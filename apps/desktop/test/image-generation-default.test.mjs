@@ -463,6 +463,70 @@ test("the picker offers every candidate it accepts, vendor accounts included", (
   );
 });
 
+test("standalone image providers offer their models and keep their active binding across chat provider saves", () => {
+  const standalone = (id, models, over = {}) => ({
+    id,
+    name: id,
+    protocol: "openai-images-json",
+    baseUrl: "https://token.sensenova.cn/v1",
+    models,
+    ...over,
+  });
+  const sensenova = standalone("img-sensenova", ["sensenova-u1.5-lite", "sensenova-u1-fast"]);
+  const candidates = imageGenerationPickerCandidates(
+    [binding("x", "img-x")],
+    null,
+    [provider("x", ["img-x"])],
+    [sensenova],
+  );
+  assert.deepEqual(candidates, [
+    binding("x", "img-x"),
+    binding("img-sensenova", "sensenova-u1.5-lite"),
+    binding("img-sensenova", "sensenova-u1-fast"),
+  ]);
+  assert.equal(
+    isImageGenerationPickerCandidate(candidates, "img-sensenova", "sensenova-u1-fast"),
+    true,
+  );
+  assert.equal(
+    resolvesImageGenerationDefault(binding("img-sensenova", "sensenova-u1.5-lite"), [], [sensenova]),
+    true,
+  );
+  assert.equal(
+    resolvesImageGenerationDefault(binding("img-sensenova", "missing"), [], [sensenova]),
+    false,
+  );
+  assert.equal(
+    resolvesImageGenerationDefault(
+      binding("img-sensenova", "sensenova-u1.5-lite"),
+      [],
+      [standalone("img-sensenova", ["sensenova-u1.5-lite"], { baseUrl: "ftp://invalid" })],
+    ),
+    false,
+  );
+  // The active standalone default survives a chat provider save, and the
+  // candidate list carries it the same way it carries the chat candidates.
+  const plan = planImageGenerationDefaults(
+    {
+      imageGeneration: binding("img-sensenova", "sensenova-u1.5-lite"),
+      imageGenerationModels: [binding("x", "img-x")],
+    },
+    "x",
+    ["img-x", "img-x-2"],
+    [provider("x", ["img-x", "img-x-2"])],
+    false,
+    [sensenova],
+  );
+  assert.deepEqual(plan.imageGeneration, binding("img-sensenova", "sensenova-u1.5-lite"));
+  assert.equal(
+    plan.imageGenerationModels.some(
+      (entry) =>
+        entry.providerId === "img-sensenova" && entry.modelId === "sensenova-u1.5-lite",
+    ),
+    true,
+  );
+});
+
 test("the settings row and the settings page compose one candidate list", async () => {
   const read = (rel) => readFile(new URL(rel, import.meta.url), "utf8");
   const [row, page] = await Promise.all([

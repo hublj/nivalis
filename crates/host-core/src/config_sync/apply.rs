@@ -66,10 +66,18 @@ fn required_resource(bundle: &PendingBundle, entity: &PortableEntity) -> Result<
     String::from_utf8(bytes.clone()).context("portable resource is not UTF-8")
 }
 
-fn require_provider_reference(st: &AppState, value: &Value, context: &str) -> Result<()> {
+fn require_provider_reference(
+    st: &AppState,
+    value: &Value,
+    context: &str,
+    standalone_image_providers: &std::collections::HashSet<String>,
+) -> Result<()> {
     let Some(provider_id) = value.get("providerId").and_then(Value::as_str) else {
         return Ok(());
     };
+    if standalone_image_providers.contains(provider_id) {
+        return Ok(());
+    }
     if providers::get_provider(&st.db, &st.secrets, provider_id)?.is_none() {
         bail!("CONFIG_SYNC_DEPENDENCY: {context} references missing provider {provider_id}");
     }
@@ -87,20 +95,39 @@ pub(crate) fn validate_application_references(st: &AppState, payload: &Value) ->
             );
         }
     }
+    // Image bindings may point at a standalone image provider carried in the
+    // same payload rather than at a chat provider row.
+    let standalone_image_providers: std::collections::HashSet<String> = payload
+        .get("imageProviders")
+        .and_then(Value::as_array)
+        .map(|providers| {
+            providers
+                .iter()
+                .filter_map(|provider| provider.get("id").and_then(Value::as_str))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     if let Some(binding) = payload.get("imageGeneration") {
-        require_provider_reference(st, binding, "imageGeneration")?;
+        require_provider_reference(st, binding, "imageGeneration", &standalone_image_providers)?;
     }
     if let Some(bindings) = payload
         .get("imageGenerationModels")
         .and_then(Value::as_array)
     {
         for binding in bindings {
-            require_provider_reference(st, binding, "imageGenerationModels")?;
+            require_provider_reference(
+                st,
+                binding,
+                "imageGenerationModels",
+                &standalone_image_providers,
+            )?;
         }
     }
     if let Some(speech) = payload.get("speech").and_then(Value::as_object) {
+        let no_standalone = std::collections::HashSet::new();
         for (role, binding) in speech {
-            require_provider_reference(st, binding, &format!("speech.{role}"))?;
+            require_provider_reference(st, binding, &format!("speech.{role}"), &no_standalone)?;
         }
     }
     Ok(())

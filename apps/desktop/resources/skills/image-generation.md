@@ -33,16 +33,36 @@ use separate items for different assets. A batch permits at most 10 images
 total. For a larger explicitly requested set, split it into bounded batches.
 Generate only the quantity the user asked for; do not add unrequested variants.
 
+Each item (or the call's top-level `params`) may carry a free-form `params`
+object. Its fields are forwarded to the image provider after the defaults, so
+fill whatever the chosen provider's API accepts — for example `watermark`,
+`size`, `image_size`, `seed`, `steps`, `n`, `negative_prompt` — using that
+provider's exact field names; there is no fixed per-vendor parameter list in
+Settings. A user can simply tell you which parameter to change; put it in
+`params`. The runtime always owns `model`, `prompt` and edit reference images.
+Params are capped at 16 KB and must be a JSON object.
+
+Example: two cover variants with the watermark off:
+
+```json
+{"items":[{"prompt":"Editorial cover: a ceramic cup on a quiet desk, warm daylight, no text","count":2}],"params":{"watermark":false}}
+```
+
 Example: two cover variants and one distinct icon:
 
 ```json
 {"items":[{"prompt":"Editorial cover: a ceramic cup on a quiet desk, warm daylight, no text","count":2},{"prompt":"A small raster illustration of a green leaf on a white background","count":1}]}
 ```
 
-Generation may incur cost. Do not retry failed or timed-out items automatically,
-including after cancellation: the provider may already have processed them.
-Report partial success and wait for a user request before retrying. If no image
-model is configured, direct the user to Settings → Models; do not select one silently.
+Generation may incur cost. Do not retry timeouts, cancellations or ambiguous
+network failures automatically: the provider may already have processed them.
+Report partial success and wait for a user request before retrying those. A
+failed item's `errorMessage` carries the provider's bounded error text; when
+the provider clearly rejected a parameter before generating anything (for
+example an unsupported `size` or unknown field), correct `params` and retry
+once yourself instead of asking the user to configure Settings. If no image
+model is configured, direct the user to Settings → Models; do not select one
+silently.
 
 ## Deliver the result
 

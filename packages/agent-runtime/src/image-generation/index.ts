@@ -1,11 +1,29 @@
 import { usageFromPi } from "../agent-messages.js";
 import { nativeCostStatus, requestUsageIdentity } from "../request-usage.js";
 import { IMAGE_GENERATION_TIMEOUT_MS, imageGenerationItems, type GeneratedImageResult, type MessageUsage } from "@xueer/shared";
-import { boundedBytes, generatedImageType, imageError, MAX_IMAGE_BYTES, type ImageDownloadOptions } from "./download.js";
-import { decodeImageBase64, safeImageError } from "./openai-images.js";
+import {
+  boundedBytes, generatedImageType, imageError, MAX_IMAGE_BYTES, readProviderErrorDetail,
+  sanitizeProviderErrorDetail, type ImageDownloadOptions,
+} from "./download.js";
+import { decodeImageBase64, IMAGE_PROVIDER_PARAMS_METADATA_KEY, safeImageError } from "./openai-images.js";
 import { createImageBinding, type ImageBinding, type ImageEndpoint } from "./binding.js";
 export { generatedImageType, MAX_IMAGE_BYTES } from "./download.js";
 export { createImageBinding, type ImageBinding, type ImageEndpoint } from "./binding.js";
+
+/**
+ * Merge free-form provider params into a native OpenRouter chat-completions
+ * payload. Caller params may adjust any vendor field; the request identity and
+ * prompt messages stay runtime-owned.
+ */
+function mergeNativeImagePayload(payload: unknown, params: Record<string, unknown>): unknown {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  const base = payload as Record<string, unknown>;
+  const merged: Record<string, unknown> = { ...base, ...params };
+  for (const key of ["model", "messages", "stream"] as const) {
+    if (key in base) merged[key] = base[key];
+  }
+  return merged;
+}
 
 export type ImageEditInput = { bytes: Uint8Array; mimeType: string; extension: string };
 export type ImageOperationMetadata = {
@@ -55,6 +73,7 @@ export async function generateImageBatch(options: {
       const signal = AbortSignal.any([options.signal, controller.signal]);
       const timer = setTimeout(() => controller.abort(), IMAGE_GENERATION_TIMEOUT_MS);
       let transportError: string | undefined;
+      let transportDetail: string | undefined;
       try {
         const item = prompts[index];
         if (item.images && !options.loadImages) throw imageError("IMAGE_EDIT_UNAVAILABLE");
@@ -67,6 +86,14 @@ export async function generateImageBatch(options: {
           }))],
         }, {
           signal, maxRetries: 0, timeoutMs: IMAGE_GENERATION_TIMEOUT_MS,
+          // Free-form params reach the OpenAI-compatible adapter through
+          // metadata and the native OpenRouter adapter through its payload hook.
+          ...(item.params ? {
+            metadata: { [IMAGE_PROVIDER_PARAMS_METADATA_KEY]: item.params },
+            ...(binding.model.api === "openrouter-images"
+              ? { onPayload: (payload: unknown) => mergeNativeImagePayload(payload, item.params!) }
+              : {}),
+          } : {}),
           // Host request policy, not a competing implementation of the native wire protocol.
           fetch: async (url, init) => {
             try {
@@ -74,13 +101,18 @@ export async function generateImageBatch(options: {
               const response = await (options.fetchImpl ?? fetch)(url, { ...init, signal, redirect: "error" });
               if (!response.ok) {
                 transportError = response.status === 401 || response.status === 403 ? "IMAGE_AUTH_FAILED" : `IMAGE_HTTP_${response.status}`;
-                await response.body?.cancel();
+                transportDetail = await readProviderErrorDetail(response);
                 throw imageError(transportError);
               }
               const bytes = await boundedBytes(response, Math.ceil(MAX_IMAGE_BYTES * 4 / 3) * 10 + 65536);
               return new Response(new Uint8Array(bytes), { status: response.status, statusText: response.statusText, headers: response.headers });
             } catch (error) {
               transportError ??= safeImageError(error);
+              if (!transportDetail && transportError === "IMAGE_REQUEST_FAILED") {
+                const message = error instanceof Error ? error.message : "";
+                const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
+                transportDetail = sanitizeProviderErrorDetail(cause ? `${message}: ${cause}` : message);
+              }
               throw error;
             }
           },
@@ -112,14 +144,24 @@ export async function generateImageBatch(options: {
             output.push({ index, status: "failed", errorCode: safeImageError(error) });
           }
         }
-        if (result.stopReason !== "stop")
+        if (result.stopReason !== "stop") {
+          if (result.stopReason === "error" && !transportDetail && result.errorMessage &&
+              !/^IMAGE_[A-Z0-9_]+$/.test(result.errorMessage))
+            transportDetail = sanitizeProviderErrorDetail(result.errorMessage);
           throw imageError(result.stopReason === "aborted" ? "IMAGE_CANCELLED" : transportError ??
             (/^IMAGE_[A-Z0-9_]+$/.test(result.errorMessage ?? "") ? result.errorMessage! : "IMAGE_REQUEST_FAILED"));
+        }
         if (!output.length) throw imageError("IMAGE_INVALID_RESPONSE");
       } catch (error) {
         const code = options.signal.aborted ? "IMAGE_CANCELLED" : controller.signal.aborted ? "IMAGE_TIMEOUT" : safeImageError(error);
         if (code === "IMAGE_AUTH_FAILED") authFailed = true;
-        output.push({ index, status: code === "IMAGE_CANCELLED" ? "cancelled" : "failed", errorCode: code });
+        const detail = transportDetail &&
+          (code === "IMAGE_AUTH_FAILED" || code === "IMAGE_REQUEST_FAILED" || code.startsWith("IMAGE_HTTP_"))
+          ? transportDetail : undefined;
+        output.push({
+          index, status: code === "IMAGE_CANCELLED" ? "cancelled" : "failed", errorCode: code,
+          ...(detail ? { errorMessage: detail } : {}),
+        });
       } finally {
         clearTimeout(timer);
       }

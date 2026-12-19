@@ -421,6 +421,7 @@ git history.
 | 0351 | [BM25 memory retrieval without moving the cached prefix](0351-bm25-memory-retrieval-enhancement.md) | Accepted (1.10.0) |
 | 0352 | [The request prefix is a cost invariant — current architecture](0352-deepseek-flash-cache-prefix-invariant.md) | Accepted (1.10.0) |
 | 0353 | [Every feature must remain removable](0353-removability-is-a-design-requirement.md) | Accepted (1.10.0) |
+| 0354 | [Standalone image providers behind GenerateImages](0354-standalone-image-providers.md) | Accepted (feat/image-providers) |
 | composer-local-file-references | [Pasted local files are live references](composer-local-file-references.md) | Accepted (issue #2314) |
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |

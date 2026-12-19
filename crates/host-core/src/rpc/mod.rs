@@ -1006,9 +1006,23 @@ fn prune_unresolvable_image_bindings(
     let Some(object) = settings.as_object_mut() else {
         return Ok(false);
     };
+    // A standalone image provider owns its binding: the id lives in the same
+    // settings snapshot, not in the chat providers table.
+    let standalone_ids: std::collections::HashSet<String> = object
+        .get("imageProviders")
+        .and_then(Value::as_array)
+        .map(|providers| {
+            providers
+                .iter()
+                .filter_map(|provider| provider.get("id").and_then(Value::as_str))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     let resolves = |binding: &Value| -> Result<bool> {
         match binding.get("providerId").and_then(Value::as_str) {
-            Some(provider_id) => providers::provider_exists(db, provider_id),
+            Some(provider_id) => Ok(standalone_ids.contains(provider_id)
+                || providers::provider_exists(db, provider_id)?),
             None => Ok(false),
         }
     };
@@ -1154,6 +1168,72 @@ fn validate_settings_value(value: &Value) -> Result<(), JsonRpcError> {
                         "INVALID_PARAMS",
                     ));
                 }
+            }
+        }
+    }
+    if let Some(providers) = object.get("imageProviders").filter(|v| !v.is_null()) {
+        let Some(providers) = providers.as_array() else {
+            return Err(rpc_err(
+                1002,
+                "imageProviders must be an array",
+                "INVALID_PARAMS",
+            ));
+        };
+        if providers.len() > 32 {
+            return Err(rpc_err(
+                1002,
+                "imageProviders contains too many providers",
+                "INVALID_PARAMS",
+            ));
+        }
+        for provider in providers {
+            let valid_text = |key: &str, max: usize| {
+                provider
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| !s.trim().is_empty() && s.len() <= max)
+            };
+            if !provider.is_object()
+                || !valid_text("id", 128)
+                || !valid_text("name", 128)
+                || !valid_text("baseUrl", 2048)
+            {
+                return Err(rpc_err(1002, "invalid image provider", "INVALID_PARAMS"));
+            }
+            if !matches!(
+                provider.get("protocol").and_then(Value::as_str),
+                Some("openai-images") | Some("openai-images-json") | Some("siliconflow-images")
+            ) {
+                return Err(rpc_err(
+                    1002,
+                    "invalid image provider protocol",
+                    "INVALID_PARAMS",
+                ));
+            }
+            if let Some(preset_key) = provider.get("presetKey").filter(|v| !v.is_null()) {
+                if !preset_key.as_str().is_some_and(|s| s.len() <= 64) {
+                    return Err(rpc_err(1002, "invalid image provider preset", "INVALID_PARAMS"));
+                }
+            }
+            let Some(models) = provider.get("models").and_then(Value::as_array) else {
+                return Err(rpc_err(
+                    1002,
+                    "image provider models must be an array",
+                    "INVALID_PARAMS",
+                ));
+            };
+            if models.len() > 64
+                || models.iter().any(|model| {
+                    !model
+                        .as_str()
+                        .is_some_and(|s| !s.trim().is_empty() && s.len() <= 256)
+                })
+            {
+                return Err(rpc_err(
+                    1002,
+                    "invalid image provider models",
+                    "INVALID_PARAMS",
+                ));
             }
         }
     }
@@ -9279,6 +9359,62 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn settings_keep_image_bindings_for_a_standalone_image_provider() {
+        let data_dir = tempfile::tempdir().unwrap();
+        let mut app_state = AppState::open(data_dir.path()).unwrap();
+        app_state.handshook = true;
+        let state = Arc::new(Mutex::new(app_state));
+        let (tx, _rx) = mpsc::unbounded_channel();
+
+        handle_request(
+            state.clone(),
+            "settings.set",
+            json!({
+                "imageProviders": [{
+                    "id": "img-sensenova",
+                    "name": "商汤日日新 SenseNova",
+                    "presetKey": "sensenova",
+                    "protocol": "openai-images-json",
+                    "baseUrl": "https://token.sensenova.cn/v1",
+                    "models": ["sensenova-u1.5-lite"]
+                }],
+                "imageGeneration": { "providerId": "img-sensenova", "modelId": "sensenova-u1.5-lite" },
+                "imageGenerationModels": [
+                    { "providerId": "img-sensenova", "modelId": "sensenova-u1.5-lite" }
+                ]
+            }),
+            tx.clone(),
+        )
+        .await
+        .unwrap();
+
+        let settings = handle_request(state.clone(), "settings.get", json!({}), tx.clone())
+            .await
+            .unwrap();
+        assert_eq!(
+            settings["imageGeneration"],
+            json!({ "providerId": "img-sensenova", "modelId": "sensenova-u1.5-lite" })
+        );
+        assert_eq!(settings["imageProviders"].as_array().unwrap().len(), 1);
+
+        // Removing the provider row from the snapshot leaves nothing the
+        // binding can resolve to, so the read repairs it.
+        handle_request(
+            state.clone(),
+            "settings.set",
+            json!({ "imageProviders": [] }),
+            tx.clone(),
+        )
+        .await
+        .unwrap();
+        let repaired = handle_request(state.clone(), "settings.get", json!({}), tx.clone())
+            .await
+            .unwrap();
+        assert!(repaired["imageGeneration"].is_null());
+        assert_eq!(repaired["imageGenerationModels"], json!([]));
+    }
+
+    #[tokio::test]
     async fn settings_keep_image_bindings_for_a_disabled_provider() {
         let data_dir = tempfile::tempdir().unwrap();
         let mut app_state = AppState::open(data_dir.path()).unwrap();
@@ -11837,6 +11973,45 @@ mod image_generation_settings_tests {
             json!([{"providerId": "p", "modelId": " "}]),
         ] {
             assert!(validate_settings_value(&json!({"imageGenerationModels": value})).is_err());
+        }
+    }
+
+    #[test]
+    fn validates_standalone_image_providers() {
+        let valid = json!({"imageProviders": [{
+            "id": "img-sensenova",
+            "name": "SenseNova",
+            "presetKey": "sensenova",
+            "protocol": "openai-images-json",
+            "baseUrl": "https://token.sensenova.cn/v1",
+            "models": ["sensenova-u1.5-lite"]
+        }]});
+        for value in [json!({"imageProviders": null}), json!({"imageProviders": []}), valid.clone()] {
+            assert!(validate_settings_value(&value).is_ok(), "{value}");
+        }
+        let mut too_many = Vec::new();
+        for _ in 0..33 {
+            too_many.push(json!({
+                "id": "img", "name": "x", "protocol": "openai-images", "baseUrl": "https://a", "models": []
+            }));
+        }
+        for value in [
+            json!({"imageProviders": "sensenova"}),
+            json!({"imageProviders": too_many}),
+            json!({"imageProviders": [{
+                "id": " ", "name": "x", "protocol": "openai-images", "baseUrl": "https://a", "models": []
+            }]}),
+            json!({"imageProviders": [{
+                "id": "img", "name": "x", "protocol": "url-encoded", "baseUrl": "https://a", "models": []
+            }]}),
+            json!({"imageProviders": [{
+                "id": "img", "name": "x", "protocol": "openai-images", "baseUrl": "https://a", "models": "all"
+            }]}),
+            json!({"imageProviders": [{
+                "id": "img", "name": "x", "protocol": "openai-images", "baseUrl": "https://a", "models": [" "]
+            }]}),
+        ] {
+            assert!(validate_settings_value(&value).is_err(), "{value}");
         }
     }
 }

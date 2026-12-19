@@ -363,6 +363,10 @@ export const IPC = {
      */
     jevTest: "xueer/jev/test",
     providersListModels: "xueer/providers/listModels",
+    /** Standalone image providers (ADR 0354): own credential, protocol and model discovery. */
+    imageProvidersFetchModels: "xueer/imageProviders/fetchModels",
+    imageProvidersSetSecret: "xueer/imageProviders/setSecret",
+    imageProvidersSecretStatus: "xueer/imageProviders/secretStatus",
     /**
      * Look one model id up in the local models.dev snapshot.
      *

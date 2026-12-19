@@ -353,6 +353,135 @@ globalThis.imageGenerationProbe = async () => {
       flushSync(() => useAppStore.setState({ providers: [...providers] }));
 
     }
+
+    // Standalone image providers: add from a preset, fetch models, save,
+    // choose one in the image-model picker, then delete and clear the binding.
+    await i18n.changeLanguage("en");
+    settings = {
+      ...settings,
+      imageGeneration: null,
+      imageGenerationModels: null,
+      imageProviders: null,
+    };
+    let storedSecret = "";
+    const secretWrites: Array<{ id: string; secretValue: string }> = [];
+    api.imageProviderSecretStatus = async (ids) =>
+      Object.fromEntries(ids.map((id) => [id, !!storedSecret]));
+    api.setImageProviderSecret = async (input) => {
+      secretWrites.push(input);
+      storedSecret = input.secretValue;
+      return { hasSecret: !!storedSecret };
+    };
+    api.fetchImageProviderModels = async (input) => {
+      assert(input.providerId === undefined, "unsaved fetch should send the typed config only");
+      assert(input.baseUrl === "https://token.sensenova.cn/v1", "fetch did not use the preset base URL");
+      assert(input.apiKey === "ui-fixture-key", "fetch did not use the typed key");
+      return { models: ["sensenova-u1.5-lite", "sensenova-u1.5-pro"] };
+    };
+    flushSync(() => useAppStore.setState({ settings, providers, providerModels: {} }));
+    flushSync(() => root.render(null));
+    render();
+    click([...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.includes(i18n.t("settings.imageProviderAdd")),
+    ));
+    const providerDialog = () =>
+      document.querySelector<HTMLElement>('[role="dialog"][aria-labelledby="image-provider-dialog-title"]');
+    const dialogInputs = () => [...providerDialog()!.querySelectorAll<HTMLInputElement>("input")];
+    await until(() => !!providerDialog(), "image provider dialog missing");
+    click(button("商汤日日新 SenseNova"));
+    await until(() => dialogInputs().length >= 3, "preset form did not render");
+    assert(
+      dialogInputs()[0].value === "商汤日日新 SenseNova",
+      "preset did not prefill the name",
+    );
+    assert(
+      dialogInputs()[1].value === "https://token.sensenova.cn/v1",
+      "preset did not prefill the base URL",
+    );
+    const setInputValue = (input: HTMLInputElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    flushSync(() => setInputValue(dialogInputs()[2], "ui-fixture-key"));
+    click([...providerDialog()!.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.trim() === i18n.t("settings.imageProviderFetchModels"),
+    ));
+    await until(
+      () => [...providerDialog()!.querySelectorAll<HTMLButtonElement>("button")].some(
+        (element) => element.textContent?.trim() === "sensenova-u1.5-pro",
+      ),
+      "fetched model suggestion missing",
+    );
+    click([...providerDialog()!.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.trim() === "sensenova-u1.5-pro",
+    ));
+    click([...providerDialog()!.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.trim() === i18n.t("settings.imageProviderSave"),
+    ));
+    await until(
+      () => (settings.imageProviders?.length ?? 0) === 1 && !providerDialog(),
+      "image provider did not save",
+    );
+    const savedStandalone = settings.imageProviders![0];
+    assert(
+      savedStandalone.protocol === "openai-images-json" && savedStandalone.presetKey === "sensenova",
+      "saved provider row lost the preset protocol",
+    );
+    assert(
+      savedStandalone.models.includes("sensenova-u1.5-lite") &&
+        savedStandalone.models.includes("sensenova-u1.5-pro"),
+      "fetched model was not saved",
+    );
+    assert(
+      settings.imageGeneration?.providerId === savedStandalone.id &&
+        settings.imageGeneration?.modelId === "sensenova-u1.5-lite",
+      "the first standalone model did not become the initial default",
+    );
+    assert(
+      secretWrites.at(-1)?.id === savedStandalone.id &&
+        secretWrites.at(-1)?.secretValue === "ui-fixture-key",
+      "the API key was not sent to the secret channel",
+    );
+    const standaloneRow = [...container.querySelectorAll<HTMLElement>(".settings-row")].find(
+      (element) => element.textContent?.includes(i18n.t("settings.imageModel")),
+    )!;
+    assert(
+      standaloneRow?.textContent?.includes("商汤日日新 SenseNova"),
+      "standalone provider name missing from the image model row",
+    );
+    click(standaloneRow.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]'));
+    await until(() => !!document.querySelector('[role="option"]'), "standalone image picker did not open");
+    click([...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (element) => element.textContent?.includes("sensenova-u1.5-pro"),
+    ));
+    await until(
+      () => settings.imageGeneration?.modelId === "sensenova-u1.5-pro",
+      "standalone image default did not switch",
+    );
+    const standaloneProviderRow = [...container.querySelectorAll<HTMLElement>(".image-provider-row")].find(
+      (element) => element.textContent?.includes("商汤日日新 SenseNova"),
+    )!;
+    assert(standaloneProviderRow, "saved image provider row missing");
+    click([...standaloneProviderRow.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.trim() === i18n.t("settings.imageProviderEdit"),
+    ));
+    await until(() => !!providerDialog(), "edit dialog did not open");
+    assert(dialogInputs()[0].value === "商汤日日新 SenseNova", "edit dialog lost the provider name");
+    click(button(i18n.t("settings.cancel")));
+    await until(() => !providerDialog(), "edit dialog did not close");
+    click([...standaloneProviderRow.querySelectorAll<HTMLButtonElement>("button")].find(
+      (element) => element.textContent?.trim() === i18n.t("settings.imageProviderDelete"),
+    ));
+    await until(
+      () =>
+        (settings.imageProviders?.length ?? 0) === 0 &&
+        settings.imageGeneration === null &&
+        secretWrites.at(-1)?.secretValue === "",
+      "deleting the image provider did not clear its binding and stored key",
+    );
+    settings = { ...settings, imageProviders: null };
+
     const message = {
       id: "image",
       role: "tool",
@@ -379,8 +508,11 @@ globalThis.imageGenerationProbe = async () => {
       },
     });
     click(button(i18n.t("settings.configureImageModel")));
+    const setupNavigation = useAppStore.getState();
     assert(
-      useAppStore.getState().settingsTab === "agent" && useAppStore.getState().page === "settings",
+      setupNavigation.settingsTab === "agent" &&
+        setupNavigation.settingsOpen === true &&
+        setupNavigation.settingsAnchor === "settings.imageModel",
       "setup action did not navigate",
     );
     const imageReads: string[] = [];
@@ -412,6 +544,7 @@ globalThis.imageGenerationProbe = async () => {
         "setup-navigation",
         "absolute-image-markdown",
         "refused-image-selection-report",
+        "standalone-image-provider-add-fetch-pick-delete",
       ],
       apiBoundary: "fixture",
     };

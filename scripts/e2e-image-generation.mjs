@@ -22,10 +22,18 @@ const png = Buffer.from(
 const largePng = Buffer.concat([png, Buffer.alloc(6 * 1024 * 1024, 0x5a)]);
 const LARGE_PROMPT = "large upscale";
 let requests = 0;
+let lastBody = "";
 const server = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   requests++;
+  const raw = Buffer.concat(chunks).toString("utf8");
+  lastBody = raw;
+  if (raw.includes("definitely-not-boolean")) {
+    response.writeHead(400, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ error: { message: "watermark must be boolean" } }));
+    return;
+  }
   const image = Buffer.concat(chunks).includes(LARGE_PROMPT) ? largePng : png;
   response.setHeader("Content-Type", "application/json");
   response.end(JSON.stringify({ data: [{ b64_json: image.toString("base64") }] }));
@@ -92,6 +100,19 @@ try {
   assert.equal(large.ok, true, JSON.stringify(large).slice(0, 2000));
   assert.equal(large.content.results[0].status, "succeeded", JSON.stringify(large.content.results[0]));
   assert.ok((await readFile(large.content.results[0].path)).equals(largePng));
+  const tuned = await execute(session.id, [
+    { prompt: "tuned", params: { watermark: false, size: "1328x1328" } },
+  ]);
+  assert.equal(tuned.ok, true, JSON.stringify(tuned));
+  assert.match(lastBody, /"watermark":false/);
+  assert.match(lastBody, /"size":"1328x1328"/);
+  const rejected = await execute(session.id, [
+    { prompt: "rejected", params: { watermark: "definitely-not-boolean" } },
+  ]);
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.isError, true);
+  assert.equal(rejected.content.results[0].errorCode, "IMAGE_HTTP_400");
+  assert.match(rejected.content.results[0].errorMessage, /watermark must be boolean/);
   await host.call("session.appendMessage", {
     sessionId: session.id,
     message: {
@@ -111,7 +132,7 @@ try {
   });
   const denied = await execute(plan.id, [{ prompt: "must not run" }]);
   assert.equal(denied.ok, false);
-  assert.equal(requests, 5);
+  assert.equal(requests, 7);
   await host.restart();
   const restored = await host.call("settings.get");
   assert.deepEqual(restored.imageGeneration, binding);
@@ -124,7 +145,7 @@ try {
     (await execute(session.id, [{ prompt: "unset" }])).errorCode,
     "IMAGE_NOT_CONFIGURED",
   );
-  assert.equal(requests, 5);
+  assert.equal(requests, 7);
   console.log(
     JSON.stringify({
       ok: true,
@@ -133,6 +154,8 @@ try {
         "batch-generation",
         "edit-result",
         "large-image-result",
+        "free-form-params",
+        "provider-error-feedback",
         "host-plan-denial",
         "settings-and-transcript-restart",
         "clear-binding",

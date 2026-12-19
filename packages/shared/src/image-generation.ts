@@ -90,18 +90,58 @@ export function isImageOnlyChatModel(
 export const MAX_GENERATED_IMAGES = 10;
 export const IMAGE_GENERATION_TIMEOUT_MS = 180_000;
 export const IMAGE_BATCH_TIMEOUT_MS = 950_000;
-export type ImageGenerationItem = { prompt: string; count?: number; images?: string[] };
-export type ImageGenerationInput = { items: ImageGenerationItem[] };
+export type ImageGenerationParams = Record<string, unknown>;
+export type ImageGenerationItem = {
+  prompt: string;
+  count?: number;
+  images?: string[];
+  /** Free-form provider request parameters, forwarded without a per-vendor whitelist. */
+  params?: ImageGenerationParams;
+};
+export type ImageGenerationInput = { items: ImageGenerationItem[]; params?: ImageGenerationParams };
 export type GeneratedImageResult = {
   index: number;
   status: "succeeded" | "failed" | "cancelled";
   path?: string;
   mimeType?: string;
   errorCode?: string;
+  /** Bounded provider error text so the agent can correct request parameters. */
+  errorMessage?: string;
 };
+
+export const MAX_IMAGE_GENERATION_PARAMS_CHARS = 16_384;
 
 function invalid(message: string): never {
   throw Object.assign(new Error(message), { errorCode: "INVALID_ARGUMENT" });
+}
+
+/**
+ * Validate one free-form params object. Only the JSON envelope is constrained:
+ * no field whitelist, so provider-specific names (watermark, size, seed, …)
+ * pass through as written. Non-object values, cycles and oversized payloads
+ * are rejected rather than truncated.
+ */
+function imageGenerationParams(value: unknown, label: string): ImageGenerationParams | undefined {
+  if (value == null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value))
+    invalid(`${label} must be a JSON object`);
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    invalid(`${label} must be JSON-serializable`);
+  }
+  if (serialized.length > MAX_IMAGE_GENERATION_PARAMS_CHARS)
+    invalid(`${label} must be at most ${MAX_IMAGE_GENERATION_PARAMS_CHARS} characters`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    invalid(`${label} must be JSON-serializable`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    invalid(`${label} must be a JSON object`);
+  return parsed as ImageGenerationParams;
 }
 
 export function parseImageGenerationBinding(value: unknown): ImageGenerationBinding | null {
@@ -138,13 +178,15 @@ export function parseImageGenerationBindings(
 /** Expand variants into individually accountable requests; never silently truncate. */
 export function imageGenerationItems(value: unknown): ImageGenerationItem[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) invalid("items are required");
-  const items = (value as Record<string, unknown>).items;
+  const record = value as Record<string, unknown>;
+  const items = record.items;
   if (!Array.isArray(items) || !items.length || items.length > MAX_GENERATED_IMAGES)
     invalid("items must contain 1–10 entries");
+  const sharedParams = imageGenerationParams(record.params, "params");
   const prompts: ImageGenerationItem[] = [];
   for (const item of items) {
     if (!item || typeof item !== "object" || Array.isArray(item)) invalid("invalid image item");
-    const { prompt, count = 1, images } = item as Record<string, unknown>;
+    const { prompt, count = 1, images, params: rawParams } = item as Record<string, unknown>;
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 32_000)
       invalid("prompt must contain 1–32000 characters");
     if (
@@ -161,12 +203,17 @@ export function imageGenerationItems(value: unknown): ImageGenerationItem[] {
         images.some((path) => typeof path !== "string" || !path.trim() || path.length > 4096))
     )
       invalid("images must contain at most 4 local image paths");
+    const itemParams = imageGenerationParams(rawParams, "items[].params");
+    const mergedParams = itemParams || sharedParams
+      ? { ...(sharedParams ?? {}), ...(itemParams ?? {}) }
+      : undefined;
     for (let i = 0; i < count; i++)
       prompts.push({
         prompt: prompt.trim(),
         ...(Array.isArray(images) && images.length
           ? { images: (images as string[]).map((path) => path.trim()) }
           : {}),
+        ...(mergedParams && Object.keys(mergedParams).length ? { params: mergedParams } : {}),
       });
     if (prompts.length > MAX_GENERATED_IMAGES)
       invalid("at most 10 images may be generated per batch");
@@ -251,4 +298,132 @@ export function vendorAccountImageCandidates(
     }
   }
   return candidates;
+}
+
+/**
+ * A self-contained image-generation provider, independent of the chat provider
+ * rows: its own base URL, credential and model list. Settings store the
+ * non-secret fields; the API key lives in the host SecretStore under
+ * `imageProviderSecretRef(id)`.
+ */
+export type ImageProviderProtocol = "openai-images" | "openai-images-json" | "siliconflow-images";
+
+export const IMAGE_PROVIDER_PROTOCOLS: readonly ImageProviderProtocol[] = [
+  "openai-images",
+  "openai-images-json",
+  "siliconflow-images",
+];
+
+export type ImageProvider = {
+  id: string;
+  name: string;
+  presetKey?: string;
+  protocol: ImageProviderProtocol;
+  baseUrl: string;
+  models: string[];
+};
+
+export const MAX_IMAGE_PROVIDERS = 32;
+export const MAX_IMAGE_PROVIDER_MODELS = 64;
+export const IMAGE_PROVIDER_SECRET_REF_PREFIX = "image-provider:";
+
+export function imageProviderSecretRef(id: string): string {
+  return `${IMAGE_PROVIDER_SECRET_REF_PREFIX}${id}`;
+}
+
+export function isImageProviderProtocol(value: unknown): value is ImageProviderProtocol {
+  return typeof value === "string" &&
+    (IMAGE_PROVIDER_PROTOCOLS as readonly string[]).includes(value);
+}
+
+/** One click-to-fill preset in the Add image provider dialog. */
+export type ImageProviderPreset = {
+  key: string;
+  name: string;
+  baseUrl: string;
+  protocol: ImageProviderProtocol;
+  suggestedModels: readonly string[];
+};
+
+/**
+ * Domestic image providers with a documented synchronous images endpoint.
+ * A preset only fills the form; the saved provider is a normal row with its
+ * own credential and models. Providers outside this list go through Custom.
+ */
+export const IMAGE_PROVIDER_PRESETS: readonly ImageProviderPreset[] = [
+  {
+    key: "sensenova",
+    name: "商汤日日新 SenseNova",
+    baseUrl: "https://token.sensenova.cn/v1",
+    protocol: "openai-images-json",
+    suggestedModels: ["sensenova-u1.5-lite", "sensenova-u1-fast"],
+  },
+  {
+    key: "bigmodel",
+    name: "智谱 BigModel",
+    baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+    protocol: "openai-images",
+    suggestedModels: ["cogview-3-flash", "cogview-4", "glm-image"],
+  },
+  {
+    key: "ark",
+    name: "火山方舟 Ark",
+    baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
+    protocol: "openai-images",
+    suggestedModels: ["doubao-seedream-5-0-260128"],
+  },
+  {
+    key: "siliconflow",
+    name: "硅基流动 SiliconFlow",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    protocol: "siliconflow-images",
+    suggestedModels: ["Kwai-Kolors/Kolors", "Qwen/Qwen-Image", "black-forest-labs/FLUX.1-schnell"],
+  },
+];
+
+/** Tolerant read of settings.imageProviders; malformed rows are ignored. */
+export function imageProvidersFromSettings(value: unknown): ImageProvider[] {
+  if (!Array.isArray(value)) return [];
+  const providers: ImageProvider[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const record = raw as Record<string, unknown>;
+    const id = typeof record.id === "string" ? record.id.trim() : "";
+    const name = typeof record.name === "string" ? record.name.trim() : "";
+    const baseUrl = typeof record.baseUrl === "string" ? record.baseUrl.trim() : "";
+    if (!id || !name || !baseUrl || !isImageProviderProtocol(record.protocol)) continue;
+    const models = Array.isArray(record.models)
+      ? record.models
+          .filter((model): model is string => typeof model === "string" && !!model.trim())
+          .map((model) => model.trim())
+      : [];
+    providers.push({
+      id,
+      name,
+      protocol: record.protocol,
+      baseUrl,
+      models: [...new Set(models)],
+      ...(typeof record.presetKey === "string" && record.presetKey.trim()
+        ? { presetKey: record.presetKey.trim() }
+        : {}),
+    });
+  }
+  return providers;
+}
+
+export function imageProviderSupportsModel(provider: ImageProvider, modelId: string): boolean {
+  return (provider.models ?? []).some((id) => sameImageModelId(id, modelId));
+}
+
+/** Every (image provider, model) pair offered to the image-model picker. */
+export function imageProviderBindings(
+  providers: readonly ImageProvider[] | null | undefined,
+): ImageGenerationBinding[] {
+  const bindings: ImageGenerationBinding[] = [];
+  for (const provider of providers ?? []) {
+    for (const modelId of provider.models ?? []) {
+      bindings.push({ providerId: provider.id, modelId });
+    }
+  }
+  return bindings;
 }

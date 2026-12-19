@@ -1,6 +1,43 @@
 # Image generation and editing
 
-The desktop exposes `AppSettings.imageGeneration` as the current default image-generation binding and `AppSettings.imageGenerationModels` as the optional list of models marked for image generation. The legacy single binding remains supported: when the list is absent, it is treated as the only candidate. A null or empty current binding means no default; host-core validates and persists both fields through the existing settings store. No schema bump is needed. A reference that no longer matches an existing provider row is not persisted: host-core drops the current binding and the matching candidate on every settings read and write, mirroring the reference rule config sync applies when it applies a bundle, so a deleted provider cannot leave behind a default the runtime must reject. Each candidate is independent of the conversation default and references an existing enabled API-key or no-auth provider and one of its configured models.
+The desktop exposes `AppSettings.imageGeneration` as the current default image-generation binding and `AppSettings.imageGenerationModels` as the optional list of models marked for image generation. The legacy single binding remains supported: when the list is absent, it is treated as the only candidate. A null or empty current binding means no default; host-core validates and persists both fields through the existing settings store. No schema bump is needed. A reference that no longer matches an existing provider row is not persisted: host-core drops the current binding and the matching candidate on every settings read and write, mirroring the reference rule config sync applies when it applies a bundle, so a deleted provider cannot leave behind a default the runtime must reject. Each candidate is independent of the conversation default and references either an enabled API-key or no-auth chat provider with one of its configured models, or a standalone image provider listed in `AppSettings.imageProviders`.
+
+## Standalone image providers
+
+`AppSettings.imageProviders` lists self-contained image-generation providers:
+`{id, name, presetKey?, protocol, baseUrl, models[]}`. At most 32 providers
+with 64 models each are accepted; ids, names and base URLs are bounded and
+non-empty, `protocol` is one of `openai-images`, `openai-images-json` or
+`siliconflow-images`, and `models` is an array of non-empty model ids. The API
+key is never stored in settings: the renderer writes or clears it in the host
+SecretStore through `imageProviders.setSecret` (secret ref
+`image-provider:<id>`), reads only existence through
+`imageProviders.secretStatus`, and the runtime reads the value in Electron
+main. Removing a provider row from settings drops any `imageGeneration` /
+`imageGenerationModels` binding that named it on the next settings read or
+write. The non-secret rows travel with the portable application settings;
+their credentials do not.
+
+Settings → Models shows **Image providers** under the image-model row: a list
+with add, edit and delete actions; the dialog offers the presets 商汤日日新
+SenseNova, 智谱 BigModel, 火山方舟 Ark and 硅基流动 SiliconFlow, plus Custom.
+A preset only fills name, Base URL, protocol and suggested model ids; any
+saved provider is an ordinary row. **Fetch models** calls
+`GET {baseUrl}/models` with the typed key or the saved provider's key,
+accepts `{data:[{id}]}` or `{models:[…]}`, and reports bounded structured
+errors without blocking manual model entry. Every (image provider, model)
+pair is offered by the image-model picker next to chat-provider candidates;
+choosing one writes an ordinary `imageGeneration` binding. A binding whose
+provider id matches `imageProviders` resolves through that row, its own base
+URL and its own stored key, and never consults a chat provider; otherwise the
+chat-provider resolution below applies unchanged.
+
+Protocols select the adapter transport: `openai-images` is the OpenAI Images
+behaviour described below; `openai-images-json` keeps JSON on both routes and
+sends edit reference images as `images: [{image_url: data…}]`; and
+`siliconflow-images` posts both generation and edits to the generation route
+with `image_size` and `images: [{url: data…}]`, accepting responses under
+either `data[]` or `images[]`.
 
 ## Configuration
 
@@ -35,17 +72,32 @@ contains its selected chat model; otherwise the chat default is preserved.
 
 ## Agent contract
 
-`GenerateImages({items: [{prompt, count?, images?}]})` is an Agent-mode tool.
-`count` defaults to 1. Both distinct prompts and same-prompt variants are supported,
-with 1–10 output images total. An optional `images` array supplies 1–4 local source
-files per item for editing; a previous generated path supports iterative edits.
-Prompt length is bounded at 32,000 characters. Unsupported or excessive input is
-rejected rather than truncated. Plan and Goal cannot execute the tool.
+`GenerateImages({params?, items: [{prompt, count?, images?, params?}]})` is an
+Agent-mode tool. `count` defaults to 1. Both distinct prompts and same-prompt
+variants are supported, with 1–10 output images total. An optional `images`
+array supplies 1–4 local source files per item for editing; a previous
+generated path supports iterative edits. Prompt length is bounded at 32,000
+characters. Unsupported or excessive input is rejected rather than truncated.
+Plan and Goal cannot execute the tool.
+
+Parameter configuration is not modeled per vendor in Settings. Each item (or
+the call's top-level `params`, with item keys overriding shared keys) may carry
+a free-form JSON object of at most 16,384 characters; non-objects, cycles and
+oversized payloads are rejected. The runtime forwards it after adapter defaults
+and before runtime-owned fields (`model`, `prompt`, edit reference images), so
+the agent can override defaults such as `n`, `size`, `image_size` or
+`response_format` and send provider-specific fields such as `watermark`,
+`seed`, `steps` or `negative_prompt` using the provider's exact names. JSON
+transports merge the object into the request body; multipart edits append its
+entries as form fields (objects and arrays JSON-encoded) while skipping
+`image`/`image[]`; the native OpenRouter path merges it through `onPayload`
+without replacing `model`, `messages` or `stream`.
 
 The bundled `xueer/imagegen` skill is discoverable in ordinary sessions and
-loads through the existing Skill tool. It teaches prompting, batches, reference
-edits, preserving originals, partial-failure handling and project asset delivery.
-It does not grant permission or carry credentials.
+loads through the existing Skill tool. It teaches prompting, free-form
+provider params, correcting params from a provider's parameter rejection,
+batches, reference edits, preserving originals, partial-failure handling and
+project asset delivery. It does not grant permission or carry credentials.
 
 The trusted desktop bridge first calls host-core `tools.execute` with the same
 identity, arguments and permission scope. Host-core applies the existing high-risk
@@ -66,7 +118,12 @@ For exact DALL-E 2/3 model IDs, generation requests explicitly ask for
 `response_format: b64_json`; the same form field is used for DALL-E edits where
 supported. GPT Image and unknown compatible model IDs omit that parameter.
 Editing retains binary multipart uploads (`image` for one reference, `image[]`
-for multiple), with the transport generating the Content-Type boundary.
+for multiple), with the transport generating the Content-Type boundary. The
+`n: 1`, `size: "auto"`, `image_size: "1024x1024"` and DALL-E
+`response_format: b64_json` values are defaults only: validated `params` merge
+over them, while `model`, `prompt` and reference-image fields remain owned by
+the runtime. A provider's parameter rejection is returned to the caller instead
+of being indistinguishable from a network failure.
 
 Each batch snapshots the binding and provider before dispatch, uses two workers,
 and returns results in input order. Each output has a 180-second request budget.
@@ -111,7 +168,11 @@ embed those same result paths as Markdown images; doing so duplicates the
 renderer preview.
 
 Each result records index, status (`succeeded`, `failed`, `cancelled`), successful
-path/MIME type or a safe error code. New files get unique names in session scratch;
+path/MIME type or a safe error code. Failed items also carry the provider's
+bounded `errorMessage` when one was returned by HTTP or the adapter: trimmed,
+credential-redacted (`Bearer …`, `sk-…`) and capped at 2,000 characters. It is
+part of the tool result so the agent can adjust request parameters itself; it
+never carries the configured API key. New files get unique names in session scratch;
 editing never overwrites its source. The tool result and transcript retain file
 references, not Base64. Existing bounded image reads and file viewers serve previews.
 Thrown local-tool errors preserve stable `errorCode` values across the real

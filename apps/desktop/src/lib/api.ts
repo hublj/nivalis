@@ -1075,6 +1075,28 @@ export const api = {
       evidence?: string;
     }>(IPC.invoke.providersListModels, input),
   /**
+   * Standalone image provider model discovery: GET `{baseUrl}/models` with the
+   * typed key, or the saved provider's key when `providerId` is given.
+   */
+  fetchImageProviderModels: (input: {
+    providerId?: string;
+    baseUrl?: string;
+    apiKey?: string;
+  }) =>
+    invoke<{ models: string[]; error?: string }>(
+      IPC.invoke.imageProvidersFetchModels,
+      input,
+    ),
+  /** Store (or clear, when empty) a standalone image provider's API key in the host SecretStore. */
+  setImageProviderSecret: (input: { id: string; secretValue: string }) =>
+    invoke<{ hasSecret: boolean }>(IPC.invoke.imageProvidersSetSecret, input),
+  /** Which standalone image providers already have a stored API key. */
+  imageProviderSecretStatus: (ids: string[]) =>
+    invoke<{ hasSecrets: Record<string, boolean> }>(
+      IPC.invoke.imageProvidersSecretStatus,
+      { ids },
+    ).then((result) => result.hasSecrets ?? {}),
+  /**
    * Look one hand-typed model id up in the local models.dev snapshot.
    *
    * The discovered list only describes ids a service already serves, so this is

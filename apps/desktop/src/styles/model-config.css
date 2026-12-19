@@ -1872,6 +1872,105 @@
   flex: none;
 }
 
+/* ------------------------------------------ standalone image providers */
+
+.image-provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.image-provider-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.image-provider-preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.image-provider-preset-grid > button {
+  flex: 1 1 170px;
+  justify-content: flex-start;
+  min-height: 36px;
+  background: var(--ds-tile);
+  color: var(--ds-text-primary);
+}
+
+.image-provider-preset-grid > button:hover {
+  background: var(--ds-bg-hover);
+}
+
+.image-provider-model-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  margin: 0 6px 6px 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-2xs);
+  background: var(--ds-tile);
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs-plus);
+  line-height: var(--leading-normal);
+}
+
+button.image-provider-model-tag {
+  cursor: pointer;
+}
+
+button.image-provider-model-tag:hover:not(:disabled) {
+  background: var(--ds-bg-hover);
+}
+
+button.image-provider-model-tag:disabled {
+  color: var(--ds-text-faint);
+  cursor: default;
+}
+
+.image-provider-model-tag > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2xs);
+  background: transparent;
+  color: var(--ds-text-faint);
+  cursor: pointer;
+}
+
+.image-provider-model-tag > button:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.image-provider-model-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.image-provider-model-add > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.image-provider-model-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 /* ------------------------------------------------------------ responsive */
 
 @media (max-width: 940px) {

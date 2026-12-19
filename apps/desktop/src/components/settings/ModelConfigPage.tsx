@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  imageProviderBindings,
   isImageOnlyChatModel,
   vendorAccountImageCandidates,
   type ImageGenerationBinding,
@@ -35,6 +36,7 @@ import {
 import { copyProviderConfiguration, type ProviderCopyDraft } from "./provider-copy";
 import { DefaultModelRow } from "./DefaultModelRow";
 import { ImageGenerationModelRow } from "./ImageGenerationModelRow";
+import { ImageProvidersSection } from "./ImageProvidersSection";
 import { OAuthLoginDialog } from "./OAuthLoginDialog";
 import { ProviderSetupDialog } from "./ProviderSetupDialog";
 import { ServiceList } from "./ServiceList";
@@ -227,6 +229,7 @@ export function ModelConfigPage() {
           current.imageGeneration?.providerId === saved.id &&
             (!imageModelIds.some((id) => sameWireId(id, current.imageGeneration?.modelId ?? "")) ||
               !models.some((model) => sameWireId(model.id, current.imageGeneration?.modelId ?? ""))),
+          current.imageProviders ?? [],
         );
         const nextSettings = {
           ...current,
@@ -308,6 +311,7 @@ export function ModelConfigPage() {
         current.imageGenerationModels,
         current.imageGeneration,
         providers,
+        current.imageProviders ?? [],
       );
       if (!isImageGenerationPickerCandidate(candidates, binding.providerId, binding.modelId)) {
         // The row offered this binding when it rendered, but the settings read
@@ -668,7 +672,8 @@ export function ModelConfigPage() {
         statusRevision={jevStatusRevision}
       />
 
-      {imageGenerationCandidates.length > 0 ? (
+      {imageGenerationCandidates.length > 0 ||
+      imageProviderBindings(settings.imageProviders).length > 0 ? (
         <section className="settings-card-block">
           <div className="settings-panel model-default-panel">
             <ImageGenerationModelRow
@@ -680,6 +685,8 @@ export function ModelConfigPage() {
           </div>
         </section>
       ) : null}
+
+      <ImageProvidersSection settings={settings} />
 
       {setupFor !== null ? (
         <ProviderSetupDialog

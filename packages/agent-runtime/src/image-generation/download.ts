@@ -18,6 +18,57 @@ export function imageError(code: string): Error & { errorCode: string } {
   return Object.assign(new Error(code), { errorCode: code });
 }
 
+export const MAX_PROVIDER_ERROR_DETAIL_CHARS = 2000;
+const MAX_PROVIDER_ERROR_READ_BYTES = 4096;
+
+/**
+ * Read a bounded prefix of an error response body, then cancel the stream.
+ * Used to hand the provider's own error text back to the agent so it can fix
+ * request parameters; never throws on body read/abort failures.
+ */
+export async function readProviderErrorDetail(
+  response: Pick<Response, "body">,
+  maxBytes = MAX_PROVIDER_ERROR_READ_BYTES,
+): Promise<string | undefined> {
+  const body = response.body;
+  if (!body) return undefined;
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < maxBytes) {
+      const part = await reader.read();
+      if (part.done) break;
+      const take = Math.min(part.value.length, maxBytes - size);
+      if (take > 0) {
+        chunks.push(part.value.subarray(0, take));
+        size += take;
+      }
+      if (take < part.value.length) break;
+    }
+  } catch {
+    // Keep whatever arrived before the stream failed or was aborted.
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return sanitizeProviderErrorDetail(Buffer.concat(chunks).toString("utf8"));
+}
+
+/** Trim, redact obvious credentials and cap provider error text for tool output. */
+export function sanitizeProviderErrorDetail(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/\u0000/g, "")
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, "$1[redacted]")
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "sk-[redacted]")
+    .trim();
+  if (!cleaned) return undefined;
+  return cleaned.length > MAX_PROVIDER_ERROR_DETAIL_CHARS
+    ? `${cleaned.slice(0, MAX_PROVIDER_ERROR_DETAIL_CHARS)}…`
+    : cleaned;
+}
+
 export async function boundedBytes(
   response: Pick<Response, "headers" | "body">,
   max: number,

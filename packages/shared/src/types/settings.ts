@@ -70,6 +70,11 @@ export type AppSettings = {
   imageGeneration?: import("../image-generation.js").ImageGenerationBinding | null;
   /** All models marked for image generation; absent falls back to imageGeneration. */
   imageGenerationModels?: import("../image-generation.js").ImageGenerationBinding[] | null;
+  /**
+   * Self-contained image-generation providers (own base URL, protocol, models
+   * and SecretStore credential), independent of the chat provider rows.
+   */
+  imageProviders?: import("../image-generation.js").ImageProvider[] | null;
   defaultProviderId?: string;
   defaultModelId?: string;
   /**

@@ -8,6 +8,9 @@ import {
   CODEX_IMAGE_VENDOR_KEY,
   imageGenerationPrompts,
   imageModelOfferedByProvider,
+  imageProviderSecretRef,
+  imageProvidersFromSettings,
+  imageProviderSupportsModel,
   parseImageGenerationBinding,
   type AppSettings,
   type ProviderPublic,
@@ -23,6 +26,16 @@ function failure(errorCode: string, content: string) {
     errorCode,
     content: { kind: "image-generation-error", errorCode, message: content },
   };
+}
+
+function usableImageBaseUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 export function createImageGenerationTool(options: {
@@ -44,44 +57,68 @@ export function createImageGenerationTool(options: {
         "IMAGE_NOT_CONFIGURED",
         "Configure an image generation model in Settings > Models > Image generation model before generating images. Do not substitute another model.",
       );
-    const { provider } = await host.call<{ provider?: ProviderPublic }>("providers.get", {
-      id: binding.providerId,
-    });
-    if (
-      !provider?.enabled ||
-      !provider.baseUrl ||
-      !imageModelOfferedByProvider(provider, binding.modelId)
-    ) {
-      return failure(
-        "IMAGE_MODEL_UNAVAILABLE",
-        "The configured image model is unavailable. Update Settings > Models > Image generation model.",
-      );
-    }
-    const { value } = provider.authKind === "oauth" || provider.authKind === "none"
-      ? { value: undefined }
-      : await host.call<{ value?: string }>("providers.getSecret", { id: provider.id });
-    if (provider.authKind !== "none" && provider.authKind !== "oauth" && !value)
-      return failure("IMAGE_AUTH_FAILED", "The image provider needs an API key.");
     const downloadOptions = { allowFakeIp: options.allowFakeIp?.() === true };
-    // A signed-in Codex account serves images on the vendor's Codex routes and
-    // identifies the calling client with `originator`, the header its chat
-    // traffic sends. A configured header still wins.
-    const codexImages = provider.authKind === "oauth" &&
-      provider.vendorKey === CODEX_IMAGE_VENDOR_KEY;
-    const headers = codexImages ? { originator: "pi", ...provider.headers } : provider.headers;
+    // A standalone image provider first: it owns its endpoint, protocol and
+    // credential, so no chat provider row takes part. Legacy bindings keep
+    // resolving through the chat providers unchanged.
+    const standalone = imageProvidersFromSettings(settings.imageProviders)
+      .find((provider) => provider.id === binding.providerId);
     let imageBinding;
-    try {
+    if (standalone) {
+      if (!usableImageBaseUrl(standalone.baseUrl) ||
+          !imageProviderSupportsModel(standalone, binding.modelId))
+        return failure(
+          "IMAGE_MODEL_UNAVAILABLE",
+          "The configured image provider is unavailable. Update Settings > Models > Image provider.",
+        );
+      const secret = await host.call<{ value?: string }>("secrets.getForRuntime", {
+        secretRef: imageProviderSecretRef(standalone.id),
+      });
       imageBinding = createImageBinding({
-        nativeModel: await options.resolveImageModel?.(provider, binding.modelId),
-        providerId: provider.id, vendorKey: provider.vendorKey, authKind: provider.authKind,
-        baseUrl: provider.baseUrl, modelId: binding.modelId, apiKey: value, headers,
-        ...(provider.authKind === "oauth" && options.resolveAuth
-          ? { resolveAuth: () => options.resolveAuth!(provider.id) } : {}),
+        providerId: standalone.id,
+        baseUrl: standalone.baseUrl,
+        modelId: binding.modelId,
+        apiKey: secret?.value?.trim() ?? "",
+        protocol: standalone.protocol,
       }, downloadOptions);
-    } catch (error) {
-      if (error && typeof error === "object" && "errorCode" in error && error.errorCode === "IMAGE_AUTH_UNSUPPORTED")
-        return failure("IMAGE_AUTH_UNSUPPORTED", "The selected account has no supported image operation.");
-      throw error;
+    } else {
+      const { provider } = await host.call<{ provider?: ProviderPublic }>("providers.get", {
+        id: binding.providerId,
+      });
+      if (
+        !provider?.enabled ||
+        !provider.baseUrl ||
+        !imageModelOfferedByProvider(provider, binding.modelId)
+      ) {
+        return failure(
+          "IMAGE_MODEL_UNAVAILABLE",
+          "The configured image model is unavailable. Update Settings > Models > Image generation model.",
+        );
+      }
+      const { value } = provider.authKind === "oauth" || provider.authKind === "none"
+        ? { value: undefined }
+        : await host.call<{ value?: string }>("providers.getSecret", { id: provider.id });
+      if (provider.authKind !== "none" && provider.authKind !== "oauth" && !value)
+        return failure("IMAGE_AUTH_FAILED", "The image provider needs an API key.");
+      // A signed-in Codex account serves images on the vendor's Codex routes and
+      // identifies the calling client with `originator`, the header its chat
+      // traffic sends. A configured header still wins.
+      const codexImages = provider.authKind === "oauth" &&
+        provider.vendorKey === CODEX_IMAGE_VENDOR_KEY;
+      const headers = codexImages ? { originator: "pi", ...provider.headers } : provider.headers;
+      try {
+        imageBinding = createImageBinding({
+          nativeModel: await options.resolveImageModel?.(provider, binding.modelId),
+          providerId: provider.id, vendorKey: provider.vendorKey, authKind: provider.authKind,
+          baseUrl: provider.baseUrl, modelId: binding.modelId, apiKey: value, headers,
+          ...(provider.authKind === "oauth" && options.resolveAuth
+            ? { resolveAuth: () => options.resolveAuth!(provider.id) } : {}),
+        }, downloadOptions);
+      } catch (error) {
+        if (error && typeof error === "object" && "errorCode" in error && error.errorCode === "IMAGE_AUTH_UNSUPPORTED")
+          return failure("IMAGE_AUTH_UNSUPPORTED", "The selected account has no supported image operation.");
+        throw error;
+      }
     }
     const { path } = await host.call<{ path: string }>("session.getScratchPath", { sessionId });
     const root = resolve(options.dataDir, "scratch");

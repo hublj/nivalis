@@ -22,8 +22,11 @@ import {
   MAX_IMAGE_GENERATION_MODELS,
   imageGenerationBindings,
   imageModelOfferedByProvider,
+  imageProviderBindings,
+  imageProviderSupportsModel,
   vendorAccountImageCandidates,
   type ImageGenerationBinding,
+  type ImageProvider,
   type ImageProviderFacts,
   type ProviderPublic,
   modelWireIdsEqual as sameComposerModelId,
@@ -50,12 +53,31 @@ export function imageGenerationBindingAvailable(
   );
 }
 
+/** True when a standalone image provider can run `modelId` now. */
+export function imageProviderBindingAvailable(
+  provider: ImageProvider | undefined,
+  modelId: string,
+): boolean {
+  if (!provider) return false;
+  try {
+    const url = new URL(provider.baseUrl.trim());
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password)
+      return false;
+  } catch {
+    return false;
+  }
+  return imageProviderSupportsModel(provider, modelId);
+}
+
 /** True when the binding can be run by the enabled provider it names. */
 export function resolvesImageGenerationDefault(
   binding: ImageGenerationBinding | null | undefined,
   providers: readonly ProviderPublic[],
+  imageProviders: readonly ImageProvider[] = [],
 ): boolean {
   if (!binding) return false;
+  const standalone = imageProviders.find((candidate) => candidate.id === binding.providerId);
+  if (standalone) return imageProviderBindingAvailable(standalone, binding.modelId);
   const provider = providers.find((candidate) => candidate.id === binding.providerId);
   return imageGenerationBindingAvailable(provider, binding.modelId);
 }
@@ -76,12 +98,24 @@ export function imageGenerationPickerCandidates(
   stored: readonly ImageGenerationBinding[] | null | undefined,
   active: ImageGenerationBinding | null | undefined,
   providers: readonly ImageProviderFacts[],
+  imageProviders: readonly ImageProvider[] = [],
 ): ImageGenerationBinding[] {
   const configured = Array.isArray(stored)
     ? imageGenerationBindings(stored, null)
     : imageGenerationBindings(undefined, active);
+  // A standalone image provider's models are candidates directly; its active
+  // binding is named explicitly so it stays visible even when the stored
+  // candidate list predates the provider.
+  const standaloneActive = active && imageProviders.some((provider) => provider.id === active.providerId)
+    ? [active]
+    : [];
   return imageGenerationBindings(
-    [...configured, ...vendorAccountImageCandidates(providers)],
+    [
+      ...configured,
+      ...vendorAccountImageCandidates(providers),
+      ...standaloneActive,
+      ...imageProviderBindings(imageProviders),
+    ],
     null,
   );
 }
@@ -151,6 +185,7 @@ export function planImageGenerationDefaults(
   selectedModelIds: readonly string[],
   providers: readonly ProviderPublic[],
   removedDefaultModel = false,
+  imageProviders: readonly ImageProvider[] = [],
 ): ImageGenerationDefaultPlan {
   const existing = imageGenerationBindings(
     current.imageGenerationModels,
@@ -168,12 +203,13 @@ export function planImageGenerationDefaults(
   const imageGenerationModels = cappedImageGenerationCandidates(
     [...existing.filter((binding) => binding.providerId !== savedProviderId), ...selected]
       .filter((binding) =>
-        providers.some((provider) => provider.id === binding.providerId),
+        providers.some((provider) => provider.id === binding.providerId) ||
+        imageProviders.some((provider) => provider.id === binding.providerId),
       ),
     active,
   );
   const fallback = imageGenerationModels.find((binding) =>
-    resolvesImageGenerationDefault(binding, providers)
+    resolvesImageGenerationDefault(binding, providers, imageProviders)
   ) ?? null;
   const clearedActiveProvider =
     selected.length === 0 && previous?.providerId === savedProviderId;
@@ -181,6 +217,6 @@ export function planImageGenerationDefaults(
     imageGenerationModels,
     imageGeneration: removedDefaultModel || clearedActiveProvider
       ? null
-      : resolvesImageGenerationDefault(active, providers) ? active : fallback,
+      : resolvesImageGenerationDefault(active, providers, imageProviders) ? active : fallback,
   };
 }

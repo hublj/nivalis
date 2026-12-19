@@ -1,11 +1,12 @@
 import type { ImageApi, ImageModel, Models } from "@earendil-works/pi-ai";
 import * as openrouterImages from "@earendil-works/pi-ai/api/openrouter-images";
 import { createAccountModels, type RuntimeProviderConfig } from "../provider-binding.js";
-import { CODEX_IMAGE_VENDOR_KEY } from "@xueer/shared";
+import { CODEX_IMAGE_VENDOR_KEY, type ImageProviderProtocol } from "@xueer/shared";
 import {
   OPENAI_IMAGES_API,
   codexImagesBaseUrl,
   openAIImagesAdapter,
+  type ImageRequestTransport,
 } from "./openai-images.js";
 import { imageError, type ImageDownloadOptions } from "./download.js";
 
@@ -17,11 +18,24 @@ export type ImageEndpoint = {
   providerId?: string;
   vendorKey?: string;
   authKind?: string;
+  /** Wire protocol of a standalone image provider; absent keeps the legacy chat-provider rules. */
+  protocol?: ImageProviderProtocol;
   resolveAuth?: RuntimeProviderConfig["resolveAuth"];
   /** Effective typed model from the host's shared Pi account registry. */
   nativeModel?: ImageModel<ImageApi>;
 };
 export type ImageBinding = { models: Models; model: ImageModel<ImageApi>; accountId?: string };
+
+/** Map a standalone image provider protocol to the adapter transport it speaks. */
+function imageTransport(
+  protocol: ImageProviderProtocol | undefined,
+  codexImages: boolean,
+): ImageRequestTransport {
+  if (codexImages) return "codex-json";
+  if (protocol === "openai-images-json") return "json-refs";
+  if (protocol === "siliconflow-images") return "siliconflow";
+  return "multipart";
+}
 
 /**
  * Whether this endpoint is a signed-in Codex (ChatGPT) account.
@@ -40,10 +54,13 @@ function isCodexImageEndpoint(endpoint: ImageEndpoint): boolean {
 export function createImageBinding(endpoint: ImageEndpoint, downloads: ImageDownloadOptions = {}): ImageBinding {
   const providerId = endpoint.vendorKey?.trim() || endpoint.providerId || "xueer-images";
   const codexImages = isCodexImageEndpoint(endpoint);
-  const known = codexImages ? undefined : endpoint.nativeModel;
+  // A standalone image provider names its own wire protocol; the shared chat
+  // catalog only describes the legacy chat-provider binding.
+  const protocol = endpoint.protocol;
+  const known = codexImages || protocol ? undefined : endpoint.nativeModel;
   if (known && (known.type !== "image" || known.id !== endpoint.modelId || known.api !== "openrouter-images" && known.api !== OPENAI_IMAGES_API))
     throw imageError("IMAGE_MODEL_UNAVAILABLE");
-  const native = known?.api === "openrouter-images" || providerId === "openrouter";
+  const native = !protocol && (known?.api === "openrouter-images" || providerId === "openrouter");
   // OAuth must have an actual image operation, not an invented entitlement:
   // OpenRouter's native one, or the Codex routes behind the account's token.
   const oauthImageApi = codexImages
@@ -72,7 +89,7 @@ export function createImageBinding(endpoint: ImageEndpoint, downloads: ImageDown
     images: {
       [model.api]: native
         ? openrouterImages
-        : openAIImagesAdapter(downloads, codexImages ? "codex-json" : "multipart"),
+        : openAIImagesAdapter(downloads, imageTransport(protocol, codexImages)),
     },
   });
   return { models, model, accountId: endpoint.providerId };

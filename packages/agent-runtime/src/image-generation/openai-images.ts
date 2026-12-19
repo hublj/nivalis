@@ -1,4 +1,4 @@
-import type { AssistantImages, ProviderImages } from "@earendil-works/pi-ai";
+import type { AssistantImages, ImagesOptions, ProviderImages } from "@earendil-works/pi-ai";
 import {
   boundedBytes, downloadGeneratedImage, generatedImageType, imageError, MAX_IMAGE_BYTES,
   type ImageDownloadOptions,
@@ -6,6 +6,33 @@ import {
 
 /** Private wire API, not a provider identity or a second model catalog. */
 export const OPENAI_IMAGES_API = "xueer-openai-images";
+
+/** ImagesOptions.metadata key carrying the validated free-form provider params. */
+export const IMAGE_PROVIDER_PARAMS_METADATA_KEY = "xueer.imageProviderParams";
+
+function providerParams(options: ImagesOptions | undefined): Record<string, unknown> {
+  const raw = options?.metadata?.[IMAGE_PROVIDER_PARAMS_METADATA_KEY];
+  return raw && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
+function formFieldValue(value: unknown): string {
+  return typeof value === "string"
+    ? value
+    : value !== null && typeof value === "object"
+      ? JSON.stringify(value)
+      : String(value);
+}
+
+/** Defaults → caller params → runtime-owned fields, so params may override defaults but never identity/input. */
+function jsonBody(
+  defaults: Record<string, unknown>,
+  params: Record<string, unknown>,
+  owned: Record<string, unknown>,
+): string {
+  return JSON.stringify({ ...defaults, ...params, ...owned });
+}
 
 export function imageGenerationUrl(baseUrl: string, edit = false): string {
   const url = new URL(baseUrl);
@@ -31,8 +58,12 @@ export function codexImagesBaseUrl(baseUrl: string): string {
  *
  * `multipart` is the OpenAI Images API: a form for edits, JSON for generation.
  * `codex-json` is the Codex backend: JSON for both, input images as data URLs.
+ * `json-refs` is the OpenAI Images JSON variant: generation is unchanged, edits
+ * send `images: [{image_url}]` data URLs instead of multipart files.
+ * `siliconflow` keeps one generation-only JSON route and sends the size as
+ * `image_size`; edits carry `images: [{url}]` in the same body.
  */
-export type ImageRequestTransport = "multipart" | "codex-json";
+export type ImageRequestTransport = "multipart" | "codex-json" | "json-refs" | "siliconflow";
 
 export function safeImageError(error: unknown): string {
   return error && typeof error === "object" && "errorCode" in error &&
@@ -62,27 +93,61 @@ export function openAIImagesAdapter(
         }
         const prompt = context.input.filter(item => item.type === "text").map(item => item.text).join("\n");
         const images = context.input.filter(item => item.type === "image");
+        const params = providerParams(options);
         const responseFormat = /^dall-e-[23]$/i.test(model.id) ? "b64_json" : undefined;
         let body: BodyInit;
+        let edit = images.length > 0;
         if (transport === "codex-json") {
           // The shape the Codex client sends: one JSON body for generation and
           // editing alike, input images inline as data URLs, size at the
           // backend's own auto default.
           headers.set("Content-Type", "application/json");
-          body = JSON.stringify({
+          body = jsonBody({ size: "auto" }, params, {
             model: model.id,
             prompt,
-            size: "auto",
             ...(images.length
               ? { images: images.map((image) => ({ image_url: inputImageDataUrl(image.data) })) }
               : {}),
           });
+        } else if (transport === "json-refs") {
+          // OpenAI Images over JSON on both routes: edits take the reference
+          // images inline as data URLs rather than multipart uploads.
+          headers.set("Content-Type", "application/json");
+          body = jsonBody({ n: 1 }, params, {
+            model: model.id,
+            prompt,
+            ...(images.length
+              ? { images: images.map((image) => ({ image_url: inputImageDataUrl(image.data) })) }
+              : {}),
+          });
+        } else if (transport === "siliconflow") {
+          // One generation route serves edits too; the reference images ride
+          // in the same body and the size field is named image_size.
+          headers.set("Content-Type", "application/json");
+          edit = false;
+          body = jsonBody({ image_size: "1024x1024" }, params, {
+            model: model.id,
+            prompt,
+            ...(images.length
+              ? { images: images.map((image) => ({ url: inputImageDataUrl(image.data) })) }
+              : {}),
+          });
         } else if (images.length) {
           const form = new FormData();
-          form.set("model", model.id);
-          form.set("prompt", prompt);
-          form.set("n", "1");
-          if (responseFormat) form.set("response_format", responseFormat);
+          const fields: Record<string, unknown> = {
+            n: 1,
+            ...(responseFormat ? { response_format: responseFormat } : {}),
+            ...params,
+            model: model.id,
+            prompt,
+          };
+          // Reference uploads are owned by the runtime, not by numeric/text params.
+          delete fields.image;
+          delete fields["image[]"];
+          for (const [key, value] of Object.entries(fields)) {
+            if (value === undefined) continue;
+            form.append(key, formFieldValue(value));
+          }
           images.forEach((image, index) => {
             const bytes = decodeImageBase64(image.data);
             const type = generatedImageType(bytes);
@@ -93,10 +158,13 @@ export function openAIImagesAdapter(
           body = form;
         } else {
           headers.set("Content-Type", "application/json");
-          body = JSON.stringify({ model: model.id, prompt, n: 1,
-            ...(responseFormat ? { response_format: responseFormat } : {}) });
+          body = jsonBody(
+            { n: 1, ...(responseFormat ? { response_format: responseFormat } : {}) },
+            params,
+            { model: model.id, prompt },
+          );
         }
-        const response = await (options?.fetch ?? fetch)(imageGenerationUrl(model.baseUrl, images.length > 0), {
+        const response = await (options?.fetch ?? fetch)(imageGenerationUrl(model.baseUrl, edit), {
           method: "POST", headers, redirect: "error", signal, body,
         });
         await options?.onResponse?.({ status: response.status, headers: Object.fromEntries(response.headers) }, model);
@@ -119,7 +187,10 @@ export function openAIImagesAdapter(
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
           };
         }
-        const data = (payload as { data?: unknown } | null)?.data;
+        const payloadRecord = payload as { data?: unknown; images?: unknown } | null;
+        // OpenAI-compatible services answer under `data`; SiliconFlow answers
+        // the same objects under `images`.
+        const data = payloadRecord?.data ?? payloadRecord?.images;
         if (!Array.isArray(data) || !data.length || data.length > 10) throw imageError("IMAGE_INVALID_RESPONSE");
         for (const item of data) {
           if (!item || typeof item !== "object") throw imageError("IMAGE_INVALID_RESPONSE");
