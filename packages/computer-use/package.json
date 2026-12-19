@@ -1,6 +1,6 @@
 {
   "name": "@xueer/computer-use",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",

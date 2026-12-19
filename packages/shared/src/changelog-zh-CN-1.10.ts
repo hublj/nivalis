@@ -8,6 +8,13 @@ import type { ChangelogEntry } from "./changelog.js";
  */
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.10.2",
+    date: "2026-12-20",
+    highlights: [
+      "【修复·生图每次报 503】之前用商汤日日新生图，接口、Key、模型都对，程序里却每次都返回 503「user group routing is temporarily unavailable」。原因是程序把中文的「雪儿/1.10.1」塞进了请求的 User-Agent，商汤网关认这个值直接路由失败。现在所有生图请求统一带英文的 User-Agent（Xueer/1.0），不再受应用中文名影响；设置里已有的供应商和参数都不用改。",
+    ],
+  },
+  {
     version: "1.10.1",
     date: "2026-12-19",
     highlights: [
