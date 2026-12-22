@@ -3527,7 +3527,10 @@ export const ptBR = {
       continue: "Continuar",
       dismiss: "Dispensar"
     }
-  }
+  },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default ptBR;

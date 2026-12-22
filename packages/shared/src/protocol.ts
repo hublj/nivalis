@@ -122,6 +122,11 @@ export const IPC = {
     speechTranscribe: "xueer/speech/transcribe",
     speechSynthesize: "xueer/speech/synthesize",
     speechGetStatus: "xueer/speech/getStatus",
+    /** Read-aloud: main synthesizes speech, the renderer only receives audio bytes. */
+    ttsSpeak: "xueer/tts/speak",
+    ttsVoices: "xueer/tts/voices",
+    ttsKeyPresence: "xueer/tts/keyPresence",
+    ttsSetKey: "xueer/tts/setKey",
     voiceStart: "xueer/voice/start",
     voiceStop: "xueer/voice/stop",
     voiceCancel: "xueer/voice/cancel",

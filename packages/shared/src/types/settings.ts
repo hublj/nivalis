@@ -92,6 +92,10 @@ export type AppSettings = {
   speech?: SpeechSettings;
   /** App-owned real-time voice bindings; separate from local dictation. */
   liveVoice?: LiveVoiceSettings;
+  /** Read-aloud engine, voice, and rate; the main process does the speaking. */
+  tts?: import("../tts.js").TtsSettings;
+  /** Speech endpoints the user added or the built-in presets, secrets stay in the host SecretStore. */
+  ttsEndpoints?: import("../tts.js").TtsEndpoint[];
   /** Granted native application control (ADR 0342); off and unbound by default. */
   computerUse?: import("../computer-use.js").ComputerUseSettings;
   defaultMode: Mode;

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlanningState, RadialMenuAction, UiMessage } from "@xueer/shared";
 import { proposalKindForMode } from "@xueer/shared";
@@ -53,6 +53,7 @@ import {
   resolveRadialMenu,
 } from "../../../lib/radial-menu";
 import { SlotSessionProvider } from "../../../plugins/renderer-slots/use-slots";
+import { speakMessage, stopSpeaking } from "../../../lib/tts-speak";
 
 type ChatTranscriptProps = {
   sessionId: string | undefined;
@@ -132,6 +133,25 @@ function TranscriptBody({
       : undefined,
   );
   const openWorkPanelTab = useAppStore((state) => state.openWorkPanelTab);
+  const autoRead = useAppStore((state) => state.settings?.tts?.autoRead === true);
+  const streamingReplyIds = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const streaming = new Set<string>();
+    for (const message of messages) {
+      if (message.role === "assistant" && message.status === "streaming") streaming.add(message.id);
+    }
+    const finished = [...streamingReplyIds.current].filter((id) => !streaming.has(id));
+    streamingReplyIds.current = streaming;
+    if (!autoRead || !paneVisible || !liveTail || finished.length === 0) return;
+    const reply = [...messages].reverse().find(
+      (message) => message.role === "assistant" && finished.includes(message.id) && message.content.trim(),
+    );
+    if (reply) void speakMessage(reply.id, reply.content).catch(() => undefined);
+  }, [messages, autoRead, paneVisible, liveTail]);
+  useEffect(() => {
+    streamingReplyIds.current = new Set();
+    stopSpeaking();
+  }, [sessionId]);
   const openWorkPanel = useAppStore((state) => state.openWorkPanel);
   const collapseWorkPanel = useAppStore((state) => state.collapseWorkPanel);
   const workPanelOpen = useAppStore((state) => state.workPanelOpen);

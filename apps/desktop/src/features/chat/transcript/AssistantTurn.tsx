@@ -2,6 +2,7 @@ import {
   memo,
   useMemo,
   useRef,
+  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,8 +31,13 @@ import { reviewChangeFromMessage } from "../../../lib/workspace-review";
 import { cachedVisibleProcessSteps } from "../../../lib/transcript-activity-summary";
 import { useSlotSessionId } from "../../../plugins/renderer-slots/use-slots";
 import { useAppStore } from "../../../stores/app-store";
-import { IconBranch, IconReview } from "../../../components/icons";
+import { IconBranch, IconReview, IconStop, IconVolume } from "../../../components/icons";
 import { TooltipButton } from "../../../components/ui";
+import {
+  speakMessage,
+  speakingSnapshot,
+  subscribeSpeaking,
+} from "../../../lib/tts-speak";
 import {
   CopyButton,
   MessageMeta,
@@ -298,6 +304,9 @@ export const AssistantTurn = memo(function AssistantTurn({
     () => complete ? getAssistantTurnContent(entry) : "",
     [complete, entry],
   );
+  const speaking = useSyncExternalStore(subscribeSpeaking, speakingSnapshot, speakingSnapshot);
+  const speakingThis = speaking.messageId === entry.id && speaking.phase !== "idle";
+  const showToast = useAppStore((state) => state.showToast);
   const slotReply = useMemo(() => complete && actionMessage
     ? slotMessage("assistant", { ...actionMessage, content }) : undefined,
   [complete, actionMessage, content]);
@@ -446,6 +455,19 @@ export const AssistantTurn = memo(function AssistantTurn({
             <MessageTimestamp createdAt={actionMessage.createdAt} />
             <ActionSlotSide slot="assistantAction" side="left" message={slotReply} />
             <CopyButton text={content} label={t("chat.copy")} />
+            <TooltipButton
+              className={`copy-btn icon${speakingThis ? " is-speaking" : ""}`}
+              tooltip={speakingThis ? t("voice.stopSpeaking") : t("voice.speak")}
+              ariaLabel={speakingThis ? t("voice.stopSpeaking") : t("voice.speak")}
+              aria-pressed={speakingThis}
+              onClick={() => {
+                void speakMessage(entry.id, content).catch(() => {
+                  showToast(t("voice.speakFailed"), { variant: "error" });
+                });
+              }}
+            >
+              {speakingThis ? <IconStop size={13} /> : <IconVolume size={13} />}
+            </TooltipButton>
             {canEditMessages ? <TooltipButton
               className="copy-btn icon"
               tooltip={t("chat.forkResponse")}

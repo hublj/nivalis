@@ -3593,6 +3593,9 @@ importConfirm: "İçe aktarılan uzantılar ajan sürecinde, ajanın kendi araç
       dismiss: "Kapat",
     },
   },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default tr;

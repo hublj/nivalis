@@ -3600,6 +3600,9 @@ importConfirm: "가져온 확장은 에이전트 프로세스 안에서 에이�
       dismiss: "닫기",
     },
   },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default ko;

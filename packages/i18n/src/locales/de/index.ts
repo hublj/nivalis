@@ -3558,7 +3558,10 @@ sklm: {
       "continue": "Weiter",
       "dismiss": "Verwerfen"
     }
-  }
+  },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default de;
