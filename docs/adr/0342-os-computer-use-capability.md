@@ -1,7 +1,8 @@
 # ADR 0342: Built-in computer use is a host-owned capability behind a user-picked scope grant
 
 - Status: Accepted; §4 and §8 amended by
-  [ADR 0344](0344-computer-use-whole-desktop-grant.md)
+  [ADR 0344](0344-computer-use-whole-desktop-grant.md); §10 amended by
+  [ADR 0347](0347-windows-computer-use-patterns-with-physical-fallback.md)
 - Date: 2026-11-04
 - Decision: D681
 - Deciders: PI-Desktop core
@@ -66,7 +67,7 @@ application's own permission cards.
    mirroring the single Live Voice slot, bound to the session and turn chain that
    owns it, so a subagent inherits it but cannot mint a second.
 5. **Two refusals are absolute and reachable by no permission mode, setting, grant,
-   or `auto` policy.** The capability never targets PI-Desktop's own windows —
+   or `auto` policy.** The capability never targets Xueer's own windows —
    approval cards, settings, secrets surfaces, Live Voice widget — because input
    there is a direct permission-broker bypass. Capture and synthesis both refuse
    while the OS reports a secure input state or the focused element is a password
@@ -96,12 +97,15 @@ application's own permission cards.
    asks for one action against a strict schema, and refuses anything else; the main
    agent sees a bounded summary. With no binding the tool reports a configuration
    error instead of falling back to the conversation model.
-10. **The agent's pointer is drawn, not stolen.** Actions dispatch through an
-    accessibility action or a window-targeted event, so the real cursor never warps
-    and the user keeps their mouse and keyboard. A frameless, transparent,
-    click-through, always-on-top overlay draws a virtual cursor; it owns no part of
-    the action, receives no input, and its failure never blocks one. A path that
-    could only act by warping the real pointer is refused.
+10. **The agent's pointer is visualization only.** A frameless, transparent,
+    click-through overlay draws a virtual cursor; it owns no part of the action,
+    receives no input, and its failure never blocks one. Windows physical input
+    follows ADR 0347. The cursor uses a pointer-sized document separate from the
+    app shell: inheriting the shell background or showing its loading screen can
+    obscure the target. Optional action and origin hints on draw events let the
+    renderer distinguish pending input from a successful dispatch and position
+    the tip without waiting for Chromium's window coordinates to catch up.
+    Neither hint changes the input schema or authorizes an action.
 11. **Supported platforms are declared, and the rest fail closed.** macOS uses
     `AXUIElement` behind the Accessibility TCC grant with `CGEventPostToPid` for key
     input into the granted application; Windows uses UI Automation with
