@@ -3946,24 +3946,44 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   1. Reopen the session. Confirm the pasted image renders as a chip like any
      other attachment, continuing the body text instead of heading it, and that
      hovering or focusing it reveals its preview card.
-  2. Click the chip. Confirm the host files viewer opens on that
+  2. Click the chip. Confirm the image viewer opens on that attachment, with
+     previous/next over the message's other image attachments. Choose Preview in
+     the side panel and confirm the host files viewer opens on that
      attachment ref and shows the image.
   3. Send a turn whose assistant markdown includes `![](docs/pixel.png)` and
      `![](/etc/passwd)`. Confirm the workspace image renders inline and the
      outside-root path does not load file bytes.
   4. Confirm `fs/readImageDataUrl` with `ref: "/etc/passwd"` and
      `mimeType: "image/png"` returns `missing`, not a data URL.
+  5. Right-click the inline workspace image; choose Copy image, then
+     Download image.
+  6. Click the inline workspace image, click the image in the viewer, then
+     click the dimmed area beside it. Press Enter on the image and Escape.
+     In the same reply add `![cat](https://example.com/cat.png)`; click it
+     and choose Open in browser. Click a loaded image wrapped in a Markdown link.
 - **Expected**:
   - Contained image refs display inline within the 5MB cap.
   - Outside-root paths and mime spoofing of non-image extensions stay closed.
-  - Clicking a resolved image chip opens the host `file:` tab, not the OS
-    handler.
+  - Clicking a loaded image chip or inline image opens the zoom viewer over
+    that message's images instead of the side panel; Preview in the side
+    panel opens the host `file:` tab, not the OS handler. A chip whose image
+    did not load still opens the file directly.
+  - Copy image places a PNG on the system clipboard; Download image saves
+    `pixel.png`. The file actions follow in the same menu.
+  - The viewer floats over the dimmed conversation. Clicking the image keeps
+    it open; clicking beside it or pressing Escape closes it, and focus
+    returns to the image. The remote
+    image shows in the viewer with Open in browser only (no copy, download,
+    or reveal), and Open in browser follows the Link open destination. A click
+    on a linked image opens the viewer without following the wrapping link.
 - **Specs linked**: `03-runtime/01-ipc-protocol.md`,
   `04-ux/08-component-spec.md` §8.3, ADR 0172, `08-meta/decisions-log.md` (D334)
 - **Acceptance**: C (conversation & stream), D (workspace), Security, Quality
 - **Milestone**: M5
 - **Status**: Unit-covered (`fs-panel-guard.test.mjs`,
-  `message-image-display.test.mjs`); full UI journey Draft (run only in a capable environment when this surface changes)
+  `message-image-display.test.mjs`); the viewer steps (2, 6) run against the
+  real transcript rows in Electron with an IPC-boundary fixture
+  (`transcript-image-viewer-user-path.test.mjs`); full UI journey Draft (run only in a capable environment when this surface changes)
 
 ## E2E-218: An installed Composer transform preserves inline attachment chips
 
@@ -4723,12 +4743,12 @@ command, a delegate, and an explicit Stop. Accepted input is delivered once.
 ## E2E-IMAGES-result-download
 
 - **Preconditions:** Agent conversation with two successful generated PNGs and a local image fixture.
-- **Steps:** Verify one selected card and two adjacent thumbnails, download the first result, select and download the second, inspect the narrow chat layout, open the selected image in the full-window viewer, navigate both directions, zoom in, close with Escape, and inspect Show in folder.
-- **Expected:** The selected card and download target follow thumbnail selection. The selected thumbnail has a light gray ring, and switching loaded images keeps the card and viewer image present with stable fit dimensions throughout. Rapid reverse navigation cancels a pending decode. Both downloaded PNGs match their saved bytes and have safe filenames. Chat and viewer thumbnails remain reachable at narrow widths; viewer selection, zoom and focus restoration work, and the selected image remains selected in chat. The originals remain available. The folder action uses the contained file reveal path.
+- **Steps:** Verify one selected card and two adjacent thumbnails, download the first result, select and download the second, inspect the narrow chat layout, open the selected image in the full-window viewer, navigate both directions, zoom in, copy the selected image from the viewer button, right-click the viewer image and choose Copy image, press Cmd/Ctrl+C, right-click a card image and choose Copy image, close with Escape, and inspect Show in folder.
+- **Expected:** The selected card and download target follow thumbnail selection. The selected thumbnail has a light gray ring, and switching loaded images keeps the card and viewer image present with stable fit dimensions throughout. Rapid reverse navigation cancels a pending decode. Both downloaded PNGs match their saved bytes and have safe filenames. Chat and viewer thumbnails remain reachable at narrow widths; viewer selection, zoom and focus restoration work, and the selected image remains selected in chat. Every copy path places a PNG on the system clipboard; the card shows a copied toast and the viewer shows an inline copied status. The image menu appears above the viewer, not behind it. The originals remain available. The folder action uses the contained file reveal path.
 - **Specs:** 03-runtime/21-image-generation.
 - **Acceptance:** Result actions and image browsing work without changing image storage or preview access.
 - **Milestone:** Post-MVP.
-- **Status:** Download and viewer interactions automated by `scripts/e2e-image-chat.mjs`; folder reveal uses the existing contained IPC path.
+- **Status:** Download and viewer interactions automated by `scripts/e2e-image-chat.mjs`; folder reveal uses the existing contained IPC path. Copy payload selection and PNG re-encoding are unit-tested in `apps/desktop/test/image-clipboard.test.mjs`, and the image menu in `apps/desktop/test/generated-image-context-menu.test.mjs`; the clipboard step itself is manual.
 
 ## E2E-CHAT-parenthesized-url: Complete URLs in user messages
 

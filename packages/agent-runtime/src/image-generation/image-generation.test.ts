@@ -5,6 +5,7 @@ import { generateImageBatch } from "./index.js";
 import { imageGenerationParameters } from "./tool.js";
 import { imageGenerationUrl } from "./openai-images.js";
 import { generateTestImage } from "./test-fixture.js";
+import { imageGenerationDescription } from "./tool.js";
 import {
   publicImageAddress,
   generatedImageType,
@@ -20,6 +21,13 @@ const response = () => Response.json({ data: [{ b64_json: png }] });
 const save = async (_image: unknown, index: number) => `/scratch/image-${index}.png`;
 
 describe("image generation", () => {
+  it("tells the model that generated images already display, so it does not embed them again", () => {
+    // The renderer previews successful results; a Markdown copy shows each image twice.
+    expect(imageGenerationDescription).toContain(
+      "successful images already display in the conversation, so do not embed them as Markdown images",
+    );
+    expect(imageGenerationDescription).not.toMatch(/display successful images with Markdown image links/i);
+  });
   it("normalizes root/versioned base URLs without doubling the version", () => {
     expect(imageGenerationUrl(endpoint.baseUrl)).toBe("https://example.com/v1/images/generations");
     expect(imageGenerationUrl("https://example.com/gateway/v1/")).toBe(
