@@ -1,6 +1,6 @@
 {
   "name": "@xueer/plugin-devkit",
-  "version": "1.10.2",
+  "version": "1.11.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
