@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
 export const APP_ID = "com.xueer.pai";
 export const APP_NAME = "雪儿";
-export const APP_VERSION = "1.10.2";
+export const APP_VERSION = "1.11.0";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -122,6 +122,11 @@ export const IPC = {
     speechTranscribe: "xueer/speech/transcribe",
     speechSynthesize: "xueer/speech/synthesize",
     speechGetStatus: "xueer/speech/getStatus",
+    /** Read-aloud: main synthesizes speech, the renderer only receives audio bytes. */
+    ttsSpeak: "xueer/tts/speak",
+    ttsVoices: "xueer/tts/voices",
+    ttsKeyPresence: "xueer/tts/keyPresence",
+    ttsSetKey: "xueer/tts/setKey",
     voiceStart: "xueer/voice/start",
     voiceStop: "xueer/voice/stop",
     voiceCancel: "xueer/voice/cancel",

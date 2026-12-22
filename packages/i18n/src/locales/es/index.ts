@@ -378,6 +378,8 @@ export const es = {
       error: "No se pudo cargar esta imagen",
       retry: "Reintentar",
       position: "{{current}} de {{total}}",
+      open: "Ver imagen",
+      openInBrowser: "Abrir en el navegador",
     },
     "emptyTitle": "¿Qué puedo ayudarte a construir?",
     "emptyTitleInProject": "¿Qué podemos construir en {{project}}?",
@@ -1342,6 +1344,8 @@ export const es = {
     "imageModelSelected": "Modelo de imágenes seleccionado",
     "generatedImage": "Imagen generada {{index}}",
     "downloadGeneratedImage": "Descargar",
+    "copyGeneratedImage": "Copiar imagen",
+    "downloadImage": "Descargar imagen",
     "revealGeneratedImage": "Mostrar en carpeta",
     "imageRevealFailed": "No se pudo mostrar la imagen en su carpeta.",
     "imagePreviewUnavailable": "Vista previa no disponible; abrir archivo",
@@ -2568,6 +2572,17 @@ sklm: {
     "runError": "La tarea no pudo completarse. Consulta los detalles en la conversación.",
     "title": "Programado",
     "emptyTitle": "No hay tareas programadas",
+    "templatesTitle": "Empezar con una plantilla",
+    "templateUse": "Usar",
+    "templateWorktreeTitle": "Limpiar worktrees cada semana",
+    "templateWorktreeDesc": "Enumera los worktrees de Git de este repositorio el domingo por la noche y elimina los ya fusionados o abandonados con git worktree remove y prune.",
+    "templateWorktreePrompt": "Enumera los worktrees de Git de este proyecto con `git worktree list`. Elimina los worktrees cuyas ramas ya estén fusionadas o claramente abandonadas con `git worktree remove` y luego ejecuta `git worktree prune`. Informa de lo eliminado y lo conservado; no borres un worktree con cambios sin confirmar sin avisarlo antes.",
+    "templateWeeklyTitle": "Informe semanal del proyecto",
+    "templateWeeklyDesc": "Recopila los commits de Git y los archivos modificados de esta semana y los convierte en un breve resumen semanal.",
+    "templateWeeklyPrompt": "Revisa el historial de Git de este proyecto de los últimos 7 días (`git log --since=7.days --stat` y el `git diff` de ese rango). Resume en un informe semanal breve qué cambió, los temas principales y lo que parezca inacabado o arriesgado.",
+    "templateGithubTitle": "Resumen diario de GitHub",
+    "templateGithubDesc": "Resume los issues, pull requests y debates nuevos de este repositorio, usando la CLI gh o la búsqueda web cuando esté disponible.",
+    "templateGithubPrompt": "Usa la CLI `gh` (si has iniciado sesión) o la búsqueda web para recopilar los issues, pull requests y debates nuevos de este repositorio del último día. Enumera cada elemento en una línea con su número, título, autor y estado, y señala lo que necesite mi atención.",
     "create": "Crear tarea",
     "prompt": "Instrucción",
     "promptPlaceholder": "p.e. Resumir el estado de git y los problemas abiertos cada mañana",
@@ -3441,7 +3456,7 @@ sklm: {
     captureDesc: "Screenshots of the window being operated may be saved in the conversation.",
     captureA11yOnly: "Accessibility only",
     captureWithPixels: "Accessibility and screenshots",
-    stepsLeft: "{{count}} steps left",
+    stepsLeft: "Acciones restantes: {{count}}",
     stop: "Stop",
   },
   liveVoice: {
@@ -3541,7 +3556,10 @@ sklm: {
       "continue": "Continuar",
       "dismiss": "Descartar"
     }
-  }
+  },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default es;

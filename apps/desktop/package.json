@@ -1,6 +1,6 @@
 {
   "name": "@xueer/desktop",
-  "version": "1.10.2",
+  "version": "1.11.0",
   "desktopName": "xueer.desktop",
   "private": true,
   "description": "雪儿 — local-first AI coding agent desktop client",
@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@picovoice/pvrecorder-node": "1.2.9",
+    "msedge-tts": "^2.1.1",
     "transcribe-cpp": "0.2.2",
     "electron-updater": "^6.8.9"
   },

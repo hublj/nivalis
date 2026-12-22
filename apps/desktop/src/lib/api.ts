@@ -25,6 +25,9 @@ import type {
   SpeechSynthesizeRequest,
   SpeechSynthesizeResult,
   SpeechTranscribeRequest,
+  TtsKeyPresence,
+  TtsSpeechResult,
+  TtsVoiceOption,
   AgentStopResponse,
   AgentStopSubagentsRequest,
   AgentStopSubagentsResponse,
@@ -195,6 +198,9 @@ import {
   validateNetworkPolicy,
   validateNetworkProxy,
   validateSpeechSettings,
+  DEFAULT_TTS_SETTINGS,
+  normalizeTtsEndpoints,
+  normalizeTtsSettings,
   JEV_API_KEY_SECRET_REF,
   WALLET_DEEPSEEK_SECRET_REF,
 } from "@xueer/shared";
@@ -494,6 +500,14 @@ export function normalizeSettings(settings: AppSettings): AppSettings {
     ),
     networkPolicy: normalizeNetworkPolicy(
       (settings as { networkPolicy?: unknown }).networkPolicy,
+    ),
+    ttsEndpoints: normalizeTtsEndpoints(
+      (settings as { ttsEndpoints?: unknown }).ttsEndpoints,
+    ),
+    tts: normalizeTtsSettings(
+      (settings as { tts?: unknown }).tts,
+      DEFAULT_TTS_SETTINGS,
+      normalizeTtsEndpoints((settings as { ttsEndpoints?: unknown }).ttsEndpoints),
     ),
   };
 }
@@ -1326,6 +1340,12 @@ export const api = {
     invoke<{ text: string }>(IPC.invoke.speechTranscribe, req),
   speechSynthesize: (req: SpeechSynthesizeRequest) =>
     invoke<SpeechSynthesizeResult>(IPC.invoke.speechSynthesize, req),
+  ttsSpeak: (text: string) =>
+    invoke<TtsSpeechResult>(IPC.invoke.ttsSpeak, text),
+  ttsVoices: () => invoke<TtsVoiceOption[]>(IPC.invoke.ttsVoices),
+  ttsKeyPresence: () => invoke<TtsKeyPresence>(IPC.invoke.ttsKeyPresence),
+  ttsSetKey: (input: { endpointId: string; values: Record<string, string> }) =>
+    invoke<{ hasKey: boolean }>(IPC.invoke.ttsSetKey, input),
   compact: (req: AgentCompactRequest) =>
     invoke<AgentCompactResponse>(IPC.invoke.agentCompact, req),
   abort: (sessionId: string) =>

@@ -46,6 +46,8 @@ import { registerGitIpc } from "./git-ipc";
 import { createComposerTemplateLoader, registerWorkspaceIpc } from "./workspace-ipc";
 import { registerComposerIpc } from "./composer-ipc";
 import { registerSpeechIpc } from "./speech-ipc";
+import { registerTtsIpc } from "./tts-ipc";
+import { createTtsService } from "../services/tts-service";
 import { registerVoiceIpc } from "./voice-ipc";
 import { registerLiveVoiceIpc } from "./live-voice-ipc";
 import type { LiveCallService } from "../live-voice/call-service";
@@ -555,6 +557,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     openPluginMarket,
   });
   registerSpeechIpc({ registrar, speech });
+  registerTtsIpc({ registrar, tts: createTtsService({ getHost }) });
 
   if (voiceService) {
     registerVoiceIpc({ registrar, voiceService });

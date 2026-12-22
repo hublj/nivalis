@@ -9,6 +9,9 @@ import {
   sidebarModulesWriteError,
   validateNetworkProxy,
   validateSpeechSettings,
+  DEFAULT_TTS_SETTINGS,
+  normalizeTtsEndpoints,
+  normalizeTtsSettings,
   type CommandShellId,
   type ModelBinding,
   type SessionThinkingLevel,
@@ -202,6 +205,12 @@ export function createProviderCatalogRuntime({
       defaultCommandShell: isCommandShellId(value.defaultCommandShell)
         ? value.defaultCommandShell
         : defaultCommandShellForPlatform(process.platform),
+      ttsEndpoints: normalizeTtsEndpoints((value as T & { ttsEndpoints?: unknown }).ttsEndpoints),
+      tts: normalizeTtsSettings(
+        (value as T & { tts?: unknown }).tts,
+        DEFAULT_TTS_SETTINGS,
+        normalizeTtsEndpoints((value as T & { ttsEndpoints?: unknown }).ttsEndpoints),
+      ),
     } as T & { defaultCommandShell: CommandShellId };
   };
 
@@ -223,6 +232,8 @@ export function createProviderCatalogRuntime({
       startupAnimation?: unknown;
       transcriptDisplayMode?: unknown;
       radialMenu?: unknown;
+      tts?: unknown;
+      ttsEndpoints?: unknown;
       autoCollapseSettledGroups?: unknown;
       autoCollapseThinking?: unknown;
     };
@@ -366,6 +377,12 @@ export function createProviderCatalogRuntime({
       (value as T & { speech?: unknown }).speech = validateSpeechSettings(
         (value as { speech?: unknown }).speech,
       );
+    }
+    if (Object.prototype.hasOwnProperty.call(value, "ttsEndpoints")) {
+      value.ttsEndpoints = normalizeTtsEndpoints(value.ttsEndpoints);
+    }
+    if (Object.prototype.hasOwnProperty.call(value, "tts")) {
+      value.tts = normalizeTtsSettings(value.tts);
     }
     return settings;
   };

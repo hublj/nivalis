@@ -1319,6 +1319,16 @@
   color: var(--ds-text-secondary);
 }
 
+.copy-btn.is-speaking {
+  color: var(--ds-accent);
+  animation: read-aloud-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes read-aloud-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
 .copy-btn.primary {
   background: var(--ds-accent);
   color: var(--ds-bg-primary);

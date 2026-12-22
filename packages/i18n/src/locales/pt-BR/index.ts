@@ -376,7 +376,9 @@ export const ptBR = {
       fit: "Ajustar",
       error: "Não foi possível carregar esta imagem",
       retry: "Tentar novamente",
-      position: "{{current}} de {{total}}"
+      position: "{{current}} de {{total}}",
+      open: "Ver imagem",
+      openInBrowser: "Abrir no navegador"
     },
     emptyTitle: "Como posso ajudar você a construir?",
     emptyTitleInProject: "O que podemos construir em {{project}}?",
@@ -1328,6 +1330,8 @@ export const ptBR = {
     imageModelSelected: "Modelo de imagens selecionado",
     generatedImage: "Imagem gerada {{index}}",
     downloadGeneratedImage: "Baixar",
+    copyGeneratedImage: "Copiar imagem",
+    downloadImage: "Baixar imagem",
     revealGeneratedImage: "Mostrar na pasta",
     imageRevealFailed: "Não foi possível mostrar a imagem na pasta.",
     imagePreviewUnavailable: "Pré-visualização indisponível; abrir arquivo",
@@ -2539,6 +2543,17 @@ export const ptBR = {
     runError: "A execução não pôde ser concluída. Abra a conversa para mais detalhes.",
     title: "Agendadas",
     emptyTitle: "Nenhuma tarefa agendada",
+    templatesTitle: "Começar com um modelo de tarefa",
+    templateUse: "Usar",
+    templateWorktreeTitle: "Limpar worktrees toda semana",
+    templateWorktreeDesc: "Lista os worktrees Git deste repositório no domingo à noite e remove os já mesclados ou abandonados com git worktree remove e prune.",
+    templateWorktreePrompt: "Liste os worktrees Git deste projeto com `git worktree list`. Remova os worktrees cujos branches já foram mesclados ou claramente abandonados com `git worktree remove` e depois execute `git worktree prune`. Informe o que foi removido e o que foi mantido; não exclua um worktree com alterações não commitadas sem avisar antes.",
+    templateWeeklyTitle: "Relatório semanal do projeto",
+    templateWeeklyDesc: "Reúne os commits Git e os arquivos alterados desta semana e os transforma em um breve resumo semanal.",
+    templateWeeklyPrompt: "Revise o histórico Git deste projeto dos últimos 7 dias (`git log --since=7.days --stat` e o `git diff` desse intervalo). Resuma em um relatório semanal breve o que mudou, os principais temas e o que parecer inacabado ou arriscado.",
+    templateGithubTitle: "Resumo diário do GitHub",
+    templateGithubDesc: "Resume novas issues, pull requests e discussões deste repositório, usando a CLI gh ou a busca na web quando disponível.",
+    templateGithubPrompt: "Use a CLI `gh` (quando autenticado) ou a busca na web para coletar issues, pull requests e discussões novas deste repositório nas últimas 24 horas. Liste cada item em uma linha com número, título, autor e estado, e destaque o que precisa da minha atenção.",
     create: "Criar tarefa",
     prompt: "Instrução",
     promptPlaceholder: "ex.: Resumir o status do Git e as issues abertas todas as manhãs",
@@ -3412,7 +3427,7 @@ export const ptBR = {
     captureDesc: "Screenshots of the window being operated may be saved in the conversation.",
     captureA11yOnly: "Accessibility only",
     captureWithPixels: "Accessibility and screenshots",
-    stepsLeft: "{{count}} steps left",
+    stepsLeft: "Ações restantes: {{count}}",
     stop: "Stop",
   },
   liveVoice: {
@@ -3512,7 +3527,10 @@ export const ptBR = {
       continue: "Continuar",
       dismiss: "Dispensar"
     }
-  }
+  },
+  voice: {
+    ...en.voice,
+  },
 } satisfies EnglishCatalog;
 
 export default ptBR;
