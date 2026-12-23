@@ -480,7 +480,8 @@ pub fn validate_action(
     if kind.is_input() && grant.remaining_budget == 0 {
         return Err(Refusal::BudgetExhausted);
     }
-    if action.uid.is_none() && action.point.is_none() {
+    let needs_target = !matches!(kind, ActionKind::PressKeys | ActionKind::TypeText);
+    if needs_target && action.uid.is_none() && action.point.is_none() {
         return Err(Refusal::ActionRejected(
             "action names neither an element nor a point".into(),
         ));
@@ -497,7 +498,8 @@ pub fn validate_action(
             || action.text.is_some()
             || action.keys.is_some()
             || action.scroll.is_some()
-            || action.option.is_some())
+            || action.option.is_some()
+            || action.to.is_some())
     {
         return Err(Refusal::ActionRejected(
             "long_press accepts only an element id".into(),
@@ -509,6 +511,21 @@ pub fn validate_action(
             .ok_or_else(|| Refusal::ActionRejected("coordinate action without a basis".into()))?;
         validate_basis(grant, &basis, measured_bounds)?;
         if !measured_bounds.contains(point.x, point.y) {
+            return Err(Refusal::ScopeViolation);
+        }
+    }
+    if let Some(to) = action.to {
+        if kind != ActionKind::Drag {
+            return Err(Refusal::ActionRejected(
+                "only drag accepts a destination point".into(),
+            ));
+        }
+        if action.point.is_none() || action.basis.is_none() {
+            return Err(Refusal::ActionRejected(
+                "drag needs a start point and a basis".into(),
+            ));
+        }
+        if !measured_bounds.contains(to.x, to.y) {
             return Err(Refusal::ScopeViolation);
         }
     }
@@ -556,6 +573,24 @@ pub fn validate_action(
                 .ok_or_else(|| Refusal::ActionRejected("scroll without a delta".into()))?;
             if !scroll.dx.is_finite() || !scroll.dy.is_finite() {
                 return Err(Refusal::ActionRejected("non-finite scroll delta".into()));
+            }
+        }
+        ActionKind::TypeText => {
+            let text = action
+                .text
+                .as_deref()
+                .ok_or_else(|| Refusal::ActionRejected("type_text without text".into()))?;
+            if text.chars().count() > MAX_TEXT_CHARS {
+                return Err(Refusal::ActionRejected(
+                    "text exceeds the step limit".into(),
+                ));
+            }
+        }
+        ActionKind::Drag => {
+            if action.point.is_none() || action.to.is_none() {
+                return Err(Refusal::ActionRejected(
+                    "drag needs both point and to".into(),
+                ));
             }
         }
         ActionKind::Click

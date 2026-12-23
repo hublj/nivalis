@@ -21,7 +21,8 @@ use std::time::Duration;
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetDoubleClickTime, SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE,
-    KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSEEVENTF_ABSOLUTE,
+    KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+    MOUSEEVENTF_ABSOLUTE,
     MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
     MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MOUSE_EVENT_FLAGS,
     VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LBUTTON,
@@ -177,26 +178,25 @@ pub(super) fn scroll_wheel(delta: f64) -> Result<(), String> {
     if notches == 0.0 {
         return Err("scroll delta is below one notch".into());
     }
-    let units = notches as i64 * i64::from(WHEEL_DELTA);
-    // A wheel move carries 16-bit signed data; a value outside that range is a
-    // speaker error, not something to truncate silently.
-    if !(-32_768..=32_767).contains(&units) {
-        return Err("scroll delta is out of range".into());
+    // A wheel move carries 16-bit signed data. Split a large scroll request
+    // into several wheel events instead of rejecting a page-sized scroll.
+    let mut remaining = notches as i64;
+    while remaining != 0 {
+        let step = remaining.clamp(-150, 150);
+        let units = step * i64::from(WHEEL_DELTA);
+        let mut event = mouse_event(MOUSEEVENTF_WHEEL);
+        // SAFETY: the union member for a mouse event is the one `INPUT_MOUSE` selects.
+        event.Anonymous.mi.mouseData = (-units) as u32;
+        send(&[event])?;
+        remaining -= step;
+        if remaining != 0 {
+            std::thread::sleep(Duration::from_millis(12));
+        }
     }
-    let mut event = mouse_event(MOUSEEVENTF_WHEEL);
-    // SAFETY: the union member for a mouse event is the one `INPUT_MOUSE` selects.
-    event.Anonymous.mi.mouseData = (-units) as u32;
-    send(&[event])
+    Ok(())
 }
 
 /// Press at the current position, move along a path, and release.
-///
-/// Not reachable from an action yet: the computer-use contract has no drag
-/// action (`ActionKind` is click, double click, right click, set value, press
-/// keys, scroll, select). Adding one is a contract change across the shared
-/// schema, the loop, and the model prompt, so the primitive is kept ready here
-/// and allowed to be unused rather than widening the tool surface quietly.
-#[allow(dead_code)]
 ///
 /// The release is sent unconditionally, including when an intermediate move
 /// fails: a drag that gives up while the button is down leaves a button held
@@ -269,6 +269,37 @@ fn absolute_axis(x: f64, y: f64) -> (i32, i32) {
         nx.round().clamp(0.0, 65_535.0) as i32,
         ny.round().clamp(0.0, 65_535.0) as i32,
     )
+}
+
+/// Type text into the focused control with `KEYEVENTF_UNICODE`.
+///
+/// Unicode delivery is layout-independent, so Chinese, emoji (surrogate
+/// pairs), and punctuation arrive as the same characters the model sent. A
+/// newline becomes a real Enter key press because the Unicode path does not
+/// activate line breaks in most edit controls.
+pub(super) fn type_text(text: &str) -> Result<(), String> {
+    let mut events: Vec<INPUT> = Vec::new();
+    for ch in text.chars() {
+        if ch == '\r' {
+            continue;
+        }
+        if ch == '\n' {
+            events.extend(chord_events(&[], VK_RETURN.0));
+            continue;
+        }
+        let mut buffer = [0u16; 2];
+        for unit in ch.encode_utf16(&mut buffer) {
+            events.push(keyboard_event(0, *unit, KEYEVENTF_UNICODE));
+            events.push(keyboard_event(0, *unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP));
+        }
+        // Keep one batch bounded: very long text is split into chunks so a
+        // partial SendInput failure can be reported instead of overflowing.
+        if events.len() >= 128 {
+            send(&events)?;
+            events.clear();
+        }
+    }
+    send(&events)
 }
 
 /// A mouse event at the pointer's current position.
@@ -513,7 +544,16 @@ fn virtual_key(name: &str) -> Option<u16> {
         "end" => VK_END.0,
         "pageup" => VK_PRIOR.0,
         "pagedown" => VK_NEXT.0,
-        _ => return None,
+        other => {
+            if let Some(rest) = other.strip_prefix('f') {
+                if let Ok(number) = rest.parse::<u8>() {
+                    if (1..=12).contains(&number) {
+                        return Some(0x70u16 + u16::from(number) - 1);
+                    }
+                }
+            }
+            return None;
+        }
     };
     Some(code)
 }

@@ -421,7 +421,7 @@ pub(crate) async fn handle(
                             &st,
                             "computer.act.interrupted",
                             Some(&owner),
-                            json!({ "grantId": grant_id, "action": "long_press", "code": refusal.code() }),
+                            json!({ "grantId": grant_id, "action": "long_press", "code": refusal.code(), "message": refusal.message() }),
                         );
                         return Err(refusal_err(refusal));
                     }
@@ -438,6 +438,7 @@ pub(crate) async fn handle(
                             "appKey": app_key,
                             "action": action.kind.map(|kind| kind.as_str()),
                             "code": refusal.code(),
+                            "message": refusal.message(),
                         }),
                     );
                     // A refusal that ended the grant must not leave a dead one

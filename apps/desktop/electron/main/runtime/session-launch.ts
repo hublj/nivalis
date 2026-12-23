@@ -798,7 +798,12 @@ export function createSessionLaunchRuntime({
         // A disabled feature is absent from the prompt rather than advertised
         // and refused on every call (ADR 0342 §13).
         ...(mode === "agent" && settings.computerUse?.enabled === true
-          ? { computerUseEnabled: true }
+          ? {
+              computerUseEnabled: true,
+              // No helper model selected means the conversation's own model
+              // drives the Computer tool directly (no second model call).
+              computerUseDirect: !settings.computerUse.model?.providerId,
+            }
           : {}),
         commandShell,
         scratchDir: join(dataDir, "scratch", sessionId),

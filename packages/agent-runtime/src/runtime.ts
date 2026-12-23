@@ -24,7 +24,8 @@ import { requestExtensionUi } from "./extensions/ui-request.js";
 import { readLocalRequestErrorDetails } from "./local-request-errors.js";
 import { isValidToolCall, recoverMalformedToolCalls } from "./tool-call-recovery.js";
 import { textToolCallDiagnostic } from "./text-tool-call.js";
-import { computerUseDescription, computerUseParameters } from "./computer-use/tool.js";
+import { computerDirectDescription, computerUseDescription, computerUseParameters } from "./computer-use/tool.js";
+import { routeToolImagesAsUserMessages } from "./provider-image-routing.js";
 import { imageGenerationDescription, imageGenerationParameters } from "./image-generation/tool.js";
 import { todoWriteDescription, todoWriteParameters } from "./todo-tool.js";
 import { createJevClassifierTool } from "./jev-classifier-tool.js";
@@ -1135,6 +1136,8 @@ export type AgentRuntimeOptions = {
    * prompt rather than advertised and refused on every call.
    */
   computerUseEnabled?: boolean;
+  /** No helper model configured: the main model drives Computer directly. */
+  computerUseDirect?: boolean;
   systemPrompt?: string;
   /** pi-compatible SYSTEM.md / APPEND_SYSTEM.md resolved for the session (issue #542). */
   customSystemPrompt?: CustomSystemPrompt;
@@ -1217,6 +1220,8 @@ export type RuntimeMatchConfig = {
   thinkingLevel: SessionThinkingLevel;
   jevApiKey?: string;
   computerUseEnabled?: boolean;
+  /** No helper model configured: the main model drives Computer directly. */
+  computerUseDirect?: boolean;
   pluginTools?: PluginToolDef[];
   pluginSkills?: PluginSkillDef[];
   trustedExtensions?: TrustedExtensionSpec[];
@@ -2083,6 +2088,7 @@ export class DesktopAgentRuntime {
   private fastMode = false;
   private jevApiKey?: string;
   private computerUseEnabled = false;
+  private computerUseDirect = false;
   private activeProviderRetryAttempt = 0;
   private providerRetryInProgress = false;
   private suppressProviderRetryRunEnd = false;
@@ -2237,6 +2243,7 @@ export class DesktopAgentRuntime {
     this.fastMode = opts.fastMode === true;
     this.jevApiKey = opts.jevApiKey;
     this.computerUseEnabled = opts.computerUseEnabled === true;
+    this.computerUseDirect = opts.computerUseDirect === true;
     this.host = opts.host;
     this.batchPlanner = new BatchPlanner(this.host, this.sessionId);
     this.onDiagnostic = opts.onDiagnostic ?? (() => undefined);
@@ -2526,7 +2533,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       prepareRequest: ({ context }) => this.prepareToolDeclarations(context),
       // Extensions see every provider request, including the first one of a
       // run, which `prepareNextTurn` never reaches (spec 16 §6, issue #1838).
-      transformContext: (messages) => this.extensionContext(messages),
+      transformContext: async (messages) =>
+        this.routeProviderImages(await this.extensionContext(messages)),
       prepareNextTurnWithContext: (context, signal) =>
         this.prepareNextTurn(context, signal),
       afterToolCall: async (context) => this.afterToolCall(context),
@@ -2883,6 +2891,22 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * request. The replacement only shapes that request; the run's working
    * context and the transcript keep the original messages.
    */
+  /**
+   * Chat Completions tool results are text-only. Route any screenshot returned
+   * by Read/Computer through the user-message image channel instead, with a
+   * 1 MB direct budget and local transcoding for oversized images.
+   */
+  private async routeProviderImages(messages: AgentMessage[]): Promise<AgentMessage[]> {
+    if (apiBindingForProviderModel(this.provider).api !== "openai-completions") {
+      return messages;
+    }
+    return routeToolImagesAsUserMessages(messages, {
+      api: this.model.api,
+      provider: this.model.provider,
+      model: this.model.id,
+    });
+  }
+
   private async extensionContext(messages: AgentMessage[]): Promise<AgentMessage[]> {
     const runner = this.extensionRunner;
     if (!runner?.hasHandlers("context")) return messages;
@@ -3060,6 +3084,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       // Turning computer use on or off changes the tool list, so the runtime
       // is retired rather than left advertising a stale set.
       ["computerUseEnabled", this.computerUseEnabled === (config.computerUseEnabled === true)],
+      ["computerUseDirect", this.computerUseDirect === (config.computerUseDirect === true)],
       ["thinkingLevel", this.thinkingLevel === clampThinkingLevel(config.provider, config.thinkingLevel)],
       ["pluginTools", current === next],
       ["commandShell", safeJson(this.commandShell) === safeJson(config.commandShell)],
@@ -3636,7 +3661,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       " An explicit path outside the workspace and session scratch roots requires permission unless the effective mode is Auto.";
     const describe = (toolName: string): string => {
       if (toolName === "GenerateImages") return imageGenerationDescription;
-      if (toolName === "Computer") return computerUseDescription;
+      if (toolName === "Computer") return this.computerUseDirect ? computerDirectDescription : computerUseDescription;
       if (scheduledToolDescriptions[toolName]) return scheduledToolDescriptions[toolName];
       switch (toolName) {
         case "BrowserPreview":

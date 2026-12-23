@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
 export const APP_ID = "com.xueer.pai";
 export const APP_NAME = "雪儿";
-export const APP_VERSION = "1.11.0";
+export const APP_VERSION = "1.11.1";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -166,6 +166,8 @@ export const IPC = {
     computerRequestPermission: "xueer/computer/permission/request",
     computerGrantRevoke: "xueer/computer/grant/revoke",
     computerGrantDescribe: "xueer/computer/grant/describe",
+    /** Answer a pending task approval card (`confirm` permission mode). */
+    computerApprovalRespond: "xueer/computer/approval/respond",
     agentCompact: "xueer/agent/compact",
     agentAbort: "xueer/agent/abort",
     agentStopSubagents: "xueer/agent/stop-subagents",
@@ -624,6 +626,8 @@ export const IPC = {
     computerCursor: "xueer/computer/event/cursor",
     /** One completed loop step, for the indicator's progress line. */
     computerStep: "xueer/computer/event/step",
+    /** A new computer task waits for the user's Allow once / Deny. */
+    computerApprovalRequest: "xueer/computer/event/approvalRequest",
   },
 } as const;
 

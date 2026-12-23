@@ -35,17 +35,20 @@ function thumbnailSize(bounds: ComputerRect): { width: number; height: number } 
  * model pixels from outside the grant.
  */
 export function captureSourceIdFor(sources: readonly { id: string }[], targetId: string): string | undefined {
-  const window = targetId.split(":")[1];
+  // macOS target ids are `<pid>:<window>`; Windows ids are the bare HWND
+  // decimal string (no colon). Taking the last segment handles both.
+  const parts = targetId.split(":");
+  const window = parts.length > 1 ? parts[parts.length - 1] : parts[0];
   if (!window) return undefined;
   const prefix = `window:${window}:`;
-  return sources.find((source) => source.id.startsWith(prefix))?.id;
+  return sources.find((source) => source.id === `${prefix}0` || source.id.startsWith(prefix))?.id;
 }
 
 export async function captureGrantedWindow(input: {
   targetId: string;
   bounds: ComputerRect;
   log?: (message: string, data?: Record<string, unknown>) => void;
-}): Promise<{ mimeType: string; base64: string } | undefined> {
+}): Promise<{ mimeType: string; base64: string; width: number; height: number } | undefined> {
   try {
     const sources = await desktopCapturer.getSources({
       types: ["window"],
@@ -53,10 +56,25 @@ export async function captureGrantedWindow(input: {
       fetchWindowIcons: false,
     });
     const id = captureSourceIdFor(sources, input.targetId);
-    if (!id) return undefined;
+    if (!id) {
+      input.log?.("computer use capture found no window source", {
+        targetId: input.targetId,
+        sourceCount: sources.length,
+      });
+      return undefined;
+    }
     const source = sources.find((candidate) => candidate.id === id);
-    if (!source || source.thumbnail.isEmpty()) return undefined;
-    return { mimeType: "image/png", base64: source.thumbnail.toPNG().toString("base64") };
+    if (!source || source.thumbnail.isEmpty()) {
+      input.log?.("computer use capture returned an empty thumbnail", { targetId: input.targetId });
+      return undefined;
+    }
+    const size = source.thumbnail.getSize();
+    return {
+      mimeType: "image/png",
+      base64: source.thumbnail.toPNG().toString("base64"),
+      width: size.width,
+      height: size.height,
+    };
   } catch (error) {
     input.log?.("computer use capture failed", { data: String(error) });
     return undefined;

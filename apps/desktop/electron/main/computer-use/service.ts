@@ -16,6 +16,8 @@ import type { LocalToolHandler, LocalToolResult } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import { captureGrantedWindow } from "./capture";
 import type { ComputerCursorOverlay } from "./cursor-overlay";
+import { createDirectComputer } from "./direct";
+import { launchComputerTarget } from "./launch";
 
 /**
  * The `Computer` tool handler (ADR 0342 §1, §2).
@@ -49,6 +51,13 @@ function failure(errorCode: string, message: string): LocalToolResult {
   };
 }
 
+type ComputerApprovalPrompt = {
+  sessionId: string;
+  instruction: string;
+  targetLabel: string;
+  actions: string[];
+};
+
 /** Host refusals arrive as `errorCode`; the loop reads `code`. */
 function coded(error: unknown): Error & { code: string } {
   const errorCode =
@@ -57,7 +66,9 @@ function coded(error: unknown): Error & { code: string } {
       : undefined;
   const message = error instanceof Error ? error.message : String(error);
   return Object.assign(new Error(message), {
-    code: typeof errorCode === "string" && errorCode.startsWith("COMPUTER_")
+    // Keep the host's real code (INTERNAL included): rewriting every unknown
+    // failure to COMPUTER_ACTION_REJECTED is what hid the cause in v1.
+    code: typeof errorCode === "string" && errorCode.trim()
       ? errorCode
       : "COMPUTER_ACTION_REJECTED",
   });
@@ -92,6 +103,59 @@ function decisionContext(request: DecisionRequest): Context {
   } as Context;
 }
 
+/**
+ * End a `confirm`-mode task grant: one approval = one Computer call. The
+ * host revoke is authoritative; if it fails we still clear the indicator so
+ * no stale live grant is shown.
+ */
+async function endConfirmTaskGrant(
+  host: Pick<HostProcess, "call">,
+  grantId: string,
+  options: { onGrant?: (grant: ComputerGrantView | null) => void },
+): Promise<void> {
+  try {
+    await host.call("computer.grantRevoke", { grantId, reason: "task-complete" });
+  } catch {
+    // Best effort; the indicator is cleared either way below.
+  }
+  options.onGrant?.(null);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Wait for the launched application's top-level window to appear and return
+ * its target id. A browser reusing an existing window may create no new
+ * target; in that case the host binds the foreground window instead.
+ */
+async function waitForNewTarget(
+  host: Pick<HostProcess, "call">,
+  before: ReadonlySet<string>,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline && !signal.aborted) {
+    await sleep(300);
+    try {
+      const { targets } = await host.call<{ targets: ComputerTarget[] }>("computer.listTargets", {});
+      const found = targets.find(
+        (target) =>
+          !before.has(target.targetId)
+          && !target.refusedReason
+          && !/xueer|electron/i.test(target.appKey)
+          && !/^(program manager|运行)$/i.test(target.title.trim()),
+      );
+      if (found) return found.targetId;
+    } catch {
+      // Keep polling until the deadline; the grant create below reports the
+      // real host refusal if the desktop is unavailable.
+    }
+  }
+  return undefined;
+}
+
 export function createComputerUseTool(options: {
   getHost: () => Pick<HostProcess, "call"> | null;
   /** Builds a provider config for the user's computer-use binding. */
@@ -102,8 +166,21 @@ export function createComputerUseTool(options: {
   /** Injected in tests so the loop runs without a provider. */
   complete?: typeof completeOneShot;
   capture?: typeof captureGrantedWindow;
+  requestApproval?: (request: ComputerApprovalPrompt, signal: AbortSignal) => Promise<boolean>;
+  launch?: (target: string) => Promise<void>;
   log?: (message: string, data?: Record<string, unknown>) => void;
+  /** Where direct-drive screenshots are saved for the conversation model to Read. */
+  dataDir?: string;
 }): LocalToolHandler {
+  const direct = createDirectComputer({
+    capture: options.capture ?? captureGrantedWindow,
+    ...(options.launch ? { launch: options.launch } : {}),
+    ...(options.dataDir ? { dataDir: options.dataDir } : {}),
+    overlay: options.overlay,
+    ...(options.onGrant ? { onGrant: options.onGrant } : {}),
+    ...(options.requestApproval ? { requestApproval: options.requestApproval } : {}),
+    ...(options.log ? { log: options.log } : {}),
+  });
   return async ({ sessionId, args, signal }) => {
     let input: ReturnType<typeof validateComputerToolArgs>;
     try {
@@ -123,11 +200,20 @@ export function createComputerUseTool(options: {
         "Computer use is off. The user enables it in Settings > Computer use; it cannot be enabled from here.",
       );
     }
+    // No helper model selected: the conversation's main model drives directly.
+    // Each call performs exactly one observe/action; no second model exists.
+    if (!computerUse.model?.providerId || !computerUse.model?.modelId) {
+      return direct({ host, sessionId, args: input, signal, computerUse });
+    }
+    const instruction = input.instruction;
+    if (!instruction) {
+      return failure("INVALID_ARGUMENT", "Computer instruction is required when a helper model is configured.");
+    }
     const binding = computerUse.model;
     if (!binding?.providerId || !binding?.modelId) {
       return failure(
         "COMPUTER_NOT_CONFIGURED",
-        "Computer use has no model configured. The user picks one in Settings > Computer use. Do not substitute the conversation model.",
+        "No model is available for computer use: the session has no model bound and Settings > Computer use has no helper model.",
       );
     }
 
@@ -141,6 +227,65 @@ export function createComputerUseTool(options: {
       );
     }
     let grant = existing;
+    const confirmEachTask = computerUse.permissionMode === "confirm";
+    if (grant && confirmEachTask && !input.observeOnly) {
+      // A leftover grant must not bypass this task's approval.
+      await endConfirmTaskGrant(host, grant.grantId, options);
+      grant = null;
+    }
+    if (!grant && confirmEachTask && !input.observeOnly) {
+      const approved = options.requestApproval
+        ? await options.requestApproval(
+            {
+              sessionId,
+              instruction,
+              targetLabel: existing?.targetLabel ?? "the foreground window",
+              actions: [
+                ...(input.launch ? ["launch"] : []),
+                "click",
+                "double_click",
+                "right_click",
+                "drag",
+                "scroll",
+                "type_text",
+                "press_keys",
+              ],
+            },
+            signal,
+          )
+        : false;
+      if (!approved) {
+        return failure(
+          "COMPUTER_APPROVAL_DENIED",
+          signal.aborted
+            ? "The computer task was stopped before it started."
+            : "The user did not approve this computer task. Do not retry; ask the user if they still want it.",
+        );
+      }
+    }
+    let launchedTargetId: string | undefined;
+    if (input.launch) {
+      // A new task that opens something must not stay bound to the window of
+      // the previous task. Release the old task grant first, then launch and
+      // bind to the window the launch created.
+      if (grant) {
+        await endConfirmTaskGrant(host, grant.grantId, options);
+        grant = null;
+      }
+      const before = await host
+        .call<{ targets: ComputerTarget[] }>("computer.listTargets", {})
+        .then((result) => new Set(result.targets.map((target) => target.targetId)))
+        .catch(() => new Set<string>());
+      try {
+        await (options.launch ?? launchComputerTarget)(input.launch);
+      } catch (error) {
+        return failure(
+          "COMPUTER_LAUNCH_FAILED",
+          `Could not open "${input.launch}": ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      launchedTargetId = await waitForNewTarget(host, before, signal);
+    }
     if (!grant) {
       // The host decides what this covers and which windows it refuses; the
       // only things carried from here are the user's own settings.
@@ -148,6 +293,7 @@ export function createComputerUseTool(options: {
         grant = await host.call<ComputerGrantView>("computer.grantCreate", {
           sessionId,
           origin: "agent",
+          ...(launchedTargetId ? { targetId: launchedTargetId } : {}),
           ...(computerUse.defaultInputPolicy ? { inputPolicy: computerUse.defaultInputPolicy } : {}),
           ...(computerUse.defaultCapture ? { capture: computerUse.defaultCapture } : {}),
           ...(computerUse.actionBudget ? { actionBudget: computerUse.actionBudget } : {}),
@@ -165,14 +311,32 @@ export function createComputerUseTool(options: {
       }
     }
 
-    const provider = await options.resolveProvider(
+    let provider = await options.resolveProvider(
       { providerId: binding.providerId, modelId: binding.modelId },
       sessionId,
     );
+    if (!provider && computerUse.model) {
+      // Helper slot failed to resolve: fall back to the session's main model
+      // instead of making the feature unusable because of an optional slot.
+      try {
+        const sessionResult = await host.call<{
+          session?: { providerId?: string; modelId?: string };
+        }>("session.get", { id: sessionId, messageLimit: 1 });
+        const sessionModel = sessionResult.session;
+        if (sessionModel?.providerId && sessionModel?.modelId) {
+          provider = await options.resolveProvider(
+            { providerId: sessionModel.providerId, modelId: sessionModel.modelId },
+            sessionId,
+          );
+        }
+      } catch {
+        provider = null;
+      }
+    }
     if (!provider) {
       return failure(
         "COMPUTER_NOT_CONFIGURED",
-        "The configured computer-use model is unavailable. The user updates it in Settings > Computer use.",
+        "The computer-use model could not be resolved: neither the helper model nor the session model is reachable. Check Settings > Computer use or the model connection.",
       );
     }
 
@@ -250,20 +414,44 @@ export function createComputerUseTool(options: {
     };
 
     const decide = async (request: DecisionRequest): Promise<string> => {
-      signal.throwIfAborted();
-      const result = await complete(provider, decisionContext(request), "off", {
-        sessionId,
-        signal,
-        maxOutputTokens: 1_024,
+      let lastError: unknown;
+      // A reasoning model can occasionally spend its whole output budget
+      // before emitting the JSON answer. One retry turns a zero-action wasted
+      // call into a normal step; real provider failures still surface at once.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        signal.throwIfAborted();
+        try {
+          const result = await complete(provider, decisionContext(request), "off", {
+            sessionId,
+            signal,
+            maxOutputTokens: 4_096,
+          });
+          const text = (result.text ?? "").trim();
+          if (text) return text;
+          lastError = Object.assign(new Error("The model returned no text."), {
+            errorCode: "EMPTY_COMPLETION",
+          });
+        } catch (error) {
+          const code =
+            (error as { errorCode?: string; code?: string } | null)?.errorCode ??
+            (error as { code?: string } | null)?.code;
+          const message = error instanceof Error ? error.message : String(error);
+          const empty = code === "EMPTY_COMPLETION" || /no text|empty/i.test(message);
+          if (signal.aborted || !empty) throw error;
+          lastError = error;
+        }
+      }
+      throw lastError ?? Object.assign(new Error("The model returned no text."), {
+        errorCode: "EMPTY_COMPLETION",
       });
-      return result.text ?? "";
     };
 
+    const aborted = () => signal.aborted;
     let result: ComputerRunResult;
     try {
       result = await runComputerLoop(
         {
-          instruction: input.instruction,
+          instruction,
           ...(input.maxSteps === undefined ? {} : { maxSteps: input.maxSteps }),
           ...(input.observeOnly === undefined ? {} : { observeOnly: input.observeOnly }),
         },
@@ -279,25 +467,24 @@ export function createComputerUseTool(options: {
     } catch (error) {
       // The loop reports its own refusals; reaching here means the provider or
       // an abort failed, which must not look like a completed task.
-      const aborted = signal.aborted;
+      const stopped = aborted();
       options.overlay.apply({ kind: "hide", grantId: active.grantId });
+      await endConfirmTaskGrant(host, active.grantId, options);
+      const failureCode = stopped ? "TURN_ABORTED" : "COMPUTER_MODEL_ERROR";
       return failure(
-        aborted ? "TURN_ABORTED" : "COMPUTER_ACTION_REJECTED",
-        aborted
+        failureCode,
+        stopped
           ? "The computer-use run was stopped."
-          : `The computer-use model could not be reached: ${
+          : `The computer-use model failed: ${
               error instanceof Error ? error.message : String(error)
             }`,
       );
     }
 
-    // Refresh the indicator: a run that spent the budget closes the grant.
-    try {
-      const after = await host.call<{ grant: ComputerGrantView | null }>("computer.grantDescribe", {});
-      options.onGrant?.(after.grant);
-    } catch {
-      options.onGrant?.(null);
-    }
+    // One Computer call = one task grant. Releasing it here keeps the next
+    // task from staying pinned to the previous window (and in `confirm` mode
+    // also makes the next call ask the user again).
+    await endConfirmTaskGrant(host, active.grantId, options);
 
     const lines = [
       result.summary,

@@ -80,8 +80,13 @@ export function ComputerUseIndicator({
             : t("computerUse.captureA11yOnly")}
         </Badge>
         <span className="computer-use-indicator-budget">
-          {t("computerUse.stepsLeft", { count: grant.remainingBudget })}
+          {t("computerUse.working")}
         </span>
+        {grant.remainingBudget <= 1000 && (
+          <span className="computer-use-indicator-budget">
+            {t("computerUse.stepsLeft", { count: grant.remainingBudget })}
+          </span>
+        )}
       </div>
       <Button size="sm" variant="primary" onClick={() => void stop()} disabled={busy}>
         {t("computerUse.stop")}

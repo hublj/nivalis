@@ -70,3 +70,36 @@
 .computer-use-permission-button:hover:not(:disabled) {
   background: color-mix(in oklab, var(--ds-warning) 24%, transparent);
 }
+
+/* One-task approval card (`confirm` permission mode). */
+.computer-use-approval {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--ds-warning) 12%, var(--ds-raised));
+  font-size: var(--text-sm);
+}
+
+.computer-use-approval-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.computer-use-approval-task {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.computer-use-approval-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}

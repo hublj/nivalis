@@ -2762,6 +2762,36 @@ permission-request UI below has isolated fixture automation.
   in host-core covers the fallback backend every unported platform uses.
 - **Status**: NOT RUN — needs one run per platform, including Wayland.
 
+## E2E-COMPUTER-USE-direct-drive-and-screenshot-routing
+
+- **Preconditions**: Isolated desktop profile with an image-capable
+  Chat Completions provider selected (no Responses backend), a helper model
+  setting with both "no helper model" and a helper model available, and at
+  least two installed applications with ordinary window titles.
+- **Steps**: Run a Computer task with no helper model configured: observe,
+  click by uid and point, scroll a page-sized delta, press function keys, and
+  end. Launch an installed app by its display name once while closed and once
+  while already open. Ask the model to open an app by a different friendly
+  name, a full executable path, and a percent-encoded URL. Attach a screenshot
+  as a tool result both under 1 MB and over 1 MB.
+- **Expected**: Direct mode dispatches real input without calling the helper
+  model; each action returns the updated screenshot and elements inline so no
+  separate screenshot skill or `Read` roundtrip is required. Tool-result
+  images reach the Chat Completions provider as a user message, staying
+  untranscoded at or below 1 MB and locally transcoded above it. `launch`
+  resolves any installed app via Start Menu shortcuts or `Get-StartApps`,
+  binds an already-open matching window, ignores uninstall/help shortcuts, and
+  preserves percent-encoded URLs. Large scroll deltas are split into wheel
+  events and `F1`–`F12` are accepted.
+- **Specs**: [Computer Control V2](../../03-runtime/computer-control-v2.md).
+- **Automation**: `apps/desktop/test/computer-use-service.test.mjs`,
+  `apps/desktop/test/computer-use-app-identity.test.mjs`,
+  `apps/desktop/test/computer-use-capture.test.mjs`,
+  `packages/agent-runtime/src/provider-image-routing.test.ts`.
+- **Status**: PARTIAL — unit/integration paths and a live Windows dev build
+  were exercised; real-provider UI click coordinates and degraded UIA trees
+  remain manual.
+
 ## E2E-TOOLS-session-background-jobs
 
 - Split follow-up regression: cancel TaskStop during capability discovery (zero stop requests) and after dispatch (one stop request); late RPC failure stays observed.

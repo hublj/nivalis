@@ -13,17 +13,21 @@ it("computerUse settings accept the minimum shape", () => {
   expect(validateComputerUseSettings({ enabled: false })).toEqual({ enabled: false });
 });
 
-it("runs are autonomous by default and still take pixels only on request", () => {
-  // ADR 0344: the switch is the consent, so an unset policy must not imply a
-  // per-step card that does not exist. Pixels stay opt-in, because they land
-  // in the transcript.
+it("v2 runs screenshot-first with the switch as consent; confirm mode is opt-in", () => {
   expect(COMPUTER_USE_DEFAULTS.inputPolicy).toBe("autonomous-in-scope");
-  expect(COMPUTER_USE_DEFAULTS.capture).toBe("a11y-only");
+  // v2 is screenshot-first: pixels are the default addressing path.
+  expect(COMPUTER_USE_DEFAULTS.capture).toBe("a11y-and-pixels");
+  expect(COMPUTER_USE_DEFAULTS.permissionMode).toBe("accessibility");
   // The narrower policy stays expressible for when the card lands.
   expect(validateComputerUseSettings({ enabled: true, defaultInputPolicy: "confirm-each" })).toEqual({
     enabled: true,
     defaultInputPolicy: "confirm-each",
   });
+  expect(validateComputerUseSettings({ enabled: true, permissionMode: "confirm" })).toEqual({
+    enabled: true,
+    permissionMode: "confirm",
+  });
+  expect(() => validateComputerUseSettings({ enabled: true, permissionMode: "always" })).toThrow();
 });
 
 it("computerUse settings keep an explicit model binding", () => {

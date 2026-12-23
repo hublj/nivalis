@@ -37,14 +37,17 @@ test("computer use keeps controls and required status without explanatory copy",
       t: (key) => key, settings: { computerUse: { enabled } },
       saveSettings: async () => { throw new Error("Rendering must not save settings"); },
     }));
-    for (const key of ["title", "enable", "platform", "platformUnknown"]) {
+    for (const key of ["title", "enable", "platform", "platformUnknown", "permissionMode"]) {
       assert.ok(html.includes(`computerUse.${key}`), `missing ${key}`);
     }
-    for (const key of ["description", "enableDesc", "scopeNote", "modelDesc", "captureDesc"]) {
-      assert.ok(!html.includes(`computerUse.${key}`), `explanatory copy remains: ${key}`);
+    for (const key of [
+      "description", "enableDesc", "scopeNote", "modelDesc", "captureDesc", "modelMissing",
+    ]) {
+      assert.ok(!html.includes(`computerUse.${key}`), `stale copy remains: ${key}`);
     }
-    assert.equal(html.includes("computerUse.modelMissing"), enabled);
-    assert.equal(html.includes("computerUse.captureA11yOnly"), enabled);
+    assert.equal(html.includes("computerUse.modelOptional"), enabled);
+    assert.equal(html.includes("computerUse.permissionModeAccessibility"), true);
+    assert.equal(html.includes("computerUse.captureWithPixels"), enabled);
     assert.match(html, /role="switch"/);
     assert.equal(html.includes('aria-checked="true"'), enabled);
   }
