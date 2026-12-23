@@ -31,10 +31,18 @@ export type ComputerGrantScope = "desktop" | "window";
 /** One `{ providerId, modelId }` the user picked, as in `imageGeneration`. */
 export type ComputerModelBinding = { providerId: string; modelId: string };
 
+/**
+ * Permission entry for computer use (v2). One master switch, two modes:
+ * `accessibility` treats the switch itself as consent (no cards);
+ * `confirm` asks once per task and expires with that task.
+ */
+export type ComputerPermissionMode = "accessibility" | "confirm";
+
 export type ComputerUseSettings = {
   enabled: boolean;
-  /** Absent means unconfigured; the tool refuses rather than falling back. */
+  /** Optional helper model; when absent the session's own main model decides. */
   model?: ComputerModelBinding | null;
+  permissionMode?: ComputerPermissionMode;
   defaultInputPolicy?: ComputerInputPolicy;
   defaultCapture?: ComputerCaptureMode;
   /**
@@ -51,27 +59,30 @@ export type ComputerUseSettings = {
 
 export const COMPUTER_USE_DEFAULTS = {
   inputPolicy: "autonomous-in-scope",
-  capture: "a11y-only",
-  /** One instruction rarely needs more; a runaway loop should hit this. */
-  actionBudget: 40,
+  permissionMode: "accessibility",
+  /** v2 sees the screen first: pixels are the default, not an opt-in. */
+  capture: "a11y-and-pixels",
+  /** v2 is not count-limited; the value stays finite only as a runaway fuse. */
+  actionBudget: 100_000,
   idleExpiryMs: 15 * 60_000,
   /** Clamp for a single `Computer` call, independent of the grant budget. */
-  maxStepsPerCall: 12,
+  maxStepsPerCall: 30,
 } as const satisfies {
   inputPolicy: ComputerInputPolicy;
+  permissionMode: ComputerPermissionMode;
   capture: ComputerCaptureMode;
   actionBudget: number;
   idleExpiryMs: number;
   maxStepsPerCall: number;
 };
 
-export const COMPUTER_ACTION_BUDGET_LIMIT = 200;
+export const COMPUTER_ACTION_BUDGET_LIMIT = 100_000;
 /**
  * Ceiling on one `Computer` call. The loop makes a model request per step, so
  * the default RPC timeout would cut a legitimate multi-step task short.
  */
 export const COMPUTER_CALL_TIMEOUT_MS = 10 * 60_000;
-export const COMPUTER_MAX_STEPS_LIMIT = 40;
+export const COMPUTER_MAX_STEPS_LIMIT = 60;
 /** Bound on the tree a single `inspect` returns, so one call cannot flood. */
 export const COMPUTER_MAX_NODES = 400;
 /**
@@ -96,6 +107,7 @@ export function validateComputerUseSettings(value: unknown): ComputerUseSettings
   const allowed = [
     "enabled",
     "model",
+    "permissionMode",
     "defaultInputPolicy",
     "defaultCapture",
     "denylist",
@@ -123,6 +135,12 @@ export function validateComputerUseSettings(value: unknown): ComputerUseSettings
     result.model = null;
   }
 
+  if (input.permissionMode !== undefined) {
+    if (input.permissionMode !== "accessibility" && input.permissionMode !== "confirm") {
+      return invalid();
+    }
+    result.permissionMode = input.permissionMode;
+  }
   if (input.defaultInputPolicy !== undefined) {
     if (input.defaultInputPolicy !== "confirm-each" && input.defaultInputPolicy !== "autonomous-in-scope") {
       return invalid();
@@ -271,6 +289,8 @@ export type ComputerActionKind =
   | "long_press"
   | "set_value"
   | "press_keys"
+  | "type_text"
+  | "drag"
   | "scroll"
   | "select";
 
@@ -287,6 +307,8 @@ export type ComputerAction = {
   uid?: string;
   /** Scope-relative coordinate; requires `basis` and is clamped to bounds. */
   point?: { x: number; y: number };
+  /** Drag destination, scope-relative like `point`. Required by `drag`. */
+  to?: { x: number; y: number };
   basis?: ComputerBasis;
   text?: string;
   /** Normalized chord list, e.g. `["cmd+a", "delete"]`. */
@@ -319,6 +341,20 @@ export type ComputerStepRecord = {
   target?: string;
   ok: boolean;
   errorCode?: string;
+  /** Real failure message, so the model and the user see why a step failed. */
+  message?: string;
+};
+
+/**
+ * One pending confirmation for the `confirm` permission mode. Renderer shows
+ * the target and the instruction; approving covers this task only.
+ */
+export type ComputerApprovalRequest = {
+  requestId: string;
+  sessionId: string;
+  instruction: string;
+  targetLabel: string;
+  actions: string[];
 };
 
 export type ComputerRunOutcome =
@@ -359,12 +395,43 @@ export type ComputerCursorEvent =
   | (ComputerCursorPoint & { kind: "type"; chars: number })
   | { kind: "hide"; grantId: string };
 
-/** Agent-facing `Computer` tool arguments. No target, no uid, no coordinate. */
+export type ComputerDirectOp =
+  | "observe"
+  | "click"
+  | "double_click"
+  | "right_click"
+  | "drag"
+  | "long_press"
+  | "set_value"
+  | "press_keys"
+  | "type_text"
+  | "scroll"
+  | "select"
+  | "end";
+
+/**
+ * Agent-facing `Computer` tool arguments.
+ *
+ * Helper mode uses `instruction` (the inner model decides the coordinates).
+ * Direct mode uses `op` and the explicit action fields. `launch` and
+ * `instruction` work in both modes.
+ */
 export type ComputerToolArgs = {
-  instruction: string;
+  instruction?: string;
   maxSteps?: number;
   /** Describe the scope without acting. Needs no input-policy approval. */
   observeOnly?: boolean;
+  /** Open a URL, file, or application before binding the task to its window. */
+  launch?: string;
+  /** Direct-drive verb; when present the tool performs it without an inner model. */
+  op?: ComputerDirectOp;
+  uid?: string;
+  point?: { x: number; y: number };
+  to?: { x: number; y: number };
+  text?: string;
+  keys?: string[];
+  scroll?: { dx: number; dy: number };
+  option?: string;
 };
 
 export function validateComputerToolArgs(value: unknown): ComputerToolArgs {
@@ -375,14 +442,32 @@ export function validateComputerToolArgs(value: unknown): ComputerToolArgs {
     return invalid("Computer expects an object with an instruction");
   }
   const input = value as Record<string, unknown>;
-  if (Object.keys(input).some((key) => !["instruction", "maxSteps", "observeOnly"].includes(key))) {
+  const allowedKeys = [
+    "instruction", "maxSteps", "observeOnly", "launch",
+    "op", "uid", "point", "to", "text", "keys", "scroll", "option",
+  ];
+  if (Object.keys(input).some((key) => !allowedKeys.includes(key))) {
     return invalid("Computer received an unknown argument");
   }
+  const directOps: readonly ComputerDirectOp[] = [
+    "observe", "click", "double_click", "right_click", "drag", "long_press",
+    "set_value", "press_keys", "type_text", "scroll", "select", "end",
+  ];
+  const op = input.op === undefined ? undefined : input.op;
+  if (op !== undefined && (typeof op !== "string" || !directOps.includes(op as ComputerDirectOp))) {
+    return invalid("Computer op is not a known direct action");
+  }
   const instruction = typeof input.instruction === "string" ? input.instruction.trim() : "";
-  if (!instruction || instruction.length > 4_000) {
+  if (op === undefined && ["uid", "point", "to", "text", "keys", "scroll", "option"].some((key) => input[key] !== undefined)) {
+    return invalid("Computer action fields require op");
+  }
+  if (op === undefined && (!instruction || instruction.length > 4_000)) {
     return invalid("Computer expects a non-empty instruction under 4000 characters");
   }
-  const args: ComputerToolArgs = { instruction };
+  if (instruction.length > 4_000) {
+    return invalid("Computer expects an instruction under 4000 characters");
+  }
+  const args: ComputerToolArgs = op ? { ...(instruction ? { instruction } : {}), op: op as ComputerDirectOp } : { instruction };
   if (input.maxSteps !== undefined) {
     if (
       typeof input.maxSteps !== "number"
@@ -397,6 +482,77 @@ export function validateComputerToolArgs(value: unknown): ComputerToolArgs {
   if (input.observeOnly !== undefined) {
     if (typeof input.observeOnly !== "boolean") return invalid("Computer observeOnly must be a boolean");
     args.observeOnly = input.observeOnly;
+  }
+  if (input.launch !== undefined) {
+    const launch = typeof input.launch === "string" ? input.launch.trim() : "";
+    if (!launch || launch.length > 2_000 || /[\r\n\0&|<>^%]/.test(launch)) {
+      return invalid("Computer launch must be a single-line URL, path, or application name without shell metacharacters");
+    }
+    args.launch = launch;
+  }
+  if (op !== undefined) {
+    const point = (raw: unknown, label: string): { x: number; y: number } | undefined => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return invalid(`Computer ${label} must be {x,y}`);
+      const record = raw as Record<string, unknown>;
+      if (Object.keys(record).some((key) => !["x", "y"].includes(key))) {
+        return invalid(`Computer ${label} must be {x,y}`);
+      }
+      if (typeof record.x !== "number" || typeof record.y !== "number" || !Number.isFinite(record.x) || !Number.isFinite(record.y)) {
+        return invalid(`Computer ${label} must be finite {x,y}`);
+      }
+      return { x: record.x, y: record.y };
+    };
+    if (input.uid !== undefined) {
+      const uid = typeof input.uid === "string" ? input.uid.trim() : "";
+      if (!uid || uid.length > 256) return invalid("Computer uid must be a non-empty element id");
+      args.uid = uid;
+    }
+    if (input.point !== undefined) args.point = point(input.point, "point");
+    if (input.to !== undefined) args.to = point(input.to, "to");
+    if (input.text !== undefined) {
+      if (typeof input.text !== "string" || input.text.length > COMPUTER_MAX_TEXT_CHARS) {
+        return invalid("Computer text is too long or malformed");
+      }
+      args.text = input.text;
+    }
+    if (input.keys !== undefined) {
+      if (!Array.isArray(input.keys) || input.keys.length < 1 || input.keys.length > 16) {
+        return invalid("Computer keys must be 1 to 16 key chords");
+      }
+      const keys: string[] = [];
+      for (const entry of input.keys) {
+        if (typeof entry !== "string" || !entry.trim() || entry.length > 64) {
+          return invalid("Computer key chord is malformed");
+        }
+        keys.push(entry.trim());
+      }
+      args.keys = keys;
+    }
+    if (input.scroll !== undefined) {
+      if (!input.scroll || typeof input.scroll !== "object" || Array.isArray(input.scroll)) {
+        return invalid("Computer scroll must be {dx,dy}");
+      }
+      const scroll = input.scroll as Record<string, unknown>;
+      if (Object.keys(scroll).some((key) => !["dx", "dy"].includes(key))) {
+        return invalid("Computer scroll must be {dx,dy}");
+      }
+      if (typeof scroll.dx !== "number" || typeof scroll.dy !== "number" || !Number.isFinite(scroll.dx) || !Number.isFinite(scroll.dy)) {
+        return invalid("Computer scroll must be finite {dx,dy}");
+      }
+      args.scroll = { dx: scroll.dx, dy: scroll.dy };
+    }
+    if (input.option !== undefined) {
+      const option = typeof input.option === "string" ? input.option.trim() : "";
+      if (!option || option.length > COMPUTER_MAX_LABEL_CHARS) return invalid("Computer option is malformed");
+      args.option = option;
+    }
+    if (op === "drag" && (!args.point || !args.to)) return invalid("Computer drag needs point and to");
+    if (op === "press_keys" && !args.keys) return invalid("Computer press_keys needs keys");
+    if ((op === "type_text" || op === "set_value") && args.text === undefined) {
+      return invalid(`Computer ${op} needs text`);
+    }
+    if (op === "scroll" && !args.scroll) return invalid("Computer scroll needs scroll");
+    if (op === "select" && !args.option) return invalid("Computer select needs option");
   }
   return args;
 }

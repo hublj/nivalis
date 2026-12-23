@@ -14,6 +14,7 @@ import {
 import { createImageGenerationTool } from "../services/image-generation-service";
 import { createComputerUseTool } from "../computer-use/service";
 import { resolveComputerUseProvider } from "../computer-use/provider";
+import { requestComputerApproval } from "../computer-use/approval";
 import type { ComputerCursorOverlay } from "../computer-use/cursor-overlay";
 import { registerPluginDevTools } from "../plugin-dev-tools";
 import { resolveLocalFile } from "../browser-view";
@@ -600,15 +601,19 @@ export function createSidecarRuntime({
   s.setLocalTool("Computer", createComputerUseTool({
     getHost: () => runtimeState.host,
     overlay: computerCursorOverlay,
+    dataDir,
     resolveProvider: async (binding) => {
       if (!runtimeState.host) return null;
       return resolveComputerUseProvider({
         host: runtimeState.host,
         binding,
+        modelsDevCatalog,
         resolveAuth: providerId => vendorOAuth.resolveAuth(providerId),
       });
     },
+    onStep: (step) => sendToRenderer(IPC.event.computerStep, { sessionId: step.sessionId, step }),
     onGrant: grant => publishComputerGrant(grant),
+    requestApproval: (request, signal) => requestComputerApproval(request, signal),
     log: (message, data) => logger.app("runtime", "warn", message, data),
   }));
   s.setLocalTool("BrowserPreview", async ({ args, sessionId }) => {

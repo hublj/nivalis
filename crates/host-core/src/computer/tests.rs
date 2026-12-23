@@ -721,3 +721,63 @@ fn a_grant_view_reports_expiry_without_persisting_it() {
     );
     assert_eq!(view.target_label, "Example — Document");
 }
+
+#[test]
+fn v2_point_keyboard_and_drag_actions_validate_without_an_element() {
+    let desktop = FakeDesktop::new(vec![target(5, "com.example.app", "Example", "w1")]);
+    let grant = grant_for(&desktop, "w1");
+    let bounds = grant.bounds;
+    let basis = Basis {
+        revision: grant.revision,
+        bounds,
+    };
+    let typed = Action {
+        kind: Some(ActionKind::TypeText),
+        text: Some("你好".into()),
+        ..Action::default()
+    };
+    assert_eq!(
+        policy::validate_action(&grant, &typed, &bounds).expect("type_text needs no target"),
+        ActionKind::TypeText
+    );
+    let point_click = Action {
+        kind: Some(ActionKind::Click),
+        point: Some(Point { x: 10.0, y: 10.0 }),
+        basis: Some(basis),
+        ..Action::default()
+    };
+    assert_eq!(
+        policy::validate_action(&grant, &point_click, &bounds).expect("point click is allowed"),
+        ActionKind::Click
+    );
+    let drag = Action {
+        kind: Some(ActionKind::Drag),
+        point: Some(Point { x: 1.0, y: 1.0 }),
+        to: Some(Point { x: 100.0, y: 100.0 }),
+        basis: Some(basis),
+        ..Action::default()
+    };
+    assert_eq!(
+        policy::validate_action(&grant, &drag, &bounds).expect("drag is allowed"),
+        ActionKind::Drag
+    );
+    let missing_to = Action {
+        to: None,
+        ..drag.clone()
+    };
+    assert!(matches!(
+        policy::validate_action(&grant, &missing_to, &bounds),
+        Err(Refusal::ActionRejected(_))
+    ));
+    let outside = Action {
+        to: Some(Point {
+            x: bounds.width + 50.0,
+            y: 1.0,
+        }),
+        ..drag.clone()
+    };
+    assert!(matches!(
+        policy::validate_action(&grant, &outside, &bounds),
+        Err(Refusal::ScopeViolation)
+    ));
+}

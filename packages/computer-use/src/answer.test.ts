@@ -37,6 +37,12 @@ describe("extractJsonObject", () => {
     expect(extractJsonObject('Sure!\n{"kind":"done","summary":"ok"}')).toMatchObject({ ok: true });
   });
 
+  it("tolerates trailing commas and a missing final brace", () => {
+    expect(extractJsonObject('{"kind":"action","action":{"kind":"click","point":{"x":1,"y":2},},}')).toMatchObject({ ok: true });
+    expect(extractJsonObject('{"kind":"done","summary":"ok"')).toMatchObject({ ok: true });
+    expect(extractJsonObject('{"kind":"done","summary":"ok"} trailing prose')).toMatchObject({ ok: true });
+  });
+
   it("refuses empty, prose-only, and malformed replies", () => {
     for (const text of ["", "   ", "I clicked the button.", "{not json}", "[1,2]"]) {
       expect(extractJsonObject(text), text).toMatchObject({ ok: false });
@@ -45,6 +51,23 @@ describe("extractJsonObject", () => {
 });
 
 describe("parseLoopAnswer", () => {
+  it("parses a small action sequence", () => {
+    const parsed = parseLoopAnswer(
+      '{"kind":"actions","actions":[{"kind":"click","uid":"0.1#ab"},{"kind":"type_text","text":"hi"},{"kind":"press_keys","keys":["enter"]}]}',
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok && parsed.answer.kind === "actions") {
+      expect(parsed.answer.actions.map((action) => action.kind)).toEqual(["click", "type_text", "press_keys"]);
+    }
+    expect(parseLoopAnswer('{"kind":"actions","actions":[]}')).toMatchObject({ ok: false });
+    expect(
+      parseLoopAnswer(
+        '{"kind":"actions","actions":[{"kind":"click","uid":"a"},{"kind":"click","uid":"b"},{"kind":"click","uid":"c"},{"kind":"click","uid":"d"},{"kind":"click","uid":"e"},{"kind":"click","uid":"f"}]}',
+      ),
+    ).toMatchObject({ ok: false });
+    expect(parseLoopAnswer('{"kind":"actions","actions":[{"kind":"click"}]}')).toMatchObject({ ok: false });
+  });
+
   it("parses a window switch and refuses a malformed one", () => {
     expect(parseLoopAnswer('{"kind":"switch","window":"88:4","note":"the inbox"}')).toEqual({
       ok: true,
@@ -202,5 +225,87 @@ describe("validateAnswerAction", () => {
   it("allows press_keys without an element action, since keys go to the process", () => {
     const result = validateAnswerAction({ kind: "press_keys", uid: "0.1#ab", keys: ["cmd+s"] }, inspection());
     expect(result.ok).toBe(true);
+  });
+
+  it("accepts point-first v2 actions: type_text, drag, and coordinate clicks", () => {
+    const typed = parseLoopAnswer('{"kind":"action","action":{"kind":"type_text","text":"你好"}}');
+    expect(typed.ok).toBe(true);
+    if (typed.ok && typed.answer.kind === "action") {
+      const validated = validateAnswerAction(typed.answer.action, inspection());
+      expect(validated.ok).toBe(true);
+      expect(validated.ok && validated.action.text).toBe("你好");
+    }
+    const dragged = parseLoopAnswer(
+      '{"kind":"action","action":{"kind":"drag","point":{"x":10,"y":10},"to":{"x":300,"y":200}}}',
+    );
+    expect(dragged.ok).toBe(true);
+    if (dragged.ok && dragged.answer.kind === "action") {
+      const validated = validateAnswerAction(dragged.answer.action, inspection());
+      expect(validated.ok).toBe(true);
+      expect(validated.ok && validated.action.to).toEqual({ x: 300, y: 200 });
+    }
+    expect(parseLoopAnswer('{"kind":"action","action":{"kind":"drag","point":{"x":10,"y":10}}}').ok).toBe(false);
+    expect(
+      validateAnswerAction(
+        { kind: "drag", point: { x: 10, y: 10 }, to: { x: 900, y: 10 } },
+        inspection(),
+      ).ok,
+    ).toBe(false);
+  });
+
+  it("scales screenshot pixels into window coordinates", () => {
+    const result = validateAnswerAction(
+      { kind: "click", point: { x: 200, y: 150 } },
+      inspection(),
+      { screenshot: { width: 400, height: 300 } },
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.action.point).toEqual({ x: 400, y: 300 });
+  });
+
+  it("snaps a point to the measured center of the element under it or nearby", () => {
+    const button = node({ bounds: { x: 300, y: 200, width: 100, height: 40 } });
+    const inside = validateAnswerAction({ kind: "click", point: { x: 220, y: 110 } }, inspection([button]));
+    expect(inside.ok).toBe(true);
+    if (inside.ok) expect(inside.action.point).toEqual({ x: 250, y: 120 });
+    const nearby = validateAnswerAction({ kind: "click", point: { x: 258, y: 130 } }, inspection([button]));
+    expect(nearby.ok).toBe(true);
+    if (nearby.ok) expect(nearby.action.point).toEqual({ x: 250, y: 120 });
+  });
+
+  it("normalizes scrolled-off screen coordinates back into the window", () => {
+    const result = validateAnswerAction({ kind: "click", point: { x: 850, y: 150 } }, inspection([]));
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.action.point).toEqual({ x: 750, y: 50 });
+  });
+
+  it("turns a uid click into a real pointer click at the host-measured center", () => {
+    const button = node({ bounds: { x: 300, y: 200, width: 100, height: 40 } });
+    const result = validateAnswerAction({ kind: "click", uid: button.uid }, inspection([button]));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.action.point).toEqual({ x: 250, y: 120 });
+      expect(result.action.basis).toEqual({ revision: 3, bounds: { x: 100, y: 100, width: 800, height: 600 } });
+    }
+  });
+
+  it("swallows nothing: loop summaries carry the real refusal message", async () => {
+    const { runComputerLoop } = await import("./loop.js");
+    const refusal = Object.assign(new Error("computer use failed: provider busy"), { code: "INTERNAL" });
+    const result = await runComputerLoop(
+      { instruction: "click the button" },
+      {
+        observe: async () => {
+          throw refusal;
+        },
+        act: async () => {
+          throw refusal;
+        },
+        decide: async () => '{"kind":"done","summary":"x"}',
+      },
+    );
+    expect(result.outcome).toBe("failed");
+    expect(result.errorCode).toBe("INTERNAL");
+    expect(result.summary).toContain("provider busy");
   });
 });

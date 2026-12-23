@@ -4,6 +4,7 @@ import {
   COMPUTER_USE_DEFAULTS,
   type AppSettings,
   type ComputerCaptureMode,
+  type ComputerPermissionMode,
   type ComputerUseSettings as ComputerUseSettingsValue,
   type ProviderPublic,
   needsAccessibilityRequest,
@@ -83,6 +84,20 @@ export function ComputerUseSettings({
         />
       </SettingsRow>
 
+      {/* Permission entry: master switch above, two modes here. `accessibility`
+          treats the switch as consent; `confirm` asks once per task. */}
+      <SettingsRow title={t("computerUse.permissionMode")}>
+        <SettingsMenuSelect
+          label={t("computerUse.permissionMode")}
+          value={value.permissionMode ?? COMPUTER_USE_DEFAULTS.permissionMode}
+          onChange={(next) => patch({ permissionMode: next as ComputerPermissionMode })}
+          options={[
+            { id: "accessibility", label: t("computerUse.permissionModeAccessibility") },
+            { id: "confirm", label: t("computerUse.permissionModeConfirm") },
+          ]}
+        />
+      </SettingsRow>
+
       {/* Readable before enabling: a platform without a backend should say so
           rather than let the user turn on a feature that cannot act. */}
       <SettingsRow title={t("computerUse.platform")}>
@@ -145,7 +160,7 @@ export function ComputerUseSettings({
               options={modelOptions}
             />
           </SettingsRow>
-          {!value.model && <div className="settings-hint">{t("computerUse.modelMissing")}</div>}
+          {!value.model && <div className="settings-hint">{t("computerUse.modelOptional")}</div>}
 
           <SettingsRow title={t("computerUse.capture")}>
             <SettingsMenuSelect

@@ -56,14 +56,18 @@ type Harness = {
   acted: ComputerAction[];
   cursor: ComputerCursorEvent[];
   decisions: number;
+  observes: number;
 };
 
 function harness(answers: string[], options: { act?: () => void; observe?: () => Observation } = {}): Harness {
   const acted: ComputerAction[] = [];
   const cursor: ComputerCursorEvent[] = [];
-  const state = { decisions: 0 };
+  const state = { decisions: 0, observes: 0 };
   const deps: ComputerLoopDeps = {
-    observe: async () => (options.observe ? options.observe() : observation()),
+    observe: async () => {
+      state.observes += 1;
+      return options.observe ? options.observe() : observation();
+    },
     act: async (action) => {
       options.act?.();
       acted.push(action);
@@ -83,6 +87,9 @@ function harness(answers: string[], options: { act?: () => void; observe?: () =>
     get decisions() {
       return state.decisions;
     },
+    get observes() {
+      return state.observes;
+    },
   };
 }
 
@@ -91,6 +98,31 @@ function coded(code: string): Error & { code: string } {
 }
 
 describe("runComputerLoop", () => {
+  it("runs a deterministic action sequence with one decision and one refresh", async () => {
+    const h = harness([
+      '{"kind":"actions","actions":[{"kind":"click","uid":"0.1#ab"},{"kind":"type_text","text":"hi"},{"kind":"press_keys","keys":["enter"]}]}',
+      '{"kind":"done","summary":"searched"}',
+    ]);
+    const result = await runComputerLoop({ instruction: "search" }, h.deps);
+    expect(result.outcome).toBe("done");
+    expect(h.acted.map((action) => action.kind)).toEqual(["click", "type_text", "press_keys"]);
+    // One model decision and one screenshot refresh for the whole chain.
+    expect(h.decisions).toBe(2);
+    expect(h.observes).toBe(2);
+  });
+
+  it("stops a sequence and re-observes when a later target is gone", async () => {
+    const h = harness([
+      '{"kind":"actions","actions":[{"kind":"click","uid":"0.1#ab"},{"kind":"click","uid":"9.9#zz"}]}',
+      '{"kind":"done","summary":"finished"}',
+    ]);
+    const result = await runComputerLoop({ instruction: "click two things" }, h.deps);
+    expect(result.outcome).toBe("done");
+    expect(h.acted).toHaveLength(1);
+    expect(h.decisions).toBe(2);
+    expect(h.observes).toBe(2);
+  });
+
   it("acts once and stops on done", async () => {
     const h = harness([
       '{"kind":"action","action":{"kind":"click","uid":"0.1#ab"}}',
@@ -98,7 +130,11 @@ describe("runComputerLoop", () => {
     ]);
     const result = await runComputerLoop({ instruction: "save the document" }, h.deps);
     expect(result.outcome).toBe("done");
-    expect(h.acted).toEqual([{ kind: "click", uid: "0.1#ab" }]);
+    // A uid click now carries the host-measured center as a real pointer point,
+    // so browser/custom elements do not depend on a failing UIA pattern.
+    expect(h.acted).toEqual([
+      expect.objectContaining({ kind: "click", uid: "0.1#ab", point: { x: 90, y: 112 } }),
+    ]);
     expect(result.steps.filter((step) => step.ok && step.action === "click")).toHaveLength(1);
     // The model's claim is labelled, never presented as the loop's own report.
     expect(result.summary).toContain("Model's account: saved");
@@ -122,7 +158,7 @@ describe("runComputerLoop", () => {
     expect(result.summary).toContain("may be unfinished");
   });
 
-  it.each([[undefined, 12], [40, 40], [41, 40]] as const)(
+  it.each([[undefined, 30], [60, 60], [61, 60]] as const)(
     "bounds model decisions independently of grant debits (maxSteps: %s)",
     async (maxSteps, expected) => {
       const run = harness(['{"kind":"switch","window":"88:4"}']);

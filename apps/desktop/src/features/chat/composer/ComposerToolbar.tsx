@@ -24,6 +24,7 @@ import {
 } from "../../../components/icons";
 import { LiveVoiceControls } from "../../voice/live/LiveVoiceControls";
 import { ComputerUseIndicator } from "../../computer-use/ComputerUseIndicator";
+import { ComputerApprovalCard } from "../../computer-use/ComputerApprovalCard";
 import { ComposerModelPicker } from "./ComposerModelPicker";
 import { GitBadge } from "./GitBadge";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
@@ -136,7 +137,10 @@ export function ComposerToolbar({
         </div>
         {localToolsAllowed ? <LiveVoiceControls t={t} workSessionId={workSessionId} /> : null}
         {localToolsAllowed ? (
-          <ComputerUseIndicator sessionId={workSessionId ?? null} abort={abort} />
+          <>
+            <ComputerUseIndicator sessionId={workSessionId ?? null} abort={abort} />
+            <ComputerApprovalCard />
+          </>
         ) : null}
         <ComposerModePicker
           t={t}

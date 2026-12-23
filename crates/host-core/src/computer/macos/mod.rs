@@ -570,6 +570,11 @@ impl Desktop for MacDesktop {
             self.press_keys(target.pid, keys)?;
             return Ok(Dispatch::Complete(Dispatched::WindowEvent));
         }
+        // Screenshot-first point actions are a Windows v2 path; macOS keeps
+        // the accessibility backend until its pointer primitives land.
+        if matches!(kind, ActionKind::Drag | ActionKind::TypeText) {
+            return Err(DesktopError::Unsupported);
+        }
         let window = self.window_element(target)?;
         let uid = uid.ok_or(DesktopError::ElementNotFound)?;
         let (resolved, _bounds) = self.resolve(window.as_ref(), uid)?;
@@ -596,7 +601,9 @@ impl Desktop for MacDesktop {
                 };
                 self.perform_ax_action(element, name)?;
             }
-            ActionKind::PressKeys | ActionKind::LongPress => unreachable!("handled above"),
+            ActionKind::PressKeys | ActionKind::LongPress | ActionKind::Drag | ActionKind::TypeText => {
+                unreachable!("handled above")
+            }
         }
         Ok(Dispatch::Complete(Dispatched::AccessibilityAction))
     }

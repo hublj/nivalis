@@ -1,8 +1,10 @@
 import {
   IPC,
+  type ComputerApprovalRequest,
   type ComputerCapabilities,
   type ComputerCursorEvent,
   type ComputerGrantView,
+  type ComputerStepRecord,
 } from "@xueer/shared";
 
 /**
@@ -34,6 +36,24 @@ export const computerUseApi = {
   grant: () => invoke<{ grant: ComputerGrantView | null }>(IPC.invoke.computerGrantDescribe),
   revokeGrant: (reason: string) =>
     invoke<{ revoked: boolean }>(IPC.invoke.computerGrantRevoke, { reason }),
+  approvalRespond: (requestId: string, approved: boolean) =>
+    invoke<{ accepted: boolean }>(IPC.invoke.computerApprovalRespond, { requestId, approved }),
+  onApprovalRequest: (handler: (request: ComputerApprovalRequest) => void): (() => void) => {
+    const bridge = window.piDesktop;
+    if (!bridge) return () => undefined;
+    return bridge.on(IPC.event.computerApprovalRequest, (payload: unknown) => {
+      const request = payload as ComputerApprovalRequest | undefined;
+      if (request && typeof request.requestId === "string") handler(request);
+    });
+  },
+  onStep: (handler: (step: ComputerStepRecord, sessionId: string) => void): (() => void) => {
+    const bridge = window.piDesktop;
+    if (!bridge) return () => undefined;
+    return bridge.on(IPC.event.computerStep, (payload: unknown) => {
+      const body = payload as { sessionId?: unknown; step?: ComputerStepRecord } | undefined;
+      if (body?.step && typeof body.sessionId === "string") handler(body.step, body.sessionId);
+    });
+  },
   onGrantChanged: (handler: (grant: ComputerGrantView | null) => void): (() => void) => {
     const bridge = window.piDesktop;
     if (!bridge) return () => undefined;

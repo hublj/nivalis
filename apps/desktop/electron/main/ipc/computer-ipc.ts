@@ -9,6 +9,7 @@
  */
 import { IPC, type ComputerCapabilities, type ComputerGrantView } from "@xueer/shared";
 import { capturePermissionState } from "../computer-use/capture";
+import { respondComputerApproval } from "../computer-use/approval";
 import { applicationAccessibility, openAccessibilitySettings } from "../computer-use/permission";
 import type { HostProcess } from "../host-process";
 import type { IpcRegistrar } from "./types";
@@ -62,6 +63,16 @@ export function registerComputerIpc({ registrar, getHost, publishGrant }: Comput
     });
     publishGrant(null);
     return result;
+  });
+
+  registrar.handleWithEvent(IPC.invoke.computerApprovalRespond, async (event, request: unknown) => {
+    registrar.assertMainWindowSender(event);
+    const input = (request ?? {}) as Record<string, unknown>;
+    const requestId = typeof input.requestId === "string" ? input.requestId : "";
+    if (!requestId) {
+      throw Object.assign(new Error("Missing approval request id."), { errorCode: "INVALID_PARAMS" });
+    }
+    return respondComputerApproval(requestId, input.approved === true);
   });
 
   registrar.handleWithEvent(IPC.invoke.computerGrantDescribe, async (event) => {

@@ -69,6 +69,7 @@ import { registerApplicationActivation } from "./bootstrap/app-activation";
 import { createHostRuntime } from "./runtime/host";
 import { createSidecarRuntime } from "./runtime/sidecar";
 import { createComputerCursorOverlay } from "./computer-use/cursor-overlay";
+import { configureComputerApproval } from "./computer-use/approval";
 import { createEventPersistence } from "./runtime/event-persistence";
 import { createPlanRuntime } from "./runtime/plans";
 import { createModeServices } from "./runtime/mode-services";
@@ -803,6 +804,11 @@ function publishComputerGrant(grant: ComputerGrantView | null): void {
   sendToRenderer(IPC.event.computerGrantChanged, { grant });
   if (!grant || grant.state !== "active") computerCursorOverlay.close();
 }
+// One approval card per task in `confirm` mode; the renderer answers through
+// the computerApprovalRespond IPC channel.
+configureComputerApproval((request) => {
+  sendToRenderer(IPC.event.computerApprovalRequest, request);
+});
 
 const sidecarRuntime = createSidecarRuntime({
   observeBackgroundResult: backgroundContinuations.observe,

@@ -47,7 +47,7 @@ use windows::Win32::UI::Accessibility::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetAncestor, GetForegroundWindow, GetWindowThreadProcessId, IsHungAppWindow, IsWindow,
-    IsWindowVisible, WindowFromPoint, GA_ROOT,
+    IsWindowVisible, SetForegroundWindow, WindowFromPoint, GA_ROOT,
 };
 
 use super::backend::{
@@ -397,6 +397,20 @@ impl Desktop for WindowsDesktop {
             )?;
             return Ok(Dispatch::Complete(Dispatched::PhysicalInput));
         }
+        // Typing goes to the focused control of the bound window, so it needs
+        // no element and no point; the password check runs right before input.
+        if kind == ActionKind::TypeText {
+            let text = action.text.as_deref().ok_or(DesktopError::NotActionable)?;
+            focus_window(&window)?;
+            let automation = self.automation()?;
+            verify_press_keys_ready(&automation, target_hwnd)?;
+            input::type_text(text).map_err(DesktopError::Failed)?;
+            return Ok(Dispatch::Complete(Dispatched::PhysicalInput));
+        }
+        // v2: screenshot-first actions address a window-relative point.
+        if let Some(point) = action.point {
+            return perform_at_point(&window, target_hwnd, action, kind, point);
+        }
         let uid = uid.ok_or(DesktopError::ElementNotFound)?;
         let automation = self.automation()?;
         // SAFETY: both objects are live for the duration of this call.
@@ -467,9 +481,67 @@ impl Desktop for WindowsDesktop {
                     Err(other) => Err(other),
                 }
             }
-            ActionKind::PressKeys => unreachable!("handled above"),
+            ActionKind::PressKeys | ActionKind::TypeText | ActionKind::Drag => {
+                unreachable!("handled above")
+            }
         }
         .map(Dispatch::Complete)
+    }
+}
+
+/// Dispatch a window-relative point action with real pointer input.
+///
+/// The point's origin is the visible frame the host measures and the grant
+/// carries, so a screenshot coordinate maps directly onto the screen. Every
+/// point is re-checked against the foreground window and integrity level right
+/// before the pointer is moved.
+fn perform_at_point(
+    window: &IUIAutomationElement,
+    target_hwnd: HWND,
+    action: &Action,
+    kind: ActionKind,
+    point: super::Point,
+) -> Result<Dispatch, DesktopError> {
+    let frame = ffi::visible_frame(target_hwnd).ok_or(DesktopError::TargetGone)?;
+    let x = f64::from(frame.left) + point.x;
+    let y = f64::from(frame.top) + point.y;
+    match kind {
+        ActionKind::Click | ActionKind::DoubleClick | ActionKind::RightClick => {
+            focus_window(window)?;
+            ensure_point_is_granted(window, x, y)?;
+            input::move_pointer(x, y).map_err(DesktopError::Failed)?;
+            match kind {
+                ActionKind::Click => input::click(input::Button::Left, 1),
+                ActionKind::DoubleClick => input::click(input::Button::Left, 2),
+                ActionKind::RightClick => input::click(input::Button::Right, 1),
+                _ => unreachable!(),
+            }
+            .map_err(DesktopError::Failed)?;
+            Ok(Dispatch::Complete(Dispatched::PhysicalInput))
+        }
+        ActionKind::Scroll => {
+            let scroll = action.scroll.ok_or(DesktopError::NotActionable)?;
+            focus_window(window)?;
+            ensure_point_is_granted(window, x, y)?;
+            input::move_pointer(x, y).map_err(DesktopError::Failed)?;
+            input::scroll_wheel(scroll.dy).map_err(DesktopError::Failed)?;
+            Ok(Dispatch::Complete(Dispatched::PhysicalInput))
+        }
+        ActionKind::Drag => {
+            let to = action.to.ok_or(DesktopError::NotActionable)?;
+            let ex = f64::from(frame.left) + to.x;
+            let ey = f64::from(frame.top) + to.y;
+            focus_window(window)?;
+            ensure_point_is_granted(window, x, y)?;
+            ensure_point_is_granted(window, ex, ey)?;
+            input::drag((x, y), (ex, ey)).map_err(DesktopError::Failed)?;
+            Ok(Dispatch::Complete(Dispatched::PhysicalInput))
+        }
+        // These affordances are element-bound by contract (uid required).
+        ActionKind::LongPress | ActionKind::SetValue | ActionKind::Select => {
+            Err(DesktopError::ElementNotFound)
+        }
+        ActionKind::PressKeys | ActionKind::TypeText => unreachable!("handled above"),
     }
 }
 
@@ -492,8 +564,18 @@ pub(super) fn parent_process_id() -> Option<u32> {
 fn focus_window(window: &IUIAutomationElement) -> Result<(), DesktopError> {
     // SAFETY: the element is live for this call, and setting focus is the
     // accessibility interface's own request, not a synthetic click.
-    unsafe {
-        window.SetFocus().map_err(map_error)?;
+    let focused = unsafe { window.SetFocus() }.is_ok();
+    // UIA SetFocus does not always raise the top-level window on Windows and
+    // can fail with ElementNotEnabled on a custom frame. Fall back to Win32's
+    // own activation; the caller still proves the result through
+    // `ensure_point_is_granted` / `foreground_is_window` before sending input.
+    if !focused {
+        if let Some(hwnd) = element_window(window) {
+            // SAFETY: the handle came from the live element.
+            unsafe {
+                let _ = SetForegroundWindow(hwnd);
+            }
+        }
     }
     Ok(())
 }

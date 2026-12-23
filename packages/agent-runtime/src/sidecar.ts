@@ -134,6 +134,8 @@ type RuntimeParams = {
   jevApiKey?: string;
   /** Set by main only for Agent sessions with computer use switched on. */
   computerUseEnabled?: boolean;
+  /** True when no helper model is configured: the main model drives Computer directly. */
+  computerUseDirect?: boolean;
   provider: RuntimeProviderConfig;
   commandShell: CommandShellOption;
   pluginTools?: PluginToolDef[];
@@ -265,6 +267,7 @@ async function runtimeFor(
     subagentModelKeys,
     jevApiKey: params.jevApiKey,
     computerUseEnabled: params.computerUseEnabled === true,
+    computerUseDirect: params.computerUseDirect === true,
     projectInstructions: params.projectInstructions,
     customSystemPrompt: params.customSystemPrompt,
     projectMemory: params.projectMemory,
@@ -354,6 +357,7 @@ async function runtimeFor(
     fastMode: params.fastMode === true,
     jevApiKey: params.jevApiKey,
     computerUseEnabled: config.computerUseEnabled,
+    computerUseDirect: config.computerUseDirect,
     history,
     compaction,
     compactionSettings: params.compactionSettings,

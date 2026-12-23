@@ -82,6 +82,13 @@ function harness(overrides = {}) {
       calls.push(method);
       log.push({ method, params });
       if (method === "settings.get") return settings;
+      if (method === "session.get") {
+        return { session: overrides.sessionModel ?? { providerId: "p-main", modelId: "main" } };
+      }
+      if (method === "computer.grantRevoke") {
+        current = null;
+        return { revoked: true };
+      }
       if (method === "computer.grantDescribe") return { grant: current };
       if (method === "computer.grantCreate") {
         if (overrides.grantCreate) return overrides.grantCreate(params);
@@ -89,10 +96,11 @@ function harness(overrides = {}) {
         return current;
       }
       if (method === "computer.listTargets") {
+        const bounds = current?.bounds ?? grantFixture().bounds;
         return {
           targets: [
-            { targetId: "77:12", appName: "Example", title: "Document", appKey: "example", bounds: current.bounds },
-            { targetId: "88:4", appName: "Other", title: "Inbox", appKey: "other", bounds: current.bounds },
+            { targetId: "77:12", appName: "Example", title: "Document", appKey: "example", bounds },
+            { targetId: "88:4", appName: "Other", title: "Inbox", appKey: "other", bounds },
           ],
         };
       }
@@ -169,12 +177,28 @@ test("a disabled feature refuses before anything is read", async (t) => {
   assert.deepEqual(h.cursor, [], "nothing is drawn");
 });
 
-test("a missing model binding refuses instead of using the conversation model", async (t) => {
+test("a missing helper binding goes direct: no inner model or provider is called", async (t) => {
   const { createComputerUseTool } = await loadService(t);
-  const h = harness({ settings: { computerUse: { enabled: true } } });
-  const result = await createComputerUseTool(deps(h))(input());
-  assert.equal(result.errorCode, "COMPUTER_NOT_CONFIGURED");
-  assert.match(result.content.message, /Settings/);
+  const h = harness({
+    grant: null,
+    settings: { computerUse: { enabled: true } },
+  });
+  const used = [];
+  let completed = 0;
+  const result = await createComputerUseTool(deps(h, {
+    resolveProvider: async (binding) => {
+      used.push(binding);
+      return null;
+    },
+    complete: async () => {
+      completed += 1;
+      return { text: '{"kind":"done","summary":"should not run"}' };
+    },
+  }))(input({ op: "observe" }));
+  assert.equal(result.ok, true);
+  assert.equal(result.content.kind, "computer-direct-observation");
+  assert.deepEqual(used, [], "direct mode never resolves an inner model");
+  assert.equal(completed, 0, "direct mode never calls completeOneShot");
 });
 
 test("an absent grant is minted for the session, carrying only the user's settings", async (t) => {
@@ -267,8 +291,12 @@ test("the live indicator follows each host debit and window switch before the ne
   }))(input());
   assert.equal(result.content.outcome, "done");
   assert.deepEqual(seen, [["Example", 40], ["Example", 39], ["Other — Inbox", 39], ["Other — Inbox", 38]]);
-  for (const [index, [, remaining]] of seen.entries()) {
-    assert.ok(observations[index].includes(`Input actions left in this grant: ${remaining}`));
+  for (const [index, [label]] of seen.entries()) {
+    const content = observations[index];
+    const text = typeof content === "string"
+      ? content
+      : content.map((part) => part.text ?? "").join("\n");
+    assert.ok(text.includes(`Current window: ${label}`));
   }
 });
 
@@ -287,7 +315,7 @@ test("a Windows long press reaches the host once and shows completion after the 
   }))(input({ instruction: "Press and hold Save" }));
   assert.equal(result.content.outcome, "done");
   assert.deepEqual(session.log.filter(({ method }) => method === "computer.act").map(({ params }) => params.action), [action]);
-  assert.deepEqual([displayed[0], displayed.at(-1)], [5, 4]);
+  assert.deepEqual([displayed[0], displayed.at(-2), displayed.at(-1)], [5, 4, undefined]);
   assert.deepEqual(session.cursor.map(({ kind, action }) => [kind, action]), [
     ["show", undefined], ["move", "long_press"], ["press", "long_press"], ["hide", undefined],
   ]);
@@ -313,6 +341,102 @@ test("an unavailable computer-use model reports configuration, not a failure to 
   assert.equal(result.errorCode, "COMPUTER_NOT_CONFIGURED");
 });
 
+test("without a helper model the main model drives observe, click and end directly", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const settings = { computerUse: { enabled: true, model: null } };
+  const h = harness({ settings, grant: null });
+  let completed = 0;
+  let providersRead = 0;
+  const tool = createComputerUseTool(deps(h, {
+    resolveProvider: async () => {
+      providersRead += 1;
+      return null;
+    },
+    complete: async () => {
+      completed += 1;
+      return { text: '{"kind":"done","summary":"should not run"}' };
+    },
+  }));
+  const observed = await tool(input({ op: "observe" }));
+  assert.equal(observed.ok, true);
+  assert.equal(observed.content.kind, "computer-direct-observation");
+  assert.match(observed.content.text, /uid=0\.1#ab/);
+  const clicked = await tool({
+    sessionId: "session-1",
+    toolCallId: "call-2",
+    args: { op: "click", uid: "0.1#ab" },
+    signal: new AbortController().signal,
+  });
+  assert.equal(clicked.ok, true);
+  const act = h.log.find(({ method }) => method === "computer.act");
+  assert.deepEqual(act.params.action.point, { x: 30, y: 20 });
+  assert.equal(h.calls.filter((method) => method === "computer.grantCreate").length, 1, "grant persists across direct calls");
+  const ended = await tool({
+    sessionId: "session-1",
+    toolCallId: "call-3",
+    args: { op: "end" },
+    signal: new AbortController().signal,
+  });
+  assert.equal(ended.ok, true);
+  assert.ok(h.calls.includes("computer.grantRevoke"));
+  assert.equal(providersRead, 0, "direct mode never resolves another model");
+  assert.equal(completed, 0, "direct mode never calls completeOneShot");
+});
+
+test("confirm mode asks once per task and revokes the grant when the task ends", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const settings = { computerUse: { enabled: true, model: { providerId: "p1", modelId: "ui" }, permissionMode: "confirm" } };
+  const h = harness({ settings, grant: null });
+  const approvals = [];
+  const published = [];
+  const result = await createComputerUseTool(deps(h, {
+    requestApproval: async (request) => {
+      approvals.push(request);
+      return true;
+    },
+    onGrant: (grant) => published.push(grant),
+    complete: async () => ({ text: '{"kind":"done","summary":"done"}' }),
+  }))(input({ instruction: "click Save" }));
+  assert.equal(result.ok, true);
+  assert.equal(approvals.length, 1);
+  assert.equal(approvals[0].instruction, "click Save");
+  assert.ok(h.calls.includes("computer.grantRevoke"), "one approval covers only this task");
+  assert.equal(published.at(-1), null);
+});
+
+test("denying the confirm-mode card refuses before any grant is minted", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const settings = { computerUse: { enabled: true, model: { providerId: "p1", modelId: "ui" }, permissionMode: "confirm" } };
+  const h = harness({ settings, grant: null });
+  const result = await createComputerUseTool(deps(h, {
+    requestApproval: async () => false,
+  }))(input());
+  assert.equal(result.errorCode, "COMPUTER_APPROVAL_DENIED");
+  assert.ok(!h.calls.includes("computer.grantCreate"));
+  assert.ok(!h.calls.includes("computer.act"));
+});
+
+test("a screenshot-relative point click snaps to a measured element and carries the basis", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const h = harness();
+  const answers = [
+    '{"kind":"action","action":{"kind":"click","point":{"x":25,"y":30}}}',
+    '{"kind":"done","summary":"clicked"}',
+  ];
+  const result = await createComputerUseTool(deps(h, {
+    complete: async () => ({ text: answers.shift() }),
+  }))(input());
+  assert.equal(result.ok, true);
+  const act = h.log.find(({ method }) => method === "computer.act");
+  // The raw point (25,30) falls inside the fixture element (center 30,20), so
+  // the calibration layer clicks the measured center instead of the estimate.
+  assert.deepEqual(act.params.action.point, { x: 30, y: 20 });
+  assert.deepEqual(act.params.action.basis, {
+    revision: 1,
+    bounds: { x: 0, y: 0, width: 100, height: 100 },
+  });
+});
+
 test("invalid arguments are refused by the shared validator", async (t) => {
   const { createComputerUseTool } = await loadService(t);
   const h = harness();
@@ -331,6 +455,52 @@ test("a run that the model ends immediately dispatches nothing and closes the ov
   assert.equal(result.content.outcome, "done");
   assert.ok(!h.calls.includes("computer.act"), "nothing was dispatched");
   assert.equal(h.cursor.at(-1).kind, "hide", "the drawn cursor is taken down");
+});
+
+test("launch opens the requested app and binds the grant to its new window", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const h = harness();
+  const baseCall = h.host.call;
+  let launchedTarget;
+  h.host.call = async (method, params) => {
+    const result = await baseCall(method, params);
+    if (method === "computer.listTargets" && launchedTarget) {
+      return { targets: [...result.targets, launchedTarget] };
+    }
+    return result;
+  };
+  let launched = null;
+  const result = await createComputerUseTool(deps(h, {
+    launch: async (target) => {
+      launched = target;
+      launchedTarget = {
+        targetId: "99:1",
+        appName: "Notepad",
+        title: "Untitled — Notepad",
+        appKey: "notepad.exe",
+        bounds: { x: 0, y: 0, width: 800, height: 600 },
+      };
+    },
+    complete: async () => ({ text: '{"kind":"done","summary":"opened"}' }),
+  }))(input({ instruction: "open Notepad", launch: "notepad" }));
+  assert.equal(launched, "notepad");
+  assert.equal(result.content.outcome, "done");
+  const create = h.log.find(({ method }) => method === "computer.grantCreate");
+  assert.equal(create.params.targetId, "99:1");
+});
+
+test("an empty model reply is retried once instead of wasting the task", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const h = harness({ grant: null });
+  let calls = 0;
+  const result = await createComputerUseTool(deps(h, {
+    complete: async () => {
+      calls += 1;
+      return calls === 1 ? { text: "   " } : { text: '{"kind":"done","summary":"recovered"}' };
+    },
+  }))(input({ instruction: "open preferences", observeOnly: false }));
+  assert.equal(result.content.outcome, "done");
+  assert.equal(calls, 2);
 });
 
 test("observeOnly never asks the model and never acts", async (t) => {

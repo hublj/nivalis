@@ -82,11 +82,22 @@ const TERMINAL_CODES: Record<string, ComputerRunOutcome> = {
 };
 
 function errorCode(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === "string" && code.startsWith("COMPUTER_")) return code;
+  if (error && typeof error === "object") {
+    for (const key of ["code", "errorCode"] as const) {
+      if (key in error) {
+        const value = (error as Record<string, unknown>)[key];
+        if (typeof value === "string" && value.trim()) return value;
+      }
+    }
   }
   return "COMPUTER_ACTION_REJECTED";
+}
+
+/** The real failure message, never swallowed into a generic refusal. */
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
+  const text = String(error ?? "").trim();
+  return text || "unknown error";
 }
 
 /** A short, value-free description of what a step acted on. */
@@ -102,6 +113,7 @@ function summarize(
   steps: readonly ComputerStepRecord[],
   modelSummary?: string,
   errorCodeValue?: string,
+  errorMessageValue?: string,
 ): string {
   // Reading is not doing: observations and window switches never appear as
   // something the agent changed on the user's machine.
@@ -121,8 +133,15 @@ function summarize(
     case "step-limit":
       lines.push("Stopped at the step limit for this call; the task may be unfinished.");
       break;
+    case "failed":
+      lines.push(
+        `Stopped after a failure${errorCodeValue ? ` (${errorCodeValue})` : ""}${
+          errorMessageValue ? `: ${errorMessageValue}` : ""
+        }.`,
+      );
+      break;
     case "budget-exhausted":
-      lines.push("Stopped because the grant's action budget ran out.");
+      lines.push("Stopped because the grant's action limit was reached.");
       break;
     case "revoked":
       lines.push("Stopped because the grant was revoked or is no longer held by this session.");
@@ -132,9 +151,6 @@ function summarize(
       break;
     case "needs-user":
       lines.push("Stopped to ask the user a question.");
-      break;
-    case "failed":
-      lines.push(`Stopped after a refusal${errorCodeValue ? ` (${errorCodeValue})` : ""}.`);
       break;
   }
   if (modelSummary) {
@@ -170,9 +186,10 @@ export async function runComputerLoop(
     observation = await deps.observe();
   } catch (error) {
     const code = errorCode(error);
+    const message = errorMessage(error);
     return {
       outcome: TERMINAL_CODES[code] ?? "failed",
-      summary: summarize("failed", steps, undefined, code),
+      summary: summarize("failed", steps, undefined, code, message),
       steps,
       errorCode: code,
     };
@@ -187,7 +204,7 @@ export async function runComputerLoop(
         elements === 1 ? "" : "s"
       }${observation.inspection.truncated ? " (list truncated)" : ""}${
         observation.inspection.fidelity === "partial" ? ", partial accessibility fidelity" : ""
-      }.`,
+      }${observation.capture ? ", screenshot available" : ", no screenshot"}.`,
       steps,
     };
   }
@@ -195,24 +212,40 @@ export async function runComputerLoop(
   deps.onCursor?.({ kind: "show", grantId: observation.grant.grantId, bounds: observation.grant.bounds });
 
   try {
-    while (index < maxSteps) {
+    outer: while (index < maxSteps) {
       const request = buildDecisionRequest(input.instruction, observation, steps);
       let answer: LoopAnswer;
-      const raw = await deps.decide(request);
+      let raw: string;
+      try {
+        raw = await deps.decide(request);
+      } catch (error) {
+        const code = errorCode(error);
+        const message = errorMessage(error);
+        record({ index, action: "done", ok: false, errorCode: code, message });
+        return {
+          outcome: "failed",
+          summary: summarize("failed", steps, undefined, code, message),
+          steps,
+          errorCode: code,
+        };
+      }
       const parsed = parseLoopAnswer(raw);
       if (!parsed.ok) {
         invalidAnswers += 1;
         record({
           index,
-          action: "done",
+          // Not a dispatched action: keep it out of the "Dispatched N of M"
+          // action count so a bad reply never looks like a machine change.
+          action: "observe",
           ok: false,
           errorCode: "COMPUTER_ACTION_REJECTED",
           target: parsed.reason,
+          message: parsed.reason,
         });
         if (invalidAnswers >= MAX_INVALID_ANSWERS) {
           return {
             outcome: "failed",
-            summary: summarize("failed", steps, undefined, "COMPUTER_ACTION_REJECTED"),
+            summary: summarize("failed", steps, undefined, "COMPUTER_ACTION_REJECTED", parsed.reason),
             steps,
             errorCode: "COMPUTER_ACTION_REJECTED",
           };
@@ -250,12 +283,13 @@ export async function runComputerLoop(
           lastRefusal = undefined;
         } catch (error) {
           const code = errorCode(error);
-          record({ index, action: "switch", ok: false, errorCode: code, target: label });
+          const message = errorMessage(error);
+          record({ index, action: "switch", ok: false, errorCode: code, target: label, message });
           const terminal = TERMINAL_CODES[code];
           if (terminal && GRANT_LEVEL_OUTCOMES.has(terminal)) {
             return {
               outcome: terminal,
-              summary: summarize(terminal, steps, undefined, code),
+              summary: summarize(terminal, steps, undefined, code, message),
               steps,
               errorCode: code,
             };
@@ -267,7 +301,7 @@ export async function runComputerLoop(
           if (repeatedRefusals >= MAX_REPEATED_REFUSALS) {
             return {
               outcome: "failed",
-              summary: summarize("failed", steps, undefined, code),
+              summary: summarize("failed", steps, undefined, code, message),
               steps,
               errorCode: code,
             };
@@ -277,39 +311,52 @@ export async function runComputerLoop(
         continue;
       }
 
-      const validated = validateAnswerAction(answer.action, observation.inspection);
+      const queued = answer.kind === "actions" ? answer.actions : [answer.action];
+      for (let qi = 0; qi < queued.length; qi += 1) {
+      const action = queued[qi];
+      const validated = validateAnswerAction(action, observation.inspection, {
+        screenshot:
+          observation.capture && observation.capture.width && observation.capture.height
+            ? { width: observation.capture.width, height: observation.capture.height }
+            : undefined,
+      });
       if (!validated.ok) {
         record({
           index,
-          action: answer.action.kind,
+          action: action.kind,
           ok: false,
           errorCode: "COMPUTER_ACTION_REJECTED",
           target: validated.reason,
+          message: validated.reason,
         });
         repeatedRefusals = validated.reason === lastRefusal ? repeatedRefusals + 1 : 1;
         lastRefusal = validated.reason;
+        if (qi > 0) {
+          // The UI changed mid-sequence; stop guessing and observe again.
+          index += 1;
+          break;
+        }
         if (repeatedRefusals >= MAX_REPEATED_REFUSALS) {
           return {
             outcome: "failed",
-            summary: summarize("failed", steps, undefined, "COMPUTER_ACTION_REJECTED"),
+            summary: summarize("failed", steps, undefined, "COMPUTER_ACTION_REJECTED", validated.reason),
             steps,
             errorCode: "COMPUTER_ACTION_REJECTED",
           };
         }
         index += 1;
         observation = await deps.observe();
-        continue;
+        continue outer;
       }
 
       const target = describeTarget(validated.action, validated.node?.label);
       const bounds = validated.node?.bounds;
+      const origin = observation.grant.bounds;
+      const toScreen = (p: { x: number; y: number }) => ({ x: origin.x + p.x, y: origin.y + p.y });
       const point = bounds
         ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
         : validated.action.point
-          ? {
-              x: observation.grant.bounds.x + validated.action.point.x,
-              y: observation.grant.bounds.y + validated.action.point.y,
-            }
+          ? toScreen(validated.action.point)
           : undefined;
       const move = point && {
         kind: "move",
@@ -323,19 +370,19 @@ export async function runComputerLoop(
         const dispatched = await deps.act(validated.action, observation.inspection.revision);
         if (point) {
           deps.onCursor?.(
-            validated.action.kind === "set_value"
+            validated.action.kind === "set_value" || validated.action.kind === "type_text"
               ? {
                   kind: "type",
                   grantId: observation.grant.grantId,
-                  x: point.x,
-                  y: point.y,
+                  x: point?.x ?? origin.x + origin.width / 2,
+                  y: point?.y ?? origin.y + origin.height / 2,
                   chars: validated.action.text?.length ?? 0,
                 }
               : {
                   kind: "press",
                   grantId: observation.grant.grantId,
-                  x: point.x,
-                  y: point.y,
+                  x: point?.x ?? origin.x + origin.width / 2,
+                  y: point?.y ?? origin.y + origin.height / 2,
                   action: validated.action.kind,
                 },
           );
@@ -344,7 +391,7 @@ export async function runComputerLoop(
         if (dispatched.remainingBudget === 0) {
           return {
             outcome: "budget-exhausted",
-            summary: summarize("budget-exhausted", steps),
+            summary: summarize("budget-exhausted", steps, undefined, "COMPUTER_BUDGET_EXHAUSTED"),
             steps,
             errorCode: "COMPUTER_BUDGET_EXHAUSTED",
           };
@@ -354,28 +401,36 @@ export async function runComputerLoop(
       } catch (error) {
         if (move) deps.onCursor?.(move);
         const code = errorCode(error);
+        const message = errorMessage(error);
         record({
           index,
           action: validated.action.kind,
           ok: false,
           errorCode: code,
           ...(target ? { target } : {}),
+          message,
         });
         const terminal = TERMINAL_CODES[code] ?? (validated.action.kind === "long_press" ? "failed" : undefined);
         if (terminal) {
           return {
             outcome: terminal,
-            summary: summarize(terminal, steps, undefined, code),
+            summary: summarize(terminal, steps, undefined, code, message),
             steps,
             errorCode: code,
           };
         }
         repeatedRefusals = code === lastRefusal ? repeatedRefusals + 1 : 1;
         lastRefusal = code;
+        if (qi > 0) {
+          // A later step of a plan failed: re-observe instead of repeating
+          // the rest against a screen that no longer matches the plan.
+          index += 1;
+          break;
+        }
         if (repeatedRefusals >= MAX_REPEATED_REFUSALS) {
           return {
             outcome: "failed",
-            summary: summarize("failed", steps, undefined, code),
+            summary: summarize("failed", steps, undefined, code, message),
             steps,
             errorCode: code,
           };
@@ -384,16 +439,22 @@ export async function runComputerLoop(
 
       index += 1;
       if (index >= maxSteps) break;
+      }
+
+      if (index >= maxSteps) break;
       observation = await deps.observe();
     }
 
     return { outcome: "step-limit", summary: summarize("step-limit", steps), steps };
   } catch (error) {
     const code = errorCode(error);
+    const message = errorMessage(error);
+    // An unknown failure is the loop's own failure (observe/act plumbing),
+    // not a host refusal; keep its real code and message instead of hiding it.
     const outcome = TERMINAL_CODES[code] ?? "failed";
     return {
       outcome,
-      summary: summarize(outcome, steps, undefined, code),
+      summary: summarize(outcome === "failed" ? "failed" : outcome, steps, undefined, code, message),
       steps,
       errorCode: code,
     };

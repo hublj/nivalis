@@ -1,6 +1,11 @@
-import type { RuntimeProviderConfig } from "@xueer/agent-runtime";
+import {
+  capabilitiesFromModelConfig,
+  modelConfigWithBinding,
+  type RuntimeProviderConfig,
+} from "@xueer/agent-runtime";
 import type { ComputerModelBinding, ProviderPublic } from "@xueer/shared";
 import type { HostProcess } from "../host-process";
+import { catalogModelConfigFor, type ModelsDevCatalog } from "../models-dev-catalog";
 
 /**
  * Resolve the user's computer-use model into a provider config.
@@ -19,6 +24,8 @@ export async function resolveComputerUseProvider(input: {
   host: Pick<HostProcess, "call">;
   binding: ComputerModelBinding;
   resolveAuth?: (providerId: string) => Promise<unknown>;
+  /** Supplies the selected model's real catalog metadata (vision, thinking). */
+  modelsDevCatalog?: ModelsDevCatalog;
 }): Promise<RuntimeProviderConfig | null> {
   const { provider } = await input.host.call<{ provider?: ProviderPublic }>("providers.get", {
     id: input.binding.providerId,
@@ -35,6 +42,30 @@ export async function resolveComputerUseProvider(input: {
     apiKey = value;
   }
 
+  // Without the selected model's catalog config, the provider is a generic
+  // text-only model: reasoning/thinking defaults are wrong and image input can
+  // be rejected or produce an empty answer. Resolve the exact model metadata
+  // the same way conversation launches do.
+  let modelConfig: ReturnType<typeof modelConfigWithBinding> | undefined;
+  let capabilities: ReturnType<typeof capabilitiesFromModelConfig> = {
+    supportsReasoning: false,
+    supportedThinkingLevels: ["off"],
+  };
+  if (input.modelsDevCatalog) {
+    const catalogConfig = catalogModelConfigFor(input.modelsDevCatalog, {
+      providerId: provider.id,
+      vendorKey: provider.vendorKey,
+      baseUrl: provider.baseUrl,
+      apiStyle: provider.apiStyle,
+      modelId: input.binding.modelId,
+    });
+    const modelBinding = provider.models?.find(
+      (entry) => entry.id.trim().toLowerCase() === input.binding.modelId.trim().toLowerCase(),
+    );
+    modelConfig = modelConfigWithBinding(catalogConfig, modelBinding);
+    capabilities = capabilitiesFromModelConfig(modelConfig);
+  }
+
   return {
     id: provider.id,
     name: provider.name,
@@ -44,8 +75,9 @@ export async function resolveComputerUseProvider(input: {
     apiKey,
     ...(provider.authKind ? { authKind: provider.authKind } : {}),
     ...(provider.apiStyle ? { apiStyle: provider.apiStyle } : {}),
-    supportsReasoning: false,
-    supportedThinkingLevels: ["off"],
+    ...(modelConfig ? { modelConfig } : {}),
+    supportsReasoning: capabilities.supportsReasoning,
+    supportedThinkingLevels: capabilities.supportedThinkingLevels,
     ...(provider.headers ? { headers: provider.headers } : {}),
     ...(provider.authKind === "oauth" && input.resolveAuth
       ? { resolveAuth: () => input.resolveAuth!(provider.id) as never }

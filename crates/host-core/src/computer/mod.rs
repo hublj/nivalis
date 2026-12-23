@@ -44,9 +44,10 @@ pub const MAX_NODES: usize = 400;
 pub const MAX_LABEL_CHARS: usize = 200;
 /// Hard ceiling on text one step may type.
 pub const MAX_TEXT_CHARS: usize = 2_000;
-/// Clamp on any caller-supplied action budget.
-pub const MAX_ACTION_BUDGET: u32 = 200;
-pub const DEFAULT_ACTION_BUDGET: u32 = 40;
+/// Clamp on any caller-supplied action budget. v2 is not count-limited in
+/// practice; the finite ceiling remains only as a runaway fuse.
+pub const MAX_ACTION_BUDGET: u32 = 100_000;
+pub const DEFAULT_ACTION_BUDGET: u32 = 100_000;
 pub const DEFAULT_IDLE_EXPIRY: Duration = Duration::from_secs(15 * 60);
 pub const MAX_IDLE_EXPIRY: Duration = Duration::from_secs(60 * 60);
 pub const MIN_IDLE_EXPIRY: Duration = Duration::from_secs(30);
@@ -266,9 +267,11 @@ pub enum ActionKind {
     Click,
     DoubleClick,
     RightClick,
+    Drag,
     LongPress,
     SetValue,
     PressKeys,
+    TypeText,
     Scroll,
     Select,
 }
@@ -285,9 +288,11 @@ impl ActionKind {
             ActionKind::Click => "click",
             ActionKind::DoubleClick => "double_click",
             ActionKind::RightClick => "right_click",
+            ActionKind::Drag => "drag",
             ActionKind::LongPress => "long_press",
             ActionKind::SetValue => "set_value",
             ActionKind::PressKeys => "press_keys",
+            ActionKind::TypeText => "type_text",
             ActionKind::Scroll => "scroll",
             ActionKind::Select => "select",
         }
@@ -323,6 +328,9 @@ pub struct Action {
     pub uid: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub point: Option<Point>,
+    /// Drag destination, scope-relative like `point`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<Point>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub basis: Option<Basis>,
     #[serde(skip_serializing_if = "Option::is_none")]
