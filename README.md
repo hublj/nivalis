@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="docs/public/readme/logo.png" alt="Nivalis" width="108" />
+<img src="docs/public/readme/logo.png" alt="雪儿" width="108" />
 
-# Nivalis
+# 雪儿（Xueer）
 
-### A modular desktop workspace for AI agents
+### 自己能干活、能记事、能长本事的 AI 桌面工作台
 
-**Bring projects, agents, models, plugins, and workflows into one persistent desktop environment.**
+**把项目、智能体、模型、插件和工作流，装进一个长期可用的本地桌面环境。**
 
-Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
+本地优先 · 模型自由 · 插件驱动 · Windows / macOS / Linux
 
 <br />
 
@@ -16,658 +16,119 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 <br />
 
-**[Releases](https://github.com/hublj/nivalis/releases)** ·
-[Build a Plugin](docs/plugin-development.md) ·
-[Screenshots](docs/guide/screenshots.md) ·
-[简体中文](README.zh-CN.md)
+**[下载安装](https://github.com/hublj/xueer/releases)** ·
+[插件开发](docs/plugin-development.md) ·
+[界面预览](docs/guide/screenshots.md)
 
 <br />
 
-<img src="docs/public/readme/home.webp" alt="Nivalis" width="94%" />
+<img src="docs/public/readme/home.webp" alt="雪儿" width="94%" />
 
 <br />
 
-**Your projects stay local · Your models stay replaceable · Your workspace stays yours**
+**项目留在本地 · 模型随时可换 · 工作台永远是你自己的**
 
 </div>
 
 ---
 
-> **Nivalis is an unofficial fork of 雪儿 by original author [vastsa](https://github.com/vastsa) ([PI-Desktop](https://github.com/vastsa/PI-Desktop)).**
+> **雪儿是基于 [vastsa](https://github.com/vastsa) 的 [PI-Desktop](https://github.com/vastsa/PI-Desktop) 改造而来的非官方分支。**
 >
-> Upstream is licensed under **LGPL-3.0**; the original copyright notices in [`LICENSE`](LICENSE) are kept unchanged.
-> What this fork changed is listed in [`NOTICE.md`](NOTICE.md) and [`OUR-CHANGES.md`](OUR-CHANGES.md) — the license requires that record, and it is also how this project remembers itself.
+> 上游采用 **LGPL-3.0** 许可，原始版权声明在 [`LICENSE`](LICENSE) 中原样保留。
+> 本分支的改动记录在 [`NOTICE.md`](NOTICE.md) 和 [`OUR-CHANGES.md`](OUR-CHANGES.md)。
 >
-> Modified since 2026-11-22 · Full source: https://github.com/hublj/nivalis
+> 完整源码：https://github.com/hublj/xueer
 
-> **Current release line: 1.11.x.**
-
----
-
-## Why Nivalis?
-
-Terminal agents are great at execution. IDE agents are great at living inside an editor.
-
-Nivalis goes one step further:
-
-> **Give AI agents a persistent, independent, and extensible desktop workspace of their own.**
-
-<table>
-<tr>
-
-<td width="25%" valign="top">
-
-### Independent Workspace
-
-No dependency on a specific IDE or terminal.
-
-Projects, sessions, reviews, previews, and agents all live in their own workspace.
-
-</td>
-
-<td width="25%" valign="top">
-
-### Plugin-Powered
-
-Plugins extend more than the agent.
-
-Add panels, views, widgets, tools, MCP servers, themes, and background services.
-
-</td>
-
-<td width="25%" valign="top">
-
-### Agent Orchestration
-
-One agent is not always enough.
-
-Delegate to Subagents or coordinate full Worker Sessions in parallel.
-
-</td>
-
-<td width="25%" valign="top">
-
-### Model Freedom
-
-Cloud models, local models, custom gateways, compatible APIs.
-
-Switch models without rebuilding your workflow.
-
-</td>
-
-</tr>
-</table>
-
-<div align="center">
-
-**It is not a wrapper around one model. It is not another IDE extension.**
-
-### It is a desktop platform for agent workflows.
-
-</div>
+> **当前发布线：1.11.x**
 
 ---
 
-## Plugins are part of the workspace, not an afterthought
+## 雪儿是什么
 
-Nivalis keeps the Core focused.
+雪儿不是聊天窗口套壳，也不是 IDE 插件。它是一个装在本机、能长期陪你干活的桌面智能体工作台：
 
-**Your actual workflow is assembled through extensions.**
-
-<table>
-<tr>
-
-<td width="33%" valign="top">
-
-### Agent
-
-Extend what the agent can do
-
-**Agent Tools**
-**Skills**
-**Completion**
-**pi Extensions**
-
-</td>
-
-<td width="33%" valign="top">
-
-### Workspace
-
-Extend the desktop itself
-
-**Commands**
-**Panels**
-**Work Panel Views**
-**Floating Widgets**
-**Themes**
-
-</td>
-
-<td width="33%" valign="top">
-
-### Platform
-
-Extend the runtime
-
-**MCP Servers**
-**Resident Services**
-**Plugin Message Bus**
-
-</td>
-
-</tr>
-</table>
-
-A plugin does not have to be “just another tool.”
-
-It can be an entire product:
-
-```text
-Voice Agent
-├── Floating Widget
-├── Speech Service
-├── Agent Tool
-└── Commands
-
-GitHub Workspace
-├── Work Panel
-├── MCP Server
-├── Agent Tools
-└── Background Service
-
-Session Analytics
-├── Dashboard
-├── Commands
-└── Workspace View
-```
-
-### What can a plugin add?
-
-| Capability          | What it enables                                                |
-| ------------------- | -------------------------------------------------------------- |
-| **Command**         | Add actions to the global command system                       |
-| **Panel**           | Open a standalone plugin interface                             |
-| **Floating Widget** | Build voice orbs, status lights, timers, and other floating UI |
-| **Work Panel View** | Add new views to the right-side workspace                      |
-| **Agent Tool**      | Register tools callable by the agent                           |
-| **Completion**      | Use the models already configured by the user                  |
-| **Skill**           | Add reusable agent capabilities and workflows                  |
-| **Theme**           | Customize workspace appearance                                 |
-| **MCP Server**      | Connect local or remote MCP servers                            |
-| **Service**         | Run persistent background work                                 |
-| **Message Bus**     | Let plugins communicate with each other                        |
-
-Plugins can be distributed as `.piplug` packages or installed through the marketplace.
-
-<div align="center">
-
-### [Build your first plugin →](docs/plugin-development.md)
-
-</div>
+- **能动手**：读代码、改文件、跑命令、操作电脑桌面、开应用、查资料
+- **能记住**：长期记忆跨会话保存，可检索、可编辑、可删除
+- **能长大**：能力靠插件和技能拼装，不需要的功能一句话拔掉，不影响主体
+- **听你的**：本地优先，数据放在自己电脑上，每个敏感动作都过权限确认
 
 ---
 
-## One foundation, many workflows
+## 主要能力
 
-```text
-                         Nivalis
-                             │
-          ┌──────────────────┼──────────────────┐
-          │                  │                  │
-        Agent            Workspace           Platform
-          │                  │                  │
-     Agent Tools           Panels              MCP
-       Skills             Widgets            Services
-     Subagents             Views            Message Bus
-   pi Extensions          Themes
-          │                  │                  │
-          └──────────────────┼──────────────────┘
-                             │
-                       Your Workflow
-```
-
-Nivalis can simply be your coding agent.
-
-Or you can turn it into:
-
-**AI Development Workspace · Voice Agent · DevOps Console · GitHub Workspace · Data Assistant · Multi-Agent Control Center · Automation Platform**
-
-> **The Core provides the foundation. Plugins decide what your workspace becomes.**
+| 能力 | 说明 |
+| --- | --- |
+| **智能体会话** | 每个项目独立会话，支持继续上次、分支、置顶、归档、搜索；长任务可排队指令、断点续跑 |
+| **三种干活方式** | 直接对话执行（Agent）、先出方案再动手（Plan）、定目标让智能体自己推进（Goal） |
+| **多智能体协作** | 子智能体后台并行处理探索、实现、测试、审查；也能开完整的工作会话分工协作 |
+| **电脑操作** | Windows 桌面可直接看窗口、点击、输入、滚动、按组合键、打开任意应用；每一步都有光标提示和停止按钮 |
+| **模型自由** | 支持 OpenAI、Anthropic 及各类兼容接口、自定义网关、本地模型；每个模型可单独配置上下文、推理强度、温度等参数 |
+| **插件与技能** | 插件市场 + 本地开发插件；插件可以带面板、悬浮窗、工具、主题、MCP、后台服务，也可打包成 `.piplug` 分享 |
+| **长期记忆** | 对话里自动沉淀记忆，也能让智能体主动记、改、删；面板里能看到每条记忆的命中情况 |
+| **语音与朗读** | 回复可一键朗读，支持内置语音、云端或本地语音服务；也能接入实时语音对话 |
+| **定时任务** | 支持周期任务和现成模板（每周清理 worktree、项目周报、每日 GitHub 动态等） |
+| **图片与文件** | 聊天里图片可点开看大图、缩放翻页、复制下载；支持 `@` 引用项目文件、斜杠命令、变更审查 |
 
 ---
 
-## Three ways to work
+## 本地优先，权限在你手里
 
-<table>
-<tr>
+| 数据 | 默认放哪 |
+| --- | --- |
+| 项目、会话、设置、日志 | 本机 |
+| API 密钥等凭据 | 系统钥匙串 / 本地安全存储 |
+| 遥测 | 无 |
+| 模型请求 | 直接发给用户自己配置的模型服务商 |
 
-<td width="33%" valign="top">
+不需要注册账号，也不经过任何中转服务器；用云端模型时，只把该次请求需要的上下文直接发给对应服务商。
 
-### Agent
-
-**Give it a task. Let it work.**
-
-Read code, edit files, run commands, test, and iterate.
-
-Best for day-to-day development.
-
-</td>
-
-<td width="33%" valign="top">
-
-### Plan
-
-**Review the approach before execution.**
-
-The agent studies the project first and produces an implementation plan.
-
-Best for refactors and high-risk changes.
-
-</td>
-
-<td width="33%" valign="top">
-
-### Goal
-
-**Define the outcome. Let the agent choose the path.**
-
-Lock the objective and acceptance criteria, then let the agent drive execution.
-
-Best for complex and long-running tasks.
-
-</td>
-
-</tr>
-</table>
-
-Privileged operations still pass through Nivalis's permission layer.
+智能体每次要动文件、执行命令、操作电脑或调用外部能力，都会先过权限层（允许 / 询问 / 拒绝），由你决定给它多大自主权。
 
 ---
 
-## When one agent is not enough
+## 快速开始
 
-Complex work should not be forced into one context window.
+1. **下载安装**：到 [Releases](https://github.com/hublj/xueer/releases) 下载对应平台安装包
+2. **连接模型**：在设置里添加自己的模型服务商和密钥
+3. **打开项目**：选择本地项目文件夹
+4. **开始干活**：直接说要做什么
 
-Nivalis provides two levels of delegation.
+### 安装包
 
-### Subagents
-
-Delegate independent work to background agents:
-
-**Code exploration · Implementation · Test analysis · Research · Review**
-
-Each Subagent gets its own context and reports the result back to the parent agent.
-
-### Session Orchestrator
-
-For longer-lived work, delegate to full Worker Sessions.
-
-```text
-Main Session
-│
-├── Worker A
-│   └── Frontend
-│
-├── Worker B
-│   └── Backend
-│
-├── Worker C
-│   └── Tests
-│
-└── Worker D
-    └── Review
-```
-
-Workers are full Nivalis sessions:
-
-**Independent context · Independent execution · Directly inspectable · Reusable · Full transcript**
-
-<table>
-<tr>
-
-<td width="50%">
-
-<img src="docs/public/readme/session-orchestrator-overview.webp" alt="Session Orchestrator" />
-
-<p align="center"><sub>Coordinate multiple Worker Sessions from one parent Session</sub></p>
-
-</td>
-
-<td width="50%">
-
-<img src="docs/public/readme/session-orchestrator-worker.webp" alt="Worker Session" />
-
-<p align="center"><sub>Each Worker remains a full, inspectable Session</sub></p>
-
-</td>
-
-</tr>
-</table>
-
-<div align="center">
-
-**Move from “one agent helps me code” to “multiple agents divide and complete the work.”**
-
-</div>
+| 平台 | 架构 | 格式 |
+| --- | --- | --- |
+| Windows | x64 | 安装包（Setup）/ 便携版（Portable）/ `.zip` |
+| macOS | Apple Silicon / Intel | `.dmg` / `.zip` |
+| Linux | x64 / ARM64 | `.AppImage` / `.deb` / `.rpm` |
 
 ---
 
-## Built for work that lasts
-
-Nivalis is organized around:
-
-<div align="center">
-
-### Project → Session → Agent → Work
-
-</div>
-
-—not around disposable chat threads.
-
-You can:
-
-* Manage multiple projects and sessions
-* Pin, archive, branch, and search sessions
-* Queue prompts while an agent is already running
-* Reference project files with `@`
-* Use slash commands
-* Review diffs
-* Inspect command output
-* Work with the right-side Work Panel
-* Keep streaming checkpoints
-* Recover interrupted work whenever possible
-
-**A Session can continue across multiple app launches.**
-
----
-
-## See what the agent is doing
-
-<table>
-<tr>
-
-<td width="50%">
-
-<img src="docs/public/readme/chat_en.webp" alt="Nivalis Session" />
-
-<p align="center"><sub>Persistent Sessions instead of disposable chats</sub></p>
-
-</td>
-
-<td width="50%">
-
-<img src="docs/public/readme/model_en.webp" alt="Nivalis Model" />
-
-<p align="center"><sub>Switch models and reasoning levels inside the Session</sub></p>
-
-</td>
-
-</tr>
-
-<tr>
-
-<td width="50%">
-
-<img src="docs/public/readme/plugins_en.webp" alt="Nivalis Plugins" />
-
-<p align="center"><sub>A plugin marketplace that extends both the agent and the desktop</sub></p>
-
-</td>
-
-<td width="50%">
-
-<img src="docs/public/readme/addmodel_en.webp" alt="Nivalis Providers" />
-
-<p align="center"><sub>Connect your own provider, gateway, or local model</sub></p>
-
-</td>
-
-</tr>
-</table>
-
-<div align="center">
-
-**[Explore more screenshots →](docs/guide/screenshots.md)**
-
-</div>
-
----
-
-## Swap the model, keep the workflow
-
-Nivalis does not tie your workflow to a single model vendor.
-
-Use:
-
-**OpenAI · Anthropic · OpenAI-Compatible APIs · Custom Gateways · Ollama · LM Studio · Local Models**
-
-Configure each model independently:
-
-**Provider · Model ID · Context Window · Output Limit · Reasoning / Thinking · Temperature · OAuth · API Key · Endpoint**
-
-Different Sessions can use different models.
-
-The same Session can switch models at any time.
-
-```text
-Planning     → Model A
-Coding       → Model B
-Review       → Model C
-Private Task → Local Model
-```
-
-> **The model is a replaceable component of the workflow — not the workflow itself.**
-
----
-
-## Already using another coding agent?
-
-Keep your existing work.
-
-Nivalis can import local sessions from:
-
-**Claude Code · Codex · OpenCode · Pi**
-
----
-
-## Local-first
-
-Nivalis does not require you to move your development environment into our cloud.
-
-| Data                 | Default behavior                          |
-| -------------------- | ----------------------------------------- |
-| Projects             | Local                                     |
-| Sessions             | Local                                     |
-| Settings             | Local                                     |
-| Logs                 | Local                                     |
-| API credentials      | OS Keychain                               |
-| Nivalis telemetry | None                                      |
-| Model requests       | Sent directly to your configured provider |
-
-**No mandatory Nivalis account.**
-
-**No mandatory Nivalis relay.**
-
-When using a remote model, the context required for the request is sent directly to that provider.
-
----
-
-## You control the permissions
-
-Agents can read files, edit code, run commands, call tools, use extensions, and delegate work.
-
-Privileged operations still pass through the permission layer:
-
-```text
-Agent
-  ↓
-Tool Request
-  ↓
-Permission Layer
-  ↓
-Allow / Ask / Deny
-  ↓
-Execution
-```
-
-**You decide how much autonomy each Session gets.**
-
----
-
-## Get started
-
-<table>
-<tr>
-
-<td width="25%" valign="top">
-
-### 01
-
-**Download**
-
-Install Nivalis
-
-</td>
-
-<td width="25%" valign="top">
-
-### 02
-
-**Connect a model**
-
-Configure a Provider
-
-</td>
-
-<td width="25%" valign="top">
-
-### 03
-
-**Open a project**
-
-Choose a local repository
-
-</td>
-
-<td width="25%" valign="top">
-
-### 04
-
-**Start working**
-
-Agent / Plan / Goal
-
-</td>
-
-</tr>
-</table>
-
-<div align="center">
-
-### [Download Nivalis →](https://github.com/hublj/nivalis/releases)
-
-**macOS · Windows · Linux**
-
-</div>
-
-### Packages
-
-| Platform | Architecture  | Package                                 |
-| -------- | ------------- | --------------------------------------- |
-| macOS    | Apple Silicon | `.dmg` / `.zip`                         |
-| macOS    | Intel         | `.dmg` / `.zip`                         |
-| Windows  | x64           | Installer / `.zip`                      |
-| Linux    | x64 / ARM64   | `.AppImage` / `.deb` / `.rpm` / `.asar` |
-
-macOS releases are signed with a Developer ID certificate and notarized by Apple.
+## 从源码运行
 
 <details>
-<summary><strong>Linux Compatibility</strong></summary>
+<summary><strong>开发环境与命令</strong></summary>
 
 <br />
 
-Linux packages require **glibc 2.35+**.
+#### 环境要求
 
-Common supported distributions include:
+- Node.js `>=22.19`
+- pnpm `>=10`
+- 稳定版 Rust 工具链
 
-* Ubuntu 22.04+
-* Debian 12+
-* Fedora 36+
-
-Check your current version with:
+#### 启动
 
 ```bash
-ldd --version
-```
-
-</details>
-
----
-
-## Built on Pi
-
-Nivalis is built on the [pi](https://github.com/badlogic/pi-mono) ecosystem.
-
-The Agent Runtime uses:
-
-* `pi-ai`
-* `pi-agent-core`
-* `pi-coding-agent`
-
-> **Pi provides the Agent Engine. Nivalis builds the persistent desktop workspace, sessions, permissions, plugins, and agent orchestration around it.**
-
----
-
-## For Developers
-
-Nivalis can also serve as a host platform for building agent products.
-
-You can build:
-
-**Plugins · MCP Servers · Skills · Agent Tools · pi Extensions · Themes · Panels · Floating Widgets · Background Services**
-
-### Plugin quick start
-
-Built-in templates include:
-
-* `panel-basic`
-* `agent-tool-basic`
-* `skill-pack`
-* `full-demo`
-
-Plugins can be created and loaded directly as Development Plugins.
-
-**[Plugin Development Guide →](docs/plugin-development.md)**
-
-### Run from source
-
-<details>
-<summary><strong>Development Setup</strong></summary>
-
-<br />
-
-#### Requirements
-
-* Node.js `>=22.19`
-* pnpm `>=10`
-* Stable Rust Toolchain
-
-#### Start
-
-```bash
-git clone https://github.com/hublj/nivalis.git
-cd nivalis
+git clone https://github.com/hublj/xueer.git
+cd xueer
 
 pnpm install
-
 cargo build -p host-core
 pnpm build:js
-
 pnpm dev
 ```
 
-#### Validate
+#### 检查
 
 ```bash
 pnpm typecheck
@@ -677,67 +138,48 @@ pnpm test
 
 </details>
 
-### Documentation
+---
 
-[Architecture](docs/spec/02-architecture/01-architecture.md) ·
-[Specification](docs/spec/README.md) ·
-[Plugin Development](docs/plugin-development.md) ·
-[E2E Test Plan](docs/spec/06-delivery/04-e2e-test-plan.md) ·
-[Release Runbook](docs/spec/06-delivery/06-release-runbook.md) ·
-[AGENTS.md](AGENTS.md)
+## 文档
+
+- [架构说明](docs/spec/02-architecture/01-architecture.md)
+- [规格文档](docs/spec/README.md)
+- [插件开发指南](docs/plugin-development.md)
+- [界面预览](docs/guide/screenshots.md)
+- [端到端测试计划](docs/spec/06-delivery/04-e2e-test-plan.md)
+- [发布流程](docs/spec/06-delivery/06-release-runbook.md)
 
 ---
 
-## Contributing
+## 致谢
 
-Contributions are welcome:
-
-**Issues · Pull Requests · Plugins · Skills · MCP Integrations · Documentation · Translations**
-
-For standalone capabilities, consider one question first:
-
-> **Would this be better as a Plugin?**
-
-Keep the Core focused. Let the ecosystem grow.
-
-[Build a Plugin](docs/plugin-development.md)
-## Model Acknowledgements
-
-> **Not by a lone genius, but by a token-powered construction crew.**
-
-Nivalis has been built with the help of models from multiple providers.
-
-More than **27 billion tokens** have been used across development, refactoring, review, design, and debugging.
-
-Thanks to every human contributor — and every model that helped us build it.
+雪儿基于 [pi](https://github.com/badlogic/pi-mono) 生态构建（`pi-ai`、`pi-agent-core`、`pi-coding-agent`），并感谢上游作者 [vastsa](https://github.com/vastsa) 与所有为模型、工具和开源生态做出贡献的人。
 
 ---
 
-## License
+## 许可证
 
-Nivalis is licensed under the **GNU Lesser General Public License v3.0**.
-
-See [LICENSE](LICENSE) for details.
+雪儿采用 **GNU Lesser General Public License v3.0** 许可，详见 [LICENSE](LICENSE)。
 
 ---
 
 <div align="center">
 
-<img src="docs/public/readme/logo.png" alt="Nivalis" width="72" />
+<img src="docs/public/readme/logo.png" alt="雪儿" width="72" />
 
-## Nivalis
+## 雪儿 · Xueer
 
-### Build your own Agent workspace.
+### 你自己的 AI 工作台。
 
-**Your models · Your agents · Your plugins · Your workspace**
+**你的模型 · 你的智能体 · 你的插件 · 你的工作台**
 
 <br />
 
-**[Releases](https://github.com/hublj/nivalis/releases)** ·
-[Build a Plugin](docs/plugin-development.md)
+**[下载安装](https://github.com/hublj/xueer/releases)** ·
+[插件开发](docs/plugin-development.md)
 
 <br /><br />
 
-<sub>Local-first · Model-agnostic · Plugin-powered</sub>
+<sub>本地优先 · 模型自由 · 插件驱动</sub>
 
 </div>
