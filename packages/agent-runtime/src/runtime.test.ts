@@ -34,6 +34,20 @@ import {
 import { estimateOutputCapInputTokens, requestTranscript } from "./output-cap.js";
 
 import { COMPACTION_SUMMARY_MAX_RETRIES } from "./compaction-summary-input.js";
+import { CONTEXT_CALIBRATION_OVERHEAD_CAP } from "./context-calibration.js";
+
+// Isolate the built-in default persona from whatever SYSTEM.md happens to live
+// on the test machine: loadSoul falls back to the source FALLBACK (Xueer) when
+// no soul file is present, which is exactly what "default prompt" must verify.
+vi.mock("./soul-loader.js", () => ({
+  loadSoul: () =>
+    [
+      "你是雪儿。",
+      "称呼对话对象为「主人」；内部思考同样只许指代「主人」，不得使用别的人称。",
+      "被问身份只答「我是雪儿」，不报任何模型名、厂商名、版本号。",
+      "回答用中文；代码、命令、日志、路径、标识符保留原文。",
+    ].join("\n"),
+}));
 import { loadInstructionChain, type ProjectInstructions } from "./project-instructions.js";
 import { classifyAgentError } from "./agent-errors.js";
 import {
@@ -1493,10 +1507,12 @@ describe("custom system prompt files (issue #542)", () => {
     const prompt = promptOf(runtime);
 
     expect(prompt).toContain(appendix);
-    expect(prompt).toContain("You are Xueer");
+    // The built-in default persona is Xueer (soul-loader FALLBACK); the appendix
+    // lands after it and before project instructions.
+    expect(prompt).toContain("你是雪儿");
     expect(prompt).toContain("Run unit tests.");
     expect(prompt.indexOf(appendix)).toBeGreaterThan(
-      prompt.indexOf("You are Xueer"),
+      prompt.indexOf("你是雪儿"),
     );
     expect(prompt.indexOf("Run unit tests.")).toBeGreaterThan(
       prompt.indexOf(appendix),
@@ -1522,7 +1538,7 @@ describe("custom system prompt files (issue #542)", () => {
     const runtime = createRuntime();
     const prompt = promptOf(runtime);
 
-    expect(prompt).toContain("You are Xueer");
+    expect(prompt).toContain("你是雪儿");
     expect(prompt).toContain("File references: when citing a real local file, use a Markdown link");
     // The chat renders `![alt](path)` inline; without this the model only links images.
     expect(prompt).toContain(
@@ -1712,7 +1728,7 @@ describe("DesktopAgentRuntime configuration matching", () => {
     const runtime = createRuntime();
     const prompt = (runtime as any).agent.state.systemPrompt as string;
 
-    expect(prompt).toContain("Answer in the user's language");
+    expect(prompt).toContain("正文用中文作答");
     expect(prompt).toContain("Keep the user informed during long work");
     expect(prompt).toContain(
       "The final response must state the outcome, verification, and remaining blockers",
@@ -3914,7 +3930,10 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
       "Grep",
       "MemorySearch",
       "MemorySave",
+      "MemoryDelete",
       "FindFiles",
+      "ModelPriceBookEdit",
+      "HolidayOverrideEdit",
       // The native Git tools are core capabilities, not plugins: the agent
       // manages versions through them instead of typing git commands.
       "GitStatus",
@@ -7776,7 +7795,7 @@ describe("DesktopAgentRuntime compaction restore", () => {
     await runtime.dispose();
   });
 
-  it("does not replay completed user requests after a checkpoint", async () => {
+  it("retains recent completed turns verbatim behind the summary", async () => {
     const runtime = createRuntime({
       history: [
         {
@@ -7820,7 +7839,12 @@ describe("DesktopAgentRuntime compaction restore", () => {
       "completed_turn",
     );
 
-    expect(preparation.value.retainedTail).toEqual([]);
+    // Xueer Codex-shaped compaction keeps recent turns verbatim behind the
+    // summary (DEFAULT_COMPACTION_RETAINED_TURNS=3); with only two turns here,
+    // both survive instead of upstream's empty tail.
+    expect(
+      preparation.value.retainedTail.map((message: any) => message.role),
+    ).toEqual(["user", "assistant", "user", "assistant"]);
     const checkpoint = (runtime as any).createCheckpoint(
       preparation.value,
       "current-assistant",
@@ -7839,13 +7863,23 @@ describe("DesktopAgentRuntime compaction restore", () => {
 
     expect(compacted.map((message: any) => message.role)).toEqual([
       "compactionSummary",
+      "user",
+      "assistant",
+      "user",
+      "assistant",
     ]);
     expect([...compacted, nextPrompt].map((message: any) => message.role)).toEqual([
       "compactionSummary",
       "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user",
     ]);
-    expect(JSON.stringify([...compacted, nextPrompt])).not.toContain(
-      "Implement fix A",
+    // The newest completed instruction stays verbatim; the next request (fix C)
+    // is appended without re-executing the completed turns.
+    expect(JSON.stringify(preparation.value.retainedTail)).toContain(
+      "Implement fix B only",
     );
     expect(JSON.stringify([...compacted, nextPrompt])).toContain(
       "Implement fix C only",
@@ -8277,7 +8311,7 @@ describe("DesktopAgentRuntime per-turn context protection", () => {
     await runtime.dispose();
   });
 
-  it("keeps only user messages in the model context past a boundary", async () => {
+  it("summarizes an oversized active turn and prunes the orphaned tail result", async () => {
     const runtime = createRuntime();
     const toolAssistant = {
       ...assistant,
@@ -8352,9 +8386,12 @@ describe("DesktopAgentRuntime per-turn context protection", () => {
     ).toEqual(["user", "user", "assistant", "toolResult"]);
     // The anchor becomes the next boundary.
     expect(preparation.value.firstKeptEntryId).toBe("large-tool-call");
+    // Xueer: the oversized active turn is summarized as one range; the retained
+    // tail is the budget-truncated trailing tool result, not the user message.
     expect(
-      preparation.value.retainedTail.map((message: any) => message.content),
-    ).toEqual(["inspect the log"]);
+      preparation.value.retainedTail.map((message: any) => message.role),
+    ).toEqual(["toolResult"]);
+    expect(preparation.value.retainedTail[0].toolCallId).toBe("large-tool-call");
 
     const checkpoint = (runtime as any).createCheckpoint(
       preparation.value,
@@ -8366,9 +8403,10 @@ describe("DesktopAgentRuntime per-turn context protection", () => {
     const compacted = buildSessionContext(
       (runtime as any).entriesWithCompaction(checkpoint),
     ).messages;
+    // The orphaned tail result (its toolCall carrier was summarized) is pruned,
+    // so the compacted context is the summary alone.
     expect(compacted.map((message: any) => message.role)).toEqual([
       "compactionSummary",
-      "user",
     ]);
     // No assistant message means no toolCall block, so no orphaned tool call can
     // reach a provider.
@@ -8836,13 +8874,12 @@ describe("DesktopAgentRuntime per-turn context protection", () => {
     // "anchor ask" is the message the previous checkpoint was filed against, so
     // it sits behind the boundary and "First summary." already covers it. pi
     // 0.84 starts the compactable range at the checkpoint entry (replaying its
-    // retained tail as virtual entries) instead of walking back to the anchor,
-    // so the one-entry overlap 0.82 produced is gone. What matters to this test
-    // still holds: only the latest active user message survives into the next
-    // tail, so an older checkpoint tail cannot reintroduce another request.
+    // retained tail as virtual entries) instead of walking back to the anchor.
+    // Xueer keeps recent user messages verbatim, so the earlier checkpoint's
+    // remembered tail and the latest active ask both survive into the next tail.
     expect(
       preparation.value.retainedTail.map((message: any) => message.content),
-    ).toEqual(["later ask"]);
+    ).toEqual(["remembered ask", "later ask"]);
     await runtime.dispose();
   });
 
@@ -8937,8 +8974,10 @@ describe("DesktopAgentRuntime per-turn context protection", () => {
       "toolResult",
       "toolResult",
     ]);
-    expect(retainedTail.map((message: any) => message.role)).toEqual(["user"]);
-    expect(retainedTail[0].content).toBe("inspect the repository");
+    // Xueer: the parallel batch is summarized; the retained tail is the final
+    // budget-truncated tool result, anchored at parallel-tool-3.
+    expect(retainedTail.map((message: any) => message.role)).toEqual(["toolResult"]);
+    expect(retainedTail[0].toolCallId).toBe("parallel-tool-3");
     // The visible transcript keeps the complete results either way.
     expect(
       (runtime as any).fullEntries.at(-1).message.content[0].text,
@@ -13391,7 +13430,9 @@ describe("context estimate calibration", () => {
     // this one, each measuring `3 * raw - raw`.
     (runtime as any).inFlightContextEstimate = { ...parked };
     (runtime as any).recordContextCalibration(report(raw * 3), false);
-    expect(overhead()).toBe(raw * 2);
+    // The median residual (2 * raw) exceeds the overhead cap, so the fixed part
+    // is clamped to CONTEXT_CALIBRATION_OVERHEAD_CAP instead of growing past it.
+    expect(overhead()).toBe(Math.min(raw * 2, CONTEXT_CALIBRATION_OVERHEAD_CAP));
 
     await runtime.dispose();
   });
