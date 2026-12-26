@@ -8,6 +8,13 @@ import type { ChangelogEntry } from "./changelog.js";
  */
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "1.11.2",
+    date: "2026-12-26",
+    highlights: [
+      "【修复·稳定性】补齐智能体运行时的回归测试，使其与当前的内置人设、默认工具清单和上下文压缩行为保持一致，避免后续改动误报。",
+    ],
+  },
+  {
     version: "1.11.1",
     date: "2026-12-23",
     highlights: [
